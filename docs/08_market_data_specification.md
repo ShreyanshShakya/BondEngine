@@ -89,7 +89,9 @@ class DiscountCurve:
         return self._interpolate_on_origin_augmented_nodes(t)
     
     def zero_rate(self, t: float) -> float:
-        """Get zero rate at time t."""
+        """Get zero rate at positive time t; the zero-time rate is undefined."""
+        if t <= 0:
+            raise ValueError("Zero rate is undefined at t=0")
         df = self.discount_factor(t)
         if self.identity.compounding == CompoundingFrequency.CONTINUOUS:
             return -math.log(df) / t
@@ -378,7 +380,14 @@ A flat zero-rate curve at yield `y` must produce **identical** results to yield-
 
 ```python
 def test_flat_curve_equivalence():
-    curve = build_flat_curve(y=0.05, day_count=bond.day_count, compounding=bond.compounding)
+    valuation_date = settlement - timedelta(days=30)
+    curve = build_flat_curve(
+        y=0.05,
+        valuation_date=valuation_date,
+        day_count=bond.day_count,
+        compounding=bond.compounding,
+    )
+    assert settlement > curve.valuation_date
     curve_price = price_curve(bond, settlement, curve)
     yield_price = price_yield(bond, settlement, Decimal("0.05"))
     assert prices_equal(curve_price.clean_price, yield_price.clean_price)
