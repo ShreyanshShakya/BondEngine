@@ -33,6 +33,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-19 | **Curve Nodes Valid** | Curve nodes are valid and ordered | Exact |
 | INV-20 | **Pricing Mode Consistency** | Yield-based and curve-based pricing use consistent eligible CFs | Within parity tolerances |
 | INV-21 | **Analytical Derivative** | Analytical derivative agrees with numerical differentiation | `|diff| < 1e-8` |
+| INV-22 | **30E/360 ISDA Termination Exception** | D2 is adjusted for February month-end only when it is not the Termination Date; D1 and D2 day-31 rules always apply | Exact |
 
 ---
 
@@ -142,7 +143,10 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str =
 | Modified Following crosses month-end | Rolls to preceding business day |
 | Calendar with no holidays | Weekends only |
 | Unknown convention code | Validation error |
-| 30E/360 ISDA termination date exception | Maturity day 31 not adjusted to 30 |
+| 30E/360 ISDA: D1 is February month-end or day 31 | D1 adjusted to 30; no termination exception |
+| 30E/360 ISDA: D2 is day 31 | D2 adjusted to 30, including on the Termination Date |
+| 30E/360 ISDA: D2 is February month-end, not Termination Date | D2 adjusted to 30 |
+| 30E/360 ISDA: D2 is February month-end and is Termination Date | D2 remains 28 or 29; this exception applies only to D2 |
 
 ### 3.4 Solver Edge Cases
 
@@ -441,6 +445,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-19: Curve nodes valid
 - [ ] INV-20: Pricing mode consistency
 - [ ] INV-21: Analytical derivative correctness
+- [ ] INV-22: 30E/360 ISDA D1/D2 adjustments and Termination Date exception
 
 ### 7.4 Reference Validation
 
