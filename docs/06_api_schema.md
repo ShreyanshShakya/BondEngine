@@ -1,7 +1,7 @@
 # BondForge – API Schema Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected); BF-07 Currency Precision Registry Specified, Validation Pending  
+**Status:** Reference Validated (Review 5.1 Corrected); BF-06 Yield Solver Contract and BF-07 Currency Precision Registry Specified, Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
