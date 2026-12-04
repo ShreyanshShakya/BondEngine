@@ -1,7 +1,7 @@
 # BondForge – Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** BF-01 Algorithm Corrected; Independent Reference Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -45,22 +45,18 @@ function year_fraction_act_act_isda(d1, d2):
 
     for year in range(d1.year, d2.year + 1):
         year_start = date(year, 1, 1)
-        year_end = date(year, 12, 31)
+        year_end_exclusive = date(year + 1, 1, 1)
 
         segment_start = max(current, year_start)
-        segment_end = min(d2, year_end)
+        segment_end = min(d2, year_end_exclusive)
 
-        if segment_start >= segment_end:
-            continue
+        if segment_start < segment_end:
+            # Half-open interval [segment_start, segment_end): end is excluded.
+            actual_days = (segment_end - segment_start).days
+            denominator = 366 if is_leap_year(year) else 365
+            yf += actual_days / denominator
 
-        # Actual days in segment using half-open [start, end) convention
-        # Python's (end - start).days already gives the correct count for [start, end)
-        actual_days = (segment_end - segment_start).days
-
-        denominator = 366 if is_leap_year(year) else 365
-        yf += actual_days / denominator
-
-        current = date(year + 1, 1, 1)
+        current = year_end_exclusive
 
     return yf
 ```

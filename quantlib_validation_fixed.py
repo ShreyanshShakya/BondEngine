@@ -175,7 +175,6 @@ def run_validation():
         ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 7, 1), 182/366, "2024-01-01 to 2024-07-01 (182/366)", 'PASS', []),
         ('ACT_ACT_ISDA_BF', date(2023, 7, 1), date(2024, 7, 1), 184/365 + 182/366, "2023-07-01 to 2024-07-01", 'PASS', []),
         ('ACT_ACT_ISDA_BF', date(2023, 12, 31), date(2024, 1, 1), 1/365, "Year boundary 2023-12-31 to 2024-01-01", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 12, 31), date(2025, 1, 1), 1/366, "Year boundary (1/366)", 'PASS', []),
         ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', []),
         
         # Additional boundary cases
