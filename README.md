@@ -3,18 +3,19 @@
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Phase](https://img.shields.io/badge/Phase-1%20Specification%20v1.2.1-orange.svg)]()
-[![QuantLib](https://img.shields.io/badge/QuantLib-Validated-blue.svg)]()
+[![QuantLib](https://img.shields.io/badge/QuantLib-Execution%20Pending-orange.svg)]()
 
-> **Status:** Phase 1 Complete – Financial Specification Hardening & Validation (v1.2.1)  
-> **Next:** Phase 2 – Repository Setup & Core Infrastructure
+> **Status:** Specification baseline delivered (v1.2.1); runtime and independent-reference validation remain pending.  
+> **Next:** Complete BF-13 cross-document consistency, then implement and execute the pricing engine and runtime test suites.  
+> **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a high-precision bond pricing engine designed for financial institutions requiring accurate, auditable, and performant fixed-income analytics. The engine implements industry-standard pricing mathematics with explicit support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository currently contains eight normative specification documents and a day-count validation harness; it does not yet contain the pricing-engine runtime, API service, or production application modules. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
-**Core Philosophy:** *Precision through specification.* Every financial convention is documented, tested against QuantLib references, and verified with property-based invariants before implementation.
+**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. Reference fixtures and property-based test contracts are documented, but configured cases are not treated as executed evidence; see the [validation status register](docs/09_validation_status.md).
 
 ---
 
@@ -27,22 +28,22 @@ Existing bond pricing libraries suffer from:
 - **Poor auditability** – results don't trace which conventions were used
 - **Performance vs. precision tradeoffs** without clear documentation
 
-BondForge addresses these by:
-1. **Specification-first development** – No code before financial math is defined
-2. **Convention traceability** – Every result identifies exact conventions used
-3. **QuantLib cross-validation** – Empirical evidence of correctness
-4. **Property-based invariants** – Mathematical properties verified automatically
-5. **Hybrid precision model** – Decimal at boundaries, float64 for computation
+BondForge is designed to address these through:
+1. **Specification-first development** – Financial definitions and acceptance requirements precede runtime implementation
+2. **Convention traceability** – Normative contracts require results to identify the conventions used
+3. **Independent reference validation** – QuantLib comparisons are specified; configured day-count comparisons remain unexecuted
+4. **Property-based invariants** – Reproducible property-test contracts are defined; the runtime suites remain to be implemented
+5. **Hybrid precision model** – Decimal at boundaries, float64 for computation is the specified numerical policy
 
 ---
 
-## Scope (Phase 1 Deliverables)
+## Specification Scope (v1.2.1)
 
 ### Supported Instruments
 | Type | Status |
 |------|--------|
-| Fixed-rate coupon bond | ✅ Specified & Validated |
-| Zero-coupon bond | ✅ Specified & Validated |
+| Fixed-rate coupon bond | Specified; runtime validation pending |
+| Zero-coupon bond | Specified; runtime validation pending |
 | Floating-rate / Inflation-linked / Callable | ❌ Future phases |
 
 ### Financial Conventions
@@ -56,7 +57,7 @@ BondForge addresses these by:
 | **Ex-Coupon (3)** | Calendar Days, Business Days, Market-Specific |
 
 ### Analytics
-- Yield to Maturity (Newton-Raphson + bisection fallback, **correct derivative**)
+- Yield to Maturity (specified safeguarded Newton + Brent-Dekker + bisection contract; runtime not implemented)
 - Macaulay Duration, Modified Duration
 - Convexity, DV01
 - Price sensitivity (parallel/steepening/flattening shocks)
@@ -70,7 +71,7 @@ BondForge addresses these by:
 
 ---
 
-## High-Level Architecture
+## Target Architecture (Specified; Not Yet Implemented)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -98,7 +99,7 @@ BondForge addresses these by:
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### Key Architectural Decisions
+### Normative Architectural Decisions
 
 1. **Contractual vs. Adjusted Schedules Separated** – Accrual dates preserved; payment dates adjusted
 2. **Convention Independence** – Day-count, business-day, calendar, compounding all orthogonal
@@ -115,7 +116,7 @@ BondForge addresses these by:
 
 | Phase | Duration | Focus | Deliverables | Priority |
 |-------|----------|-------|--------------|----------|
-| **1. Specification** | 2 hrs | Financial math & requirements | ✅ 8 spec docs + README | Critical |
+| **1. Specification** | Delivered | Financial math & requirements | 8 normative specification docs + README | Critical |
 | **2. Infrastructure** | 4 hrs | Repo setup, data models, conventions | Project structure, Pydantic models, convention engine | Critical |
 | **3. Schedule Engine** | 4 hrs | Coupon schedule generation | Contractual/adjusted schedules, stubs, ex-coupon | Critical |
 | **4. Pricing Engine** | 6 hrs | Core PV, AI, clean/dirty price | Vectorized pricing, zero-coupon, all conventions | Critical |
@@ -139,12 +140,12 @@ BondForge addresses these by:
 | 04 | [`pricing_mathematics.md`](docs/04_pricing_mathematics.md) | PV formulas, discount factors, precision policy, **rounding sequence** | 1.2.1 |
 | 05 | [`analytics_specification.md`](docs/05_analytics_specification.md) | YTM solver (**corrected derivative**), duration, convexity, sensitivity, elasticity | 1.2.1 |
 | 06 | [`api_schema.md`](docs/06_api_schema.md) | Pydantic v2 request/response models, error handling, **market data schemas** | 1.2.1 |
-| 07 | [`invariants.md`](docs/07_invariants.md) | 21 core invariants, tolerances, property tests, QuantLib validation | 1.2.1 |
+| 07 | [`invariants.md`](docs/07_invariants.md) | 31 core invariants, algorithm-verification contracts, regression controls, QuantLib acceptance requirements | 1.2.1 |
 | 08 | [`market_data_specification.md`](docs/08_market_data_specification.md) | Curve models, interpolation, validation, registry, pricing integration | 1.2.1 |
 
 ---
 
-## Technology Stack
+## Planned Implementation Stack
 
 | Layer | Technology | Version |
 |-------|------------|---------|
@@ -153,7 +154,7 @@ BondForge addresses these by:
 | Numerics | NumPy | ≥1.26 |
 | Optimization | SciPy | ≥1.11 |
 | Dates | `datetime` + `dateutil` | stdlib + 2.8+ |
-| Reference | QuantLib | ≥1.34 (validation only) |
+| Reference | QuantLib | 1.44 pinned for configured day-count reference checks; execution pending |
 | API | FastAPI | ≥0.109 |
 | Dashboard | Streamlit | ≥1.31 |
 | Testing | pytest + Hypothesis | ≥7.4 / ≥6.99 |
@@ -162,7 +163,9 @@ BondForge addresses these by:
 
 ---
 
-## Getting Started (Phase 2+)
+## Planned Implementation Workflow (Phase 2+)
+
+> The commands below describe the intended future implementation workflow. They are not runnable against the current specification-only repository: the package, runtime modules, and `tests/` tree have not yet been created.
 
 ```bash
 # Clone and setup
@@ -190,7 +193,7 @@ streamlit run dashboard/app.py
 
 ---
 
-## Conventions & Standards
+## Target Code Conventions & Numerical Standards
 
 ### Code Style
 - **Formatter:** `ruff format`
@@ -213,10 +216,10 @@ streamlit run dashboard/app.py
 
 ---
 
-## Validation Strategy
+## Required Validation After Runtime Implementation
 
 ### 1. QuantLib Cross-Validation
-Every pricing calculation tested against QuantLib reference:
+After the pricing engine is implemented, every supported pricing calculation must be compared with an independently constructed QuantLib reference case:
 ```python
 our_price = bondforge.price(bond, settlement, yield)
 ql_price = quantlib_price(bond, settlement, yield)
@@ -224,7 +227,7 @@ assert abs(our_price - ql_price) < TOLERANCE[convention]
 ```
 
 ### 2. Property-Based Testing (Hypothesis)
-Mathematical invariants verified across random inputs:
+The following invariants must be verified across bounded, reproducible generated inputs. The corresponding runtime test suite has not yet been implemented or executed:
 - Price monotonicity in yield
 - Dirty = Clean + Accrued Interest (after rounding sequence)
 - Zero-coupon has no intermediate coupons
@@ -234,7 +237,7 @@ Mathematical invariants verified across random inputs:
 - Newton-Raphson derivative correctness: `f'(y) = -ModD × P` (periodic)
 
 ### 3. Reference Test Cases
-Curated test cases for each convention with known expected values (see `02_financial_conventions.md` §1.3).
+Curated formula and QuantLib reference fixtures are configured for day-count validation (see `02_financial_conventions.md` §1.3). Their existence does not imply execution; current status and case counts are recorded in `docs/09_validation_status.md`.
 
 ---
 
@@ -282,4 +285,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Validated by reference. Designed for production.*
+*BondForge – Built on specification. Reference validation pending. Runtime implementation not yet available.*
