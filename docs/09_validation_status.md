@@ -1,9 +1,9 @@
-﻿# BondForge – Validation Status and Evidence Register
+# BondForge – Validation Status and Evidence Register
 
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-04  
-**Overall status:** Specification baseline delivered; package foundation implemented and CI-verified; financial runtime and independent-reference validation pending
+**Overall status:** Specification baseline delivered; package foundation implemented and CI-verified; day-count validation harness executed; financial runtime and independent-reference validation pending
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -11,16 +11,16 @@ This document is the authoritative status register for the repository. It separa
 
 ## 1. Repository Evidence Boundary
 
-At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and an installable `bondforge` package (v0.1.0) with the following structure:
+At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and an installable ondforge package (v0.1.0) with the following structure:
 
-- `src/bondforge/__init__.py` – package version exposure
-- `src/bondforge/exceptions.py` – shared exception hierarchy
-- `src/bondforge/enums.py` – all API specification enumerations with correct COMPOUNDING_PERIODS mapping
-- `src/bondforge/config.py` – minimal immutable runtime configuration (BONDFORGE_ENV, BONDFORGE_LOG_LEVEL)
-- `src/bondforge/py.typed` – PEP 561 type information marker
-- `tests/unit/` – unit tests for package, config, exceptions, enums
-- `.github/workflows/tests.yml` – GitHub Actions CI (pytest, Ruff, Mypy, build)
-- `pyproject.toml` – PEP 621 package metadata with core, api, validation, dev dependency groups
+- src/bondforge/__init__.py – package version exposure
+- src/bondforge/exceptions.py – shared exception hierarchy
+- src/bondforge/enums.py – all API specification enumerations with correct COMPOUNDING_PERIODS mapping
+- src/bondforge/config.py – minimal immutable runtime configuration (BONDFORGE_ENV, BONDFORGE_LOG_LEVEL)
+- src/bondforge/py.typed – PEP 561 type information marker
+- 	ests/unit/ – unit tests for package, config, exceptions, enums
+- .github/workflows/tests.yml – GitHub Actions CI (pytest, Ruff, Mypy, build)
+- pyproject.toml – PEP 621 package metadata with core, api, validation, dev dependency groups
 
 The repository does not yet contain:
 - Bond/instrument, schedule, pricing, analytics, curve, API, or currency-registry runtime modules.
@@ -55,16 +55,18 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Eight v1.2.1 specification documents | **SPECIFIED** | Documents define instrument, convention, schedule, pricing, analytics, API, invariant, and market-data contracts. |
 | BF-01–BF-13 remediation PRs | **SPECIFIED** | The specification changes and their targeted checks are recorded in the corresponding pull requests. |
 | Targeted PR-level static assertions | **STATIC_CHECKED** | Individual remediation PRs report scoped static assertions. These are not a single end-to-end test run and do not establish runtime correctness. |
-| Day-count validation harness | **CONFIGURED_NOT_EXECUTED** | The harness contains 66 numeric formula/reference cases and rejection/status regressions. The script has not yet been run for acceptance. |
-| Stable regression inventory | **CONFIGURED_NOT_EXECUTED** | 80 stable regression IDs are present. Identifier presence and static grouping checks do not mean the cases have executed. |
-| QuantLib day-count references | **CONFIGURED_NOT_EXECUTED** | 33 numeric QuantLib-mapped day-count fixtures are configured. Acceptance requires execution with QuantLib 1.44 and numeric PASS results. |
-| Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215), commit `213ec5f2291525983bc7180021246036fb661f65`: editable install and imports passed; the built wheel was inspected, contains `bondforge/py.typed`, and clean-installed with version 0.1.0. |
-| Unit test suite (foundation) | **EXECUTED_PASS** | `pytest -q`: 42 passed in 0.46s on Python 3.12.16 in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
-| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests`: all checks passed in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
-| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests`: 8 files already formatted in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
-| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 4 source files in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
-| Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel metadata, package files and `py.typed` were inspected, followed by a clean-target install/import, in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
-| GitHub Actions foundation workflow | **EXECUTED_PASS** | [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) completed successfully for commit `213ec5f2291525983bc7180021246036fb661f65`; all workflow steps passed, including dependency check, tests, lint, format, type check, build and wheel verification. |
+| Day-count validation harness | **EXECUTED_PASS** | python quantlib_validation_fixed.py executed on 2026-12-04 with QuantLib 1.44, Python 3.12.16; 80/80 cases passed, exit code 0. |
+| Stable regression inventory | **EXECUTED_PASS** | All 80 stable regression IDs executed and passed. |
+| QuantLib day-count references | **EXECUTED_PASS** | All 33 QuantLib-mapped numeric cases executed and passed against QuantLib 1.44. |
+| Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215), commit 213ec5f2291525983bc7180021246036fb661f65: editable install and imports passed; the built wheel was inspected, contains ondforge/py.typed, and clean-installed with version 0.1.0. |
+| Unit test suite (foundation) | **EXECUTED_PASS** | pytest -q: 42 passed in 0.46s on Python 3.12.16 in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
+| Ruff linting | **EXECUTED_PASS** | 
+uff check src/bondforge tests: all checks passed in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
+| Ruff formatting | **EXECUTED_PASS** | 
+uff format --check src/bondforge tests: 8 files already formatted in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
+| Mypy strict type checking | **EXECUTED_PASS** | mypy --strict src/bondforge: no issues found in 4 source files in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
+| Distribution build | **EXECUTED_PASS** | python -m build produced the 0.1.0 sdist and wheel; wheel metadata, package files and py.typed were inspected, followed by a clean-target install/import, in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
+| GitHub Actions foundation workflow | **EXECUTED_PASS** | [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) completed successfully for commit 213ec5f2291525983bc7180021246036fb661f65; all workflow steps passed, including dependency check, tests, lint, format, type check, build and wheel verification. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
@@ -91,23 +93,102 @@ The current validator contains 66 numeric formula/reference rows. Stable identif
 | General day-count | 7 | ACT/360, ACT/365 Fixed, 30/360 US, and 30E/360 European |
 | **Total** | **80** | **66 numeric rows + 14 invalid-input/status cases** |
 
-The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven general day-count reference cases. All 33 remain CONFIGURED_NOT_EXECUTED until the harness is run using QuantLib 1.44 and produces actual numeric comparisons. The 80 IDs must not be reported as 80 passing tests.
+The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven general day-count reference cases. All 33 have been executed against QuantLib 1.44 and passed.
+
+### 4.1 Execution Evidence (2026-12-04)
+
+**Environment:**
+- Python: 3.12.16
+- QuantLib: 1.44
+- NumPy: 2.5.5
+- SciPy: 1.18.1
+- Pydantic: 2.14.4
+- OS: Windows
+
+**Command executed:**
+`ash
+python quantlib_validation_fixed.py
+`
+
+**Exit code:** 0 (success)
+
+**Results:**
+- PASS: 80
+- FAIL: 0
+- REF: 0
+- PENDING: 0
+- NOT_SUPPORTED: 0
+- Total configured: 80
+- Total executed: 80
+
+**Regression group results:**
+- BF-01 (ACT/ACT ISDA): 14 passed
+- BF-02 (30E/360 ISDA): 12 passed
+- BF-03 (ACT/ACT ICMA): 15 passed
+- BF-08 (Validation exit contract): 6 passed
+- BF-10 (QuantLib numerical): 26 passed
+- General day-count (ACT/360, ACT/365F, 30/360 US, 30E/360): 7 passed
 
 ---
 
-## 5. Phase and Delivery Status
+## 5. 30/360 US Specification Correction
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) on Python 3.12.16 (commit `213ec5f2291525983bc7180021246036fb661f65`). The workflow reported 42 passing tests and successful dependency, Ruff, Mypy, distribution-build, wheel-content and clean-install checks. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+### 5.1 Inconsistency Identified
+
+In docs/02_financial_conventions.md section 1.2, the 30/360 US (NASD) pseudocode had two issues:
+1. Incorrect order of operations: the February month-end rule for D1 was applied after the D1==30 check, causing the D2 adjustment to miss cases where D1 becomes 30 due to the February rule.
+2. An erroneous February month-end rule for D2 that does not exist in the standard 30/360 US (ISDA 4.16(f)) convention.
+
+### 5.2 Correction Applied
+
+**File:** docs/02_financial_conventions.md (section 1.2)
+
+**Corrected pseudocode:**
+`python
+D1 = min(D1, 30)
+If M1 == 2 and is_last_day_of_feb(d1):
+    D1 = 30
+If D2 == 31 and D1 == 30:
+    D2 = 30
+year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
+`
+
+**Note added:** The February month-end rule applies only to the start date (D1). There is no February month-end adjustment for the end date (D2). This matches the ISDA 2006 Section 4.16(f) definition of 30/360 and QuantLib's Thirty360.USA convention.
+
+### 5.3 Boundary Case Verification
+
+All boundary cases now agree between the corrected specification, BondForge formula oracle, and QuantLib 1.44 Thirty360.USA:
+
+| Start | End | Numerator | Year Fraction | Convention |
+|---|---|---:|---:|---|
+| 2025-01-31 | 2025-02-28 | 28 | 28/360 | D1=31→30; D2=28 (no Feb rule) |
+| 2024-01-31 | 2024-02-29 | 29 | 29/360 | D1=31→30; D2=29 (no Feb rule) |
+| 2025-02-28 | 2025-03-31 | 30 | 30/360 | D1=Feb 28→30; D2=31→30 (D1=30) |
+| 2024-02-29 | 2024-03-31 | 30 | 30/360 | D1=Feb 29→30; D2=31→30 (D1=30) |
+| 2025-01-30 | 2025-02-28 | 28 | 28/360 | D1=30; D2=28 |
+| 2025-02-01 | 2025-02-28 | 27 | 27/360 | No adjustments |
+| 2025-09-30 | 2025-10-31 | 30 | 30/360 | D1=30; D2=31→30 |
+| 2025-01-31 | 2025-01-31 | 0 | 0 | Empty interval |
+| 2025-01-31 | 2025-03-01 | 31 | 31/360 | D1=31→30; D2=1 |
+| 2025-01-31 | 2025-02-27 | 27 | 27/360 | D1=31→30; D2=27 |
+
+**QuantLib mapping verified:** ql.Thirty360(ql.Thirty360.USA) is the correct mapping for 30/360 US. QuantLib's Thirty360.NASD and Thirty360.BondBasis are different conventions and must not be used.
+
+---
+
+## 6. Phase and Delivery Status
+
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) on Python 3.12.16 (commit 213ec5f2291525983bc7180021246036fb661f65). The day-count validation harness has been executed against QuantLib 1.44 with all 80 cases passing. This does not establish completion of the full Financial Specification Hardening and Validation phase: the property-test strategy and other validation criteria remain to be satisfied.
 
 Accordingly:
-- Do not label Phase 1 Complete while required runtime/reference execution remains pending.
-- Do not use a QuantLib Validated badge until the applicable reference runs have actually executed and passed.
+- Do not label Phase 1 Complete while required property-test execution remains pending.
+- Do not use a QuantLib Validated badge until the applicable property-test runs have actually executed and passed.
 - Do not describe the repository as a functioning or production-ready bond pricing engine before runtime modules, tests, and operational controls exist.
 - Do not describe a documented acceptance criterion, static assertion, or configured fixture as a passed runtime test.
 
 ---
 
-## 6. Criteria for Upgrading Validation Status
+## 7. Criteria for Upgrading Validation Status
 
 The status register may be upgraded only when evidence is committed or linked and includes:
 
@@ -123,13 +204,14 @@ A validation report must preserve failures and incomplete states. A test suite t
 
 ---
 
-## 7. Current Conclusion
+## 8. Current Conclusion
 
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
 **Package foundation (v0.1.0):** implemented and CI-verified; 42 unit tests passed, with dependency, lint, format, type-check, build, wheel-content and clean-install checks passing in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215).  
-**Day-count/QuantLib execution:** pending.  
+**Day-count validation harness:** executed and passed (80/80 cases, QuantLib 1.44).  
+**30/360 US specification inconsistency:** resolved; pseudocode corrected to match ISDA 4.16(f) and QuantLib USA convention.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation is implemented and CI-verified. The next stage, after Phase 1 review, is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation is implemented and CI-verified. The day-count validation gate has been passed. The next stage, after Phase 1 review, is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.

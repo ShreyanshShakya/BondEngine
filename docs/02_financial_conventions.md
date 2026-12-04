@@ -1,8 +1,8 @@
-# BondForge – Financial Conventions Specification
+# BondForge â€“ Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** BF-01–BF-05 convention remediations specified; QuantLib 1.44 day-count reference execution pending; BF-07 registry runtime validation pending. See [validation status](09_validation_status.md).  
-**Phase:** 1 – Financial Specification Hardening and Validation
+**Status:** BF-01â€“BF-05 convention remediations specified; QuantLib 1.44 day-count reference execution pending; BF-07 registry runtime validation pending. See [validation status](09_validation_status.md).  
+**Phase:** 1 â€“ Financial Specification Hardening and Validation
 
 ---
 
@@ -22,17 +22,17 @@ Seven core conventions are specified with precise algorithmic procedures. Indepe
 | `THIRTY_E_360` | 30E/360 (European) | `30E/360` |
 | `THIRTY_E_360_ISDA` | 30E/360 ISDA | `30E/360 ISDA` |
 
-**Optional extension:** `THIRTY_E_PLUS_360` (30E+/360) – not required for v1.2.1.
+**Optional extension:** `THIRTY_E_PLUS_360` (30E+/360) â€“ not required for v1.2.1.
 
 ---
 
 ### 1.2 Year Fraction Definitions
 
-Let `d1 = (Y1, M1, D1)` and `d2 = (Y2, M2, D2)` with `d1 ≤ d2`.
+Let `d1 = (Y1, M1, D1)` and `d2 = (Y2, M2, D2)` with `d1 â‰¤ d2`.
 
 All algorithms use **half-open intervals** `[start, end)` internally for day counting to avoid boundary-day ambiguity, then convert to the convention's specific treatment.
 
-#### ACT/ACT ISDA (Corrected – Year-Boundary Decomposition with Half-Open Intervals)
+#### ACT/ACT ISDA (Corrected â€“ Year-Boundary Decomposition with Half-Open Intervals)
 
 **Algorithm:**
 ```
@@ -89,7 +89,7 @@ reference_days_j = (r_end_j - r_start_j).days
 Then:
 
 ```
-year_fraction = Σ [ segment_days_j / (reference_days_j × frequency) ]
+year_fraction = Î£ [ segment_days_j / (reference_days_j Ã— frequency) ]
 ```
 
 A regular coupon period therefore has year fraction `1 / frequency`. An irregular period is split over one or more complete nominal reference periods; each segment uses the actual day count of its own nominal period in the denominator. Do not reuse one reference-period denominator across all segments of a long stub.
@@ -147,12 +147,12 @@ function year_fraction_act_act_icma(accrual_start, accrual_end, reference_period
 
 | Case | Accrual interval | Frequency | Complete nominal reference periods | Calculation | Year fraction |
 |---|---|---:|---|---|---:|
-| Regular semi-annual | [2025-01-15, 2025-07-15) | 2 | [2025-01-15, 2025-07-15) | 181 / (181 × 2) | 0.5 |
-| Short first | [2025-01-15, 2025-04-15) | 2 | [2024-10-15, 2025-04-15) | 90 / (182 × 2) | 0.2472527473 |
-| Long first | [2002-08-15, 2003-07-15) | 2 | [2002-07-15, 2003-01-15), [2003-01-15, 2003-07-15) | 153 / (184 × 2) + 181 / (181 × 2) | 0.9157608696 |
-| Short final | [2000-01-30, 2000-06-30) | 2 | [2000-01-30, 2000-07-30) | 152 / (182 × 2) | 0.4175824176 |
-| Long final | [2025-01-15, 2025-05-15) | 4 | [2025-01-15, 2025-04-15), [2025-04-15, 2025-07-15) | 90 / (90 × 4) + 30 / (91 × 4) | 0.3324175824 |
-| Short first, EOM / leap year | [2024-01-31, 2024-04-30) | 2 | [2023-10-31, 2024-04-30) | 90 / (182 × 2) | 0.2472527473 |
+| Regular semi-annual | [2025-01-15, 2025-07-15) | 2 | [2025-01-15, 2025-07-15) | 181 / (181 Ã— 2) | 0.5 |
+| Short first | [2025-01-15, 2025-04-15) | 2 | [2024-10-15, 2025-04-15) | 90 / (182 Ã— 2) | 0.2472527473 |
+| Long first | [2002-08-15, 2003-07-15) | 2 | [2002-07-15, 2003-01-15), [2003-01-15, 2003-07-15) | 153 / (184 Ã— 2) + 181 / (181 Ã— 2) | 0.9157608696 |
+| Short final | [2000-01-30, 2000-06-30) | 2 | [2000-01-30, 2000-07-30) | 152 / (182 Ã— 2) | 0.4175824176 |
+| Long final | [2025-01-15, 2025-05-15) | 4 | [2025-01-15, 2025-04-15), [2025-04-15, 2025-07-15) | 90 / (90 Ã— 4) + 30 / (91 Ã— 4) | 0.3324175824 |
+| Short first, EOM / leap year | [2024-01-31, 2024-04-30) | 2 | [2023-10-31, 2024-04-30) | 90 / (182 Ã— 2) | 0.2472527473 |
 
 **Boundary and validation rules:**
 - Equal accrual dates return zero; reversed accrual dates raise `ValueError`.
@@ -173,16 +173,14 @@ year_fraction = actual_days(d1, d2) / 365.0
 #### 30/360 US (NASD)
 ```
 D1 = min(D1, 30)
-D2 = D2
-If D1 == 30:
-    D2 = min(D2, 30)
 If M1 == 2 and is_last_day_of_feb(d1):
     D1 = 30
-If M2 == 2 and is_last_day_of_feb(d2):
+If D2 == 31 and D1 == 30:
     D2 = 30
 year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 ```
 
+**Note:** The February month-end rule applies only to the start date (D1). There is no February month-end adjustment for the end date (D2). This matches the ISDA 2006 Section 4.16(f) definition of 30/360 and QuantLib's Thirty360.USA convention.
 #### 30E/360 (European)
 ```
 D1 = min(D1, 30)
@@ -199,7 +197,7 @@ year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 - `is_termination_date` is true only when `d2` itself is the contractually designated Termination Date. It does not mean that `d2` is one day after a separately supplied maturity date.
 - In the BondEngine v1 bond schedule, `maturity_date` is the designated termination date and the final contractual period has `accrual_end_date == maturity_date`. Therefore pass `is_termination_date=True` for that final period; do not add one calendar day to the schedule end date.
 
-**Adjustment Rules (ISDA 2006 §4.16(h)):**
+**Adjustment Rules (ISDA 2006 Â§4.16(h)):**
 
 | Component | Adjustment |
 |---|---|
@@ -251,7 +249,7 @@ The intervals below are half-open. The `termination` flag describes whether the 
 | Mar 31 to May 1 | 2025-03-31 | 2025-05-01 | No | 30 | 1 | 31 | 31/360 | D1=31; D2 is day 1 |
 | Jan 30 to Feb 28 | 2025-01-30 | 2025-02-28 | No | 30 | 30 | 30 | 30/360 | Non-termination D2 Feb-end |
 | Jan 31 to Mar 31 | 2025-01-31 | 2025-03-31 | Yes | 30 | 30 | 60 | 60/360 | D2=31 adjusted even on Termination Date |
-| Jan 31 to Jan 31 | 2025-01-31 | 2025-01-31 | Yes | — | — | 0 | 0 | Empty accrual interval |
+| Jan 31 to Jan 31 | 2025-01-31 | 2025-01-31 | Yes | â€” | â€” | 0 | 0 | Empty accrual interval |
 
 **QuantLib Mapping:** Use `ql.Thirty360(ql.Thirty360.ISDA, termination_date)`, passing the bond's contractual Termination Date (maturity date) to the constructor for every coupon period. QuantLib's `Thirty360.Italian` is a different convention and is not a valid substitute. Retain the explicit Section 4.16(h) formula cases above as a separate formula oracle.
 ---
@@ -266,29 +264,29 @@ The QuantLib ISDA day-counter API explicitly accepts a Termination Date and appl
 |------------|-----|-----|------------------------|-------|
 | ACT_ACT_ISDA | 2025-01-01 | 2026-01-01 | 1.0 | Non-leap year |
 | ACT_ACT_ISDA | 2024-01-01 | 2025-01-01 | 1.0 | Leap year (366/366) |
-| ACT_ACT_ISDA | 2024-02-28 | 2025-02-28 | 308/366 + 58/365 ≈ 1.0004341642 | Crosses Feb 29 |
-| ACT_ACT_ISDA | 2024-12-31 | 2025-01-01 | 1/366 ≈ 0.0027322404 | Year boundary |
+| ACT_ACT_ISDA | 2024-02-28 | 2025-02-28 | 308/366 + 58/365 â‰ˆ 1.0004341642 | Crosses Feb 29 |
+| ACT_ACT_ISDA | 2024-12-31 | 2025-01-01 | 1/366 â‰ˆ 0.0027322404 | Year boundary |
 | ACT_ACT_ISDA | 2024-01-01 | 2027-01-01 | 3.0 | Multi-year, one leap |
-| ACT_ACT_ISDA | 2024-01-01 | 2024-07-01 | 182/366 ≈ 0.4972677596 | Half-year in leap year |
-| ACT_ACT_ISDA | 2023-07-01 | 2024-07-01 | 184/365 + 182/366 ≈ 1.0013773486 | Crosses leap year boundary |
-| ACT_ACT_ISDA | 2023-12-31 | 2024-01-01 | 1/365 ≈ 0.0027397260 | Year boundary (non-leap to leap) |
-| ACT_ACT_ISDA | 2024-12-31 | 2025-01-01 | 1/366 ≈ 0.0027322404 | Year boundary (leap to non-leap) |
+| ACT_ACT_ISDA | 2024-01-01 | 2024-07-01 | 182/366 â‰ˆ 0.4972677596 | Half-year in leap year |
+| ACT_ACT_ISDA | 2023-07-01 | 2024-07-01 | 184/365 + 182/366 â‰ˆ 1.0013773486 | Crosses leap year boundary |
+| ACT_ACT_ISDA | 2023-12-31 | 2024-01-01 | 1/365 â‰ˆ 0.0027397260 | Year boundary (non-leap to leap) |
+| ACT_ACT_ISDA | 2024-12-31 | 2025-01-01 | 1/366 â‰ˆ 0.0027322404 | Year boundary (leap to non-leap) |
 | ACT_ACT_ISDA | 2024-01-01 | 2027-01-01 | 3.0 | Multi-year, one leap |
 | ACT_ACT_ISDA | 2024-01-01 | 2024-01-01 | 0.0 | Same date |
 | ACT_ACT_ICMA | 2025-01-15 | 2025-07-15 | 0.5 | Regular semi-annual; reference period 2025-01-15 to 2025-07-15 (181 days) |
-| ACT_ACT_ICMA | 2025-01-15 | 2025-04-15 | 90/(182×2) = 0.2472527473 | Short first; nominal reference period 2024-10-15 to 2025-04-15 (182 days) |
-| ACT_ACT_ICMA | 2002-08-15 | 2003-07-15 | 153/(184×2) + 181/(181×2) = 0.9157608696 | Long first; two nominal semi-annual reference periods |
-| ACT_ACT_ICMA | 2000-01-30 | 2000-06-30 | 152/(182×2) = 0.4175824176 | Short final; nominal reference period 2000-01-30 to 2000-07-30 |
-| ACT_ACT_ICMA | 2025-01-15 | 2025-05-15 | 90/(90×4) + 30/(91×4) = 0.3324175824 | Long final; two nominal quarterly reference periods |
+| ACT_ACT_ICMA | 2025-01-15 | 2025-04-15 | 90/(182Ã—2) = 0.2472527473 | Short first; nominal reference period 2024-10-15 to 2025-04-15 (182 days) |
+| ACT_ACT_ICMA | 2002-08-15 | 2003-07-15 | 153/(184Ã—2) + 181/(181Ã—2) = 0.9157608696 | Long first; two nominal semi-annual reference periods |
+| ACT_ACT_ICMA | 2000-01-30 | 2000-06-30 | 152/(182Ã—2) = 0.4175824176 | Short final; nominal reference period 2000-01-30 to 2000-07-30 |
+| ACT_ACT_ICMA | 2025-01-15 | 2025-05-15 | 90/(90Ã—4) + 30/(91Ã—4) = 0.3324175824 | Long final; two nominal quarterly reference periods |
 | ACT_360 | 2025-01-01 | 2025-07-01 | 181/360 = 0.502777... | |
 | ACT_365_FIXED | 2025-01-01 | 2026-01-01 | 365/365 = 1.0 | |
-| THIRTY_360_US | 2025-01-31 | 2025-02-28 | 28/360 = 0.07777... | Feb 28 non-leap → 30 |
-| THIRTY_360_US | 2024-01-31 | 2024-02-29 | 29/360 = 0.08055... | Feb 29 leap → 30 |
-| THIRTY_360_US | 2025-02-28 | 2025-03-31 | 30/360 = 0.08333... | Feb 28 non-leap → 30 |
+| THIRTY_360_US | 2025-01-31 | 2025-02-28 | 28/360 = 0.07777... | Feb 28 non-leap â†’ 30 |
+| THIRTY_360_US | 2024-01-31 | 2024-02-29 | 29/360 = 0.08055... | Feb 29 leap â†’ 30 |
+| THIRTY_360_US | 2025-02-28 | 2025-03-31 | 30/360 = 0.08333... | Feb 28 non-leap â†’ 30 |
 | THIRTY_E_360 | 2025-01-31 | 2025-02-28 | 28/360 = 0.07777... | No Feb special handling |
-| THIRTY_E_360 | 2024-01-31 | 2024-02-29 | 29/360 = 0.08055... | Feb 29 → 30 (min) |
-| THIRTY_E_360_ISDA | 2025-01-31 | 2025-02-28 | 30/360 = 0.08333... | Feb 28 non-leap → 30 (non-term) |
-| THIRTY_E_360_ISDA | 2024-01-31 | 2024-02-29 | 30/360 = 0.08333... | Feb 29 leap → 30 |
+| THIRTY_E_360 | 2024-01-31 | 2024-02-29 | 29/360 = 0.08055... | Feb 29 â†’ 30 (min) |
+| THIRTY_E_360_ISDA | 2025-01-31 | 2025-02-28 | 30/360 = 0.08333... | Feb 28 non-leap â†’ 30 (non-term) |
+| THIRTY_E_360_ISDA | 2024-01-31 | 2024-02-29 | 30/360 = 0.08333... | Feb 29 leap â†’ 30 |
 | THIRTY_E_360_ISDA | 2025-01-31 | 2025-02-28 (termination) | 28/360 = 0.07777... | D2 is Termination Date and February month-end; leave D2=28 |
 | THIRTY_E_360_ISDA | 2025-01-31 | 2025-01-31 (maturity) | 0.0 | Same date, zero period |
 
@@ -378,9 +376,9 @@ Business-Day Adjustment (apply_convention)
 
 ### 4.4 Initial Holiday Coverage
 
-- **US**: Federal holidays 2024–2030 (observed dates)
-- **UK**: Bank holidays 2024–2030
-- **TARGET**: ECB holidays 2024–2030
+- **US**: Federal holidays 2024â€“2030 (observed dates)
+- **UK**: Bank holidays 2024â€“2030
+- **TARGET**: ECB holidays 2024â€“2030
 - **CUSTOM**: Empty by default; user supplies all holidays
 
 **Disclaimer:** Calendars are provided for testing and development. Production use requires validation against official sources.
@@ -435,7 +433,7 @@ class YieldCurveInput(BaseModel):
     compounding: CompoundingFrequency
 ```
 
-Currency normalization and precision lookup use the same BF-07 registry as bond inputs and price rounding (see `04_pricing_mathematics.md` §1.3). Curve, bond and market-data currencies must match after uppercase normalization. Unsupported codes are rejected; no default precision is inferred.
+Currency normalization and precision lookup use the same BF-07 registry as bond inputs and price rounding (see `04_pricing_mathematics.md` Â§1.3). Curve, bond and market-data currencies must match after uppercase normalization. Unsupported codes are rejected; no default precision is inferred.
 
 ### 5.3 Interpolation Methods
 
@@ -454,7 +452,7 @@ For CURVE_BASED pricing:
 1. Build discount curve from market data
 2. For each cash flow date t_i:
    DF(t_i) = interpolate_discount_factor(curve, settlement_date, t_i)
-3. Price = Σ CF_i × DF(t_i)
+3. Price = Î£ CF_i Ã— DF(t_i)
 ```
 
 ### 5.5 Market Data Validation
@@ -463,7 +461,7 @@ For CURVE_BASED pricing:
 - A non-increasing-DF check is an optional strict shape policy for callers requiring non-negative interval forwards; it is not a default validity rule when negative rates are supported.
 - Minimum 2 curve nodes
 - All tenors > 0
-- As-of date ≤ settlement date
+- As-of date â‰¤ settlement date
 - Currency consistency across curves
 - No silent extrapolation beyond available nodes
 
@@ -473,10 +471,10 @@ For CURVE_BASED pricing:
 
 | ID | Requirement | Test |
 |----|-------------|------|
-| CONV-01 | All 7 day-count conventions produce correct year fractions | Compare against reference test cases in §1.3 |
+| CONV-01 | All 7 day-count conventions produce correct year fractions | Compare against reference test cases in Â§1.3 |
 | CONV-02 | ACT/ACT ISDA splits at every Jan 1 boundary | Multi-year test cases pass |
 | CONV-03 | ACT/ACT ICMA splits half-open accrual periods across complete nominal reference periods, including short/long first and final stubs | BF-03 formula cases and QuantLib ActualActual.Bond comparisons |
-| CONV-04 | 30E/360 ISDA applies D1/D2 adjustments and the D2 February Termination Date exception on half-open accrual periods | BF-02 worked cases and formula checks per ISDA 2006 §4.16(h) |
+| CONV-04 | 30E/360 ISDA applies D1/D2 adjustments and the D2 February Termination Date exception on half-open accrual periods | BF-02 worked cases and formula checks per ISDA 2006 Â§4.16(h) |
 | CONV-05 | Business-day conventions handle month-end correctly | Modified Following test cases |
 | CONV-06 | Calendar lookup returns correct holiday status | Known holidays return non-business |
 | CONV-07 | CUSTOM calendar accepts user holidays | User holidays marked non-business |
