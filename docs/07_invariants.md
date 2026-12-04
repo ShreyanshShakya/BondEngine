@@ -713,61 +713,6 @@ For each `ALG-01` through `ALG-08`, the test report must record: algorithm ID an
 
 ---
 
-## 5. Reference Validation (QuantLib)
-
-Every pricing calculation must be cross-validated against QuantLib.
-
-### 5.1 Test Matrix
-
-| Dimension | Values |
-|-----------|--------|
-| Instrument | Fixed-Rate, Zero-Coupon |
-| Day-Count | All 7 conventions |
-| Frequency | Annual, Semi, Quarterly, Monthly |
-| Compounding | All 5 (incl. continuous) |
-| Business-Day | Following, Mod Following, Preceding |
-| Calendar | US, UK, TARGET |
-| Stub | None, Short First, Long First, Short Last, Long Last |
-| Ex-Coupon | 0, 5, 10 days |
-| Pricing Mode | Yield-based, Curve-based |
-
-### 5.2 Validation Criteria
-
-```python
-def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention: DayCountConvention) -> bool:
-    diff = abs(our_price - ql_price)
-    # Tolerance depends on convention complexity
-    tolerance = Decimal('1e-8')  # Base tolerance
-    if convention in [DayCountConvention.ACT_ACT_ICMA, DayCountConvention.THIRTY_E_360_ISDA]:
-        tolerance = Decimal('1e-6')  # More complex conventions
-    return diff < tolerance
-```
-
-### 5.3 Required Coverage
-
-- **100%** of convention/frequency combinations for standard bonds
-- **100%** of stub/ex-coupon variations
-- **At least 1000** randomly generated test cases per combination
-- **All** QuantLib test cases must pass before release
-
-### 5.4 QuantLib Configuration Mapping
-
-| BondForge | QuantLib 1.44 reference mapping |
-|-----------|-------------------------------|
-| ACT_ACT_ISDA | `ActualActual(ActualActual.ISDA)` |
-| ACT_ACT_ICMA | `ActualActual(ActualActual.Bond)` with explicit reference-period dates for stubs |
-| ACT_360 | `Actual360()` |
-| ACT_365_FIXED | `Actual365Fixed()` |
-| THIRTY_360_US | `Thirty360(Thirty360.USA)` |
-| THIRTY_E_360 | `Thirty360(Thirty360.European)` |
-| THIRTY_E_360_ISDA | `Thirty360(Thirty360.ISDA, contractual_termination_date)` |
-
-**30E/360 ISDA mapping:** Pass the bond's contractual maturity/Termination Date to the QuantLib `Thirty360.ISDA` constructor for every accrual period of that bond. For a non-final February month-end period, the ending date is adjusted to day 30; for the final period ending on the Termination Date, the February month-end exception is applied. The day-31 adjustment remains applicable, including when the ending date is the Termination Date. Do not substitute `Thirty360.Italian`: Italian is a separate February-specific convention, not the ISDA termination-date implementation.
-
-**ACT/ACT ICMA mapping:** Use `ActualActual.Bond` and provide explicit unadjusted nominal reference-period start/end dates for irregular coupon periods. The reference period must not be inferred from the actual stub length. QuantLib's ISMA/Bond implementation supports reference-period-based calculation and schedule-based quasi-coupon construction; the reference inputs and convention frequency must be recorded for every stub comparison.
-
-QuantLib API references: [Thirty360 class](https://rkapl123.github.io/QLAnnotatedSource/d5/d63/class_quant_lib_1_1_thirty360.html), [ActualActual implementation](https://rkapl123.github.io/QLAnnotatedSource/dd/d93/actualactual_8cpp_source.html), and [version history](https://rkapl123.github.io/QLAnnotatedSource/dc/dd1/history.html).
-
 ### 4.11 Regression Coverage and Defect-Fix Retention
 
 Regression coverage is cumulative. A correction is not considered protected merely because its original targeted check passed once. The defect that motivated each BF-01 through BF-10 remediation must remain represented by a stable test case with an independently reviewable expected result.
@@ -825,6 +770,61 @@ For property-based regressions, additionally retain the Hypothesis seed/profile 
 5. Keep the original failing input and expected behavior even when a broader property test is introduced. Randomized coverage supplements; it does not replace; deterministic regression fixtures.
 6. Report regression counts by issue group and algorithm family: configured, executed, passed, failed, skipped and unsupported. Do not aggregate skipped/unsupported into pass counts.
 7. If a change affects multiple regression groups, all affected groups must run. A code path not present in the current repository is reported as not implemented/not executed rather than represented by a passing placeholder.
+
+## 5. Reference Validation (QuantLib)
+
+Every pricing calculation must be cross-validated against QuantLib.
+
+### 5.1 Test Matrix
+
+| Dimension | Values |
+|-----------|--------|
+| Instrument | Fixed-Rate, Zero-Coupon |
+| Day-Count | All 7 conventions |
+| Frequency | Annual, Semi, Quarterly, Monthly |
+| Compounding | All 5 (incl. continuous) |
+| Business-Day | Following, Mod Following, Preceding |
+| Calendar | US, UK, TARGET |
+| Stub | None, Short First, Long First, Short Last, Long Last |
+| Ex-Coupon | 0, 5, 10 days |
+| Pricing Mode | Yield-based, Curve-based |
+
+### 5.2 Validation Criteria
+
+```python
+def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention: DayCountConvention) -> bool:
+    diff = abs(our_price - ql_price)
+    # Tolerance depends on convention complexity
+    tolerance = Decimal('1e-8')  # Base tolerance
+    if convention in [DayCountConvention.ACT_ACT_ICMA, DayCountConvention.THIRTY_E_360_ISDA]:
+        tolerance = Decimal('1e-6')  # More complex conventions
+    return diff < tolerance
+```
+
+### 5.3 Required Coverage
+
+- **100%** of convention/frequency combinations for standard bonds
+- **100%** of stub/ex-coupon variations
+- **At least 1000** randomly generated test cases per combination
+- **All** QuantLib test cases must pass before release
+
+### 5.4 QuantLib Configuration Mapping
+
+| BondForge | QuantLib 1.44 reference mapping |
+|-----------|-------------------------------|
+| ACT_ACT_ISDA | `ActualActual(ActualActual.ISDA)` |
+| ACT_ACT_ICMA | `ActualActual(ActualActual.Bond)` with explicit reference-period dates for stubs |
+| ACT_360 | `Actual360()` |
+| ACT_365_FIXED | `Actual365Fixed()` |
+| THIRTY_360_US | `Thirty360(Thirty360.USA)` |
+| THIRTY_E_360 | `Thirty360(Thirty360.European)` |
+| THIRTY_E_360_ISDA | `Thirty360(Thirty360.ISDA, contractual_termination_date)` |
+
+**30E/360 ISDA mapping:** Pass the bond's contractual maturity/Termination Date to the QuantLib `Thirty360.ISDA` constructor for every accrual period of that bond. For a non-final February month-end period, the ending date is adjusted to day 30; for the final period ending on the Termination Date, the February month-end exception is applied. The day-31 adjustment remains applicable, including when the ending date is the Termination Date. Do not substitute `Thirty360.Italian`: Italian is a separate February-specific convention, not the ISDA termination-date implementation.
+
+**ACT/ACT ICMA mapping:** Use `ActualActual.Bond` and provide explicit unadjusted nominal reference-period start/end dates for irregular coupon periods. The reference period must not be inferred from the actual stub length. QuantLib's ISMA/Bond implementation supports reference-period-based calculation and schedule-based quasi-coupon construction; the reference inputs and convention frequency must be recorded for every stub comparison.
+
+QuantLib API references: [Thirty360 class](https://rkapl123.github.io/QLAnnotatedSource/d5/d63/class_quant_lib_1_1_thirty360.html), [ActualActual implementation](https://rkapl123.github.io/QLAnnotatedSource/dd/d93/actualactual_8cpp_source.html), and [version history](https://rkapl123.github.io/QLAnnotatedSource/dc/dd1/history.html).
 
 ### 5.5 Validation Script Status Accounting
 
