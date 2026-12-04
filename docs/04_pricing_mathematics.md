@@ -1,7 +1,7 @@
 # BondForge – Pricing Mathematics Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** BF-04 Curve Discount-Factor Normalization Specified; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -155,7 +155,9 @@ DF(t) = (1 + y/m)^(-m × t)
 Where:
 - `y` = annual yield (decimal)
 - `m` = compounding periods per year ∈ {1, 2, 4, 12}
-- `t` = year fraction from settlement to cash flow (per day-count convention)
+- `t` = year fraction from settlement to cash flow (per bond day-count convention)
+
+These periodic and continuous formulas define yield-based discounting. Curve-based pricing uses valuation-date discount factors normalized to settlement as specified in §4.4; an absolute curve discount factor must not be applied directly to a cash flow priced from a later settlement date.
 
 ### 3.2 Continuous Compounding
 
@@ -250,13 +252,37 @@ Where:
 
 ### 4.4 Present Value – Curve-Based (Market Data Engine)
 
-For `CURVE_BASED` pricing mode (§08_market_data_specification):
+For `CURVE_BASED` pricing mode (§08_market_data_specification), curve nodes and interpolated discount factors are measured from the curve valuation date `V`, not from the bond settlement date `S`.
+
+For every eligible cash flow with payment date `T_i`, calculate:
 
 ```
-P_dirty = Σ(CF_i.amount × DF_curve(t_i))
+t_S  = year_fraction(V, S, curve.day_count)
+t_Ti = year_fraction(V, T_i, curve.day_count)
+
+DF_V(S)  = curve.discount_factor(t_S)
+DF_V(T_i) = curve.discount_factor(t_Ti)
+
+DF_S(T_i) = DF_V(T_i) / DF_V(S)
+
+P_dirty = Σ(CF_i.amount × DF_S(T_i))
 ```
 
-Where `DF_curve(t_i)` = interpolated discount factor from the selected discount curve.
+Where:
+- `V` = curve valuation date.
+- `S` = settlement date.
+- `T_i` = eligible cash-flow payment date.
+- `DF_V(X)` = discount factor from valuation date `V` to date `X`, obtained using the curve's time origin and day-count convention.
+- `DF_S(T_i)` = discount factor from settlement date `S` to payment date `T_i`.
+
+**Required normalization and domain rules:**
+- `settlement_date < curve.valuation_date` is rejected; pre-valuation settlement is unsupported.
+- The curve has an implicit valuation-date origin anchor: `DF_V(V) = DF(0) = 1`. This anchor is part of the curve's mathematical definition and is not an additional market quote.
+- `DF_V(S)` must be finite and strictly positive before division. Invalid or non-finite interpolated values are rejected; do not clamp or silently substitute a value.
+- Eligible cash flows have `T_i >= S`. When `T_i = S`, the relative discount factor is exactly `1`.
+- When `S = V`, the denominator is `1`, so the relative factor reduces to the valuation-date curve discount factor: `DF_S(T_i) = DF_V(T_i)`.
+
+Using `DF_V(T_i)` directly when `S > V` over-discounts the cash flow because it discounts from `V`, not from the pricing settlement date. The ratio above converts the curve's valuation-date discount factors into settlement-to-payment discount factors.
 
 ---
 
@@ -310,11 +336,19 @@ P_clean = P_dirty - AI
 
 ### 7.1 Single Cash Flow
 
+For yield-based pricing:
+
 ```
-P = Face_Value × DF(t)
+P = Face_Value × DF_yield(year_fraction(S, T, bond.day_count))
 ```
 
-Where `t` = year fraction from settlement to maturity.
+For curve-based pricing, where the curve is anchored at valuation date `V`:
+
+```
+P = Face_Value × [DF_V(T) / DF_V(S)]
+```
+
+Here `S` is settlement date and `T` is maturity/payment date. The curve-based expression must use the same settlement normalization as §4.4.
 
 ### 7.2 Compounding Options
 
@@ -412,4 +446,5 @@ def price_bonds_batch(
 | PRICE-11 | Deterministic repeated execution | Bitwise identical outputs |
 | PRICE-12 | Parallel = sequential | Within batch parity tolerances |
 | PRICE-13 | Curve-based = yield-based (flat curve) | Same results when curve is flat |
+| PRICE-15 | Curve discount factors are normalized from valuation date to settlement date | Explicit non-zero settlement-origin denominator test; `S=V` and `T=S` boundary tests |
 | PRICE-14 | QuantLib price comparison passes | All conventions within tolerance |
