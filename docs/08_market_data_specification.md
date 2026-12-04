@@ -1,7 +1,7 @@
 # BondForge – Market Data Engine Specification
 
 **Version:** 1.2.1  
-**Status:** BF-04 Curve Time-Origin and Settlement Normalization; BF-05 Negative-Rate Curve Admissibility Specified; Validation Pending  
+**Status:** BF-04 Curve Time-Origin and Settlement Normalization; BF-05 Negative-Rate Curve Admissibility; BF-07 Currency Precision Registry Specified; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -50,6 +50,8 @@ class CurveIdentity:
     compounding: Optional[CompoundingFrequency]  # For rate-based curves
     interpolation: InterpolationMethod
 ```
+
+`CurveIdentity.currency` is normalized and validated with the shared `CurrencyPrecisionRegistry` in `04_pricing_mathematics.md` §1.3. It must be a supported current currency code, stored uppercase, and must match the bond currency after normalization. Curve currency must not use a separate hard-coded precision map.
 
 ### 2.2 Curve Nodes
 
@@ -146,14 +148,15 @@ Direct use of supplied discount factors. No conversion needed.
 ### 3.3 Node Processing Pipeline
 
 ```
-1. Parse tenor strings → pillar dates
-2. Calculate time_to_pillar using curve's day_count convention
-3. Convert rates to discount factors (if ZERO_RATES)
-4. Sort by time_to_pillar
-5. Validate (see §5)
-6. Build interpolation structures
-7. Compute derived forward rates
-8. Store in curve registry
+1. Normalize curve currency to uppercase and resolve its minor-unit entry through the shared currency precision registry.
+2. Parse tenor strings → pillar dates
+3. Calculate time_to_pillar using curve's day_count convention
+4. Convert rates to discount factors (if ZERO_RATES)
+5. Sort by time_to_pillar
+6. Validate (see §5), including currency support and consistency with the bond currency at pricing time
+7. Build interpolation structures
+8. Compute derived forward rates
+9. Store in curve registry
 ```
 
 ---
@@ -489,6 +492,8 @@ For each interpolation method:
 | MKT-11 | Curve discount factors are normalized from valuation date to settlement date | Non-zero settlement-origin test plus `S=V`, `T=S`, and pre-valuation rejection boundaries |
 | MKT-12 | Linear DF interpolation preserves positive values within a pillar interval | Positive finite endpoints produce positive finite interpolated values, including endpoints above 1.0 |
 | MKT-13 | DF monotonicity is an opt-in shape policy, not a default validity rule | An increasing-DF curve passes basic validation; strict monotonicity is checked only when explicitly requested |
+| MKT-14 | Curve currency uses the shared precision registry | Lowercase/whitespace-normalized supported currency resolves to uppercase; unsupported code rejects |
+| MKT-15 | Bond and curve currencies match after normalization | `"usd"` matches `"USD"`; `"EUR"` does not match `"USD"` |
 
 ---
 
