@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import json
-import logging
-import os
-import re
 from collections.abc import Mapping
 from decimal import Decimal, ROUND_HALF_UP
 from importlib.resources import files
+import json
+import logging
+import os
 from pathlib import Path
+import re
 from types import MappingProxyType
 from typing import Any
 
