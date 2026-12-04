@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-04  
-**Overall status:** Specification baseline delivered; package foundation CI-verified; all 86 day-count harness cases passed against QuantLib 1.44; Phase 2A currency precision registry implemented and CI-verified in open PR #17; production financial-engine runtime remains pending
+**Overall status:** Phase 2A currency registry merged; seven production day-count conventions implemented; 207 tests passed with QuantLib 1.44; 86/86 day-count harness cases and 42 direct QuantLib comparisons passed; schedule and pricing runtime remain pending.
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -19,13 +19,15 @@ At the status date, the repository contains the README, eight normative specific
 - src/bondforge/config.py – minimal immutable runtime configuration (BONDFORGE_ENV, BONDFORGE_LOG_LEVEL)
 - src/bondforge/currencies/registry.py and __init__.py – immutable ISO 4217 currency precision registry and public API
 - src/bondforge/resources/currency_precision.json – pinned SIX List One snapshot with 155 supported currency codes
+- src/bondforge/day_count.py – seven production day-count conventions with Decimal year-fraction results
 - src/bondforge/py.typed – PEP 561 type information marker
-- tests/unit/ – package, configuration, exceptions, enums, and currency-registry tests
+- tests/unit/ – package, configuration, exceptions, enums, currency-registry, and day-count tests
+- tests/reference/test_day_count_quantlib.py – direct QuantLib reference comparisons for all seven day-count conventions
 - .github/workflows/tests.yml – GitHub Actions CI (pytest, Ruff, Mypy, build and wheel-content verification)
 - pyproject.toml – PEP 621 package metadata and bundled currency-resource inclusion
 
 The repository does not yet contain:
-- Bond/instrument, schedule, production day-count, pricing, analytics, curve, or API runtime modules.
+- Bond/instrument, coupon schedule, pricing, analytics, curve, or API runtime modules.
 - The specified schedule, pricing, curve, solver, analytics, API, and algorithm-family property-based test suites.
 
 The validation script is a standalone day-count harness, not a production pricing engine or a complete project test suite. The repository inventory above is the evidence boundary for the status statements below.
@@ -56,24 +58,25 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Eight v1.2.1 specification documents | **SPECIFIED** | Documents define instrument, convention, schedule, pricing, analytics, API, invariant, and market-data contracts. |
 | BF-01–BF-13 remediation PRs | **SPECIFIED** | The specification changes and their targeted checks are recorded in the corresponding pull requests. |
 | Targeted PR-level static assertions | **STATIC_CHECKED** | Individual remediation PRs report scoped static assertions. These are not a single end-to-end test run and do not establish runtime correctness. |
-| Day-count validation harness | **EXECUTED_PASS** | 86/86 cases passed against QuantLib 1.44; 72/72 numeric day-count cases executed, with no failures or incomplete statuses. [PR #17 CI run](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604762). |
+| Day-count validation harness | **EXECUTED_PASS** | 86/86 cases passed against QuantLib 1.44; 72/72 numeric day-count cases executed, with no failures or incomplete statuses. [PR #18 CI run](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228). |
 | Stable regression inventory | **EXECUTED_PASS** | All 86 stable regression cases passed in [PR #17 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604762). |
 | QuantLib day-count references | **EXECUTED_PASS** | All 39 configured QuantLib-mapped numeric cases passed with QuantLib 1.44 in [PR #17 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604762). |
 | Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215), commit 213ec5f2291525983bc7180021246036fb661f65: editable install and imports passed; the built wheel was inspected, contains `bondforge/py.typed`, and clean-installed with version 0.1.0. |
-| Unit test suite | **EXECUTED_PASS** | pytest: 98 passed on Python 3.12.16, including the new currency-registry tests, in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
-| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests` passed in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
-| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests`: 12 files already formatted in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
-| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 7 source files in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
+| Unit test suite | **EXECUTED_PASS** | Base CI: 165 passed, 1 skipped (QuantLib optional reference module); validation CI: 207 passed with QuantLib 1.44 in [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890) and [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228). |
+| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests` passed in [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890). |
+| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests`: 15 files already formatted in [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890). |
+| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 8 source files in [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890). |
 | Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel verification confirmed `bondforge/resources/currency_precision.json` and `bondforge/py.typed`, followed by a clean-target install/import, in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
-| GitHub Actions implementation workflow | **EXECUTED_PASS** | Both [PR #17 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906) and [PR #17 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604762) completed successfully. |
+| GitHub Actions implementation workflow | **EXECUTED_PASS** | Both [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890) and [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228) completed successfully. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
 | Yield-solver tests | **NOT_IMPLEMENTED** | BF-06 defines the solver contract; there is no solver runtime implementation or executable test suite. |
 | Duration, convexity, and sensitivity tests | **NOT_IMPLEMENTED** | Analytics acceptance requirements are specified; executable analytics tests are absent. |
 | API/Pydantic/FastAPI tests | **NOT_IMPLEMENTED** | Schema contracts are documented; API runtime and tests are absent. |
-| Currency precision registry | **IMPLEMENTED / EXECUTED_PASS** | Immutable registry, 155-code pinned ISO baseline, strict JSON overlay, fail-closed loading, diagnostics, and Decimal `ROUND_HALF_UP` rounding implemented; unit tests passed in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). PR #17 remains open for review/merge. |
-| Hypothesis/property-based suites ALG-01–ALG-08 | **SPECIFIED / NOT_IMPLEMENTED** | Strategies, bounded domains, and independent oracle rules are specified; the executable property suites have not been created or run. |
+| Currency precision registry | **IMPLEMENTED / EXECUTED_PASS** | Immutable registry, 155-code pinned ISO baseline, strict JSON overlay, fail-closed loading, diagnostics, and Decimal `ROUND_HALF_UP` rounding merged in PR #17; tests passed in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
+| Production day-count engine | **IMPLEMENTED / EXECUTED_PASS** | Seven conventions implemented in `bondforge.day_count`, returning Decimal year fractions. 207 tests passed with QuantLib 1.44; 42 direct QuantLib comparisons cover all seven conventions in [PR #18 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228). | 
+| Hypothesis/property-based suites ALG-01–ALG-08 | **PARTIAL / EXECUTED_PASS** | Independent Hypothesis oracles are implemented and executed for ACT/ACT ISDA and ACT/ACT ICMA; the full ALG-01–ALG-08 algorithm-family property suites remain pending. |
 | End-to-end pricing/reference parity | **NOT_IMPLEMENTED** | There is no end-to-end BondForge pricing implementation to compare with QuantLib. |
 
 ---
