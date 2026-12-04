@@ -401,7 +401,7 @@ The pricing engine supports two pricing modes:
 ```python
 class MarketDataInput(BaseModel):
     as_of_date: date
-    currency: str  # Normalized uppercase supported ISO 4217 code
+    currency: str  # Normalized uppercase registry-supported code (ISO baseline + explicit override)
     discount_curve: DiscountCurveInput
     yield_curves: Dict[str, YieldCurveInput] = Field(default_factory=dict)  # Named curves (e.g., "OIS", "LIBOR")
 
