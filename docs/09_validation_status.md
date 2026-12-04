@@ -90,10 +90,10 @@ The current validator contains 66 numeric formula/reference rows. Stable identif
 | BF-03 | 15 | 8 numeric formula cases + 7 invalid-input cases |
 | BF-08 | 6 | Aggregate validation-exit contract cases |
 | BF-10 | 26 | QuantLib numerical cases for ACT/ACT ISDA, ACT/ACT ICMA, and 30E/360 ISDA |
-| General day-count | 7 | ACT/360, ACT/365 Fixed, 30/360 US, and 30E/360 European |
-| **Total** | **80** | **66 numeric rows + 14 invalid-input/status cases** |
+| General day-count | 10 | ACT/360, ACT/365 Fixed, 30/360 US (6), and 30E/360 European |
+| **Total** | **83** | **69 numeric rows + 14 invalid-input/status cases** |
 
-The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven general day-count reference cases. All 33 have been executed against QuantLib 1.44 and passed.
+The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven general day-count reference cases (original). The 30/360 US QuantLib reference cases increased from 3 to 6 with the addition of 3 new boundary cases (Feb 28 to Feb 28 next year, leap Feb 29 to non-leap Feb 28, same date). All QuantLib-mapped cases have been executed against QuantLib 1.44 and passed.
 
 ### 4.1 Execution Evidence (2026-12-04)
 
@@ -113,13 +113,13 @@ python quantlib_validation_fixed.py
 **Exit code:** 0 (success)
 
 **Results:**
-- PASS: 80
+- PASS: 83
 - FAIL: 0
 - REF: 0
 - PENDING: 0
 - NOT_SUPPORTED: 0
-- Total configured: 80
-- Total executed: 80
+- Total configured: 83
+- Total executed: 83
 
 **Regression group results:**
 - BF-01 (ACT/ACT ISDA): 14 passed
@@ -127,7 +127,7 @@ python quantlib_validation_fixed.py
 - BF-03 (ACT/ACT ICMA): 15 passed
 - BF-08 (Validation exit contract): 6 passed
 - BF-10 (QuantLib numerical): 26 passed
-- General day-count (ACT/360, ACT/365F, 30/360 US, 30E/360): 7 passed
+- General day-count (ACT/360, ACT/365F, 30/360 US (6), 30E/360): 10 passed
 
 ---
 
@@ -143,17 +143,19 @@ In docs/02_financial_conventions.md section 1.2, the 30/360 US (NASD) pseudocode
 
 **File:** docs/02_financial_conventions.md (section 1.2)
 
-**Corrected pseudocode:**
-`python
+**Corrected pseudocode (QuantLib USA convention):**
+```python
 D1 = min(D1, 30)
 If M1 == 2 and is_last_day_of_feb(d1):
     D1 = 30
 If D2 == 31 and D1 == 30:
     D2 = 30
+If M2 == 2 and is_last_day_of_feb(d2) and M1 == 2 and is_last_day_of_feb(d1):
+    D2 = 30
 year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
-`
+```
 
-**Note added:** The February month-end rule applies only to the start date (D1). There is no February month-end adjustment for the end date (D2). This matches the ISDA 2006 Section 4.16(f) definition of 30/360 and QuantLib's Thirty360.USA convention.
+**Note added:** This convention follows QuantLib's `Thirty360.USA` (Convention 0) behavior. The February month-end rule applies to D1 always, and to D2 only when D1 is also a February month-end date. This differs from the ISDA 2006 Section 4.16(f) 30/360 definition and from QuantLib's `Thirty360.NASD` (Convention 8) and `Thirty360.BondBasis` (Convention 1) conventions, which do not apply the February month-end rule to D2. The convention identifier `THIRTY_360_US` maps to `ql.Thirty360(ql.Thirty360.USA)`.
 
 ### 5.3 Boundary Case Verification
 
@@ -161,8 +163,8 @@ All boundary cases now agree between the corrected specification, BondForge form
 
 | Start | End | Numerator | Year Fraction | Convention |
 |---|---|---:|---:|---|
-| 2025-01-31 | 2025-02-28 | 28 | 28/360 | D1=31→30; D2=28 (no Feb rule) |
-| 2024-01-31 | 2024-02-29 | 29 | 29/360 | D1=31→30; D2=29 (no Feb rule) |
+| 2025-01-31 | 2025-02-28 | 28 | 28/360 | D1=31→30; D2=28 (no Feb rule for D2) |
+| 2024-01-31 | 2024-02-29 | 29 | 29/360 | D1=31→30; D2=29 (no Feb rule for D2) |
 | 2025-02-28 | 2025-03-31 | 30 | 30/360 | D1=Feb 28→30; D2=31→30 (D1=30) |
 | 2024-02-29 | 2024-03-31 | 30 | 30/360 | D1=Feb 29→30; D2=31→30 (D1=30) |
 | 2025-01-30 | 2025-02-28 | 28 | 28/360 | D1=30; D2=28 |
@@ -171,8 +173,11 @@ All boundary cases now agree between the corrected specification, BondForge form
 | 2025-01-31 | 2025-01-31 | 0 | 0 | Empty interval |
 | 2025-01-31 | 2025-03-01 | 31 | 31/360 | D1=31→30; D2=1 |
 | 2025-01-31 | 2025-02-27 | 27 | 27/360 | D1=31→30; D2=27 |
+| 2025-02-28 | 2026-02-28 | 360 | 360/360 | Both Feb 28 non-leap→30 |
+| 2024-02-29 | 2025-02-28 | 360 | 360/360 | Leap Feb 29→30, non-leap Feb 28→30 |
+| 2025-02-28 | 2025-02-28 | 0 | 0 | Same date (zero interval) |
 
-**QuantLib mapping verified:** ql.Thirty360(ql.Thirty360.USA) is the correct mapping for 30/360 US. QuantLib's Thirty360.NASD and Thirty360.BondBasis are different conventions and must not be used.
+**QuantLib mapping verified:** `ql.Thirty360(ql.Thirty360.USA)` is the correct mapping for `THIRTY_360_US`. QuantLib's `Thirty360.NASD` (Convention 8) and `Thirty360.BondBasis` (Convention 1) are different conventions and must not be used as substitutes.
 
 ---
 
@@ -209,8 +214,8 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
 **Package foundation (v0.1.0):** implemented and CI-verified; 42 unit tests passed, with dependency, lint, format, type-check, build, wheel-content and clean-install checks passing in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215).  
-**Day-count validation harness:** executed and passed (80/80 cases, QuantLib 1.44).  
-**30/360 US specification inconsistency:** resolved; pseudocode corrected to match ISDA 4.16(f) and QuantLib USA convention.  
+**Day-count validation harness:** executed and passed (83/83 cases, QuantLib 1.44).  
+**30/360 US specification inconsistency:** resolved; pseudocode corrected to match QuantLib USA convention (not ISDA 4.16(f)). Three new boundary cases added and verified.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 

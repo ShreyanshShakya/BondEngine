@@ -395,10 +395,13 @@ def run_validation():
         # ACT/365 Fixed
         ('ACT_365_FIXED', date(2025, 1, 1), date(2026, 1, 1), 365/365, "Standard", 'PASS', [], 'DC-ACT365F-001'),
         
-        # 30/360 US
-        ('THIRTY_360_US', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Feb 28 non-leap -> 30", 'PASS', [], 'DC-30US360-001'),
-        ('THIRTY_360_US', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 leap -> 30", 'PASS', [], 'DC-30US360-002'),
-        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 3, 31), 30/360, "Feb 28 non-leap -> 30", 'PASS', [], 'DC-30US360-003'),
+        # 30/360 US (QuantLib USA convention)
+        ('THIRTY_360_US', date(2025, 1, 31), date(2025, 2, 28), 28/360, "D1=31->30; D2=28 (no Feb rule for D2 since D1 not Feb-end)", 'PASS', [], 'DC-30US360-001'),
+        ('THIRTY_360_US', date(2024, 1, 31), date(2024, 2, 29), 29/360, "D1=31->30; D2=29 (no Feb rule for D2 since D1 not Feb-end)", 'PASS', [], 'DC-30US360-002'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1=Feb 28->30; D2=31->30 (D1=30)", 'PASS', [], 'DC-30US360-003'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2026, 2, 28), 360/360, "Both Feb 28 non-leap->30", 'PASS', [], 'DC-30US360-004'),
+        ('THIRTY_360_US', date(2024, 2, 29), date(2025, 2, 28), 360/360, "Leap Feb 29->30, non-leap Feb 28->30", 'PASS', [], 'DC-30US360-005'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 2, 28), 0.0, "Same date (zero interval)", 'PASS', [], 'DC-30US360-006'),
         
         # 30E/360 (European)
         ('THIRTY_E_360', date(2025, 1, 31), date(2025, 2, 28), 28/360, "No Feb special handling", 'PASS', [], 'DC-30E360-001'),
