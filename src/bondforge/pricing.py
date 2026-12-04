@@ -16,7 +16,7 @@ from .day_count import year_fraction
 from .enums import CompoundingFrequency, InstrumentType
 from .exceptions import BondValidationError, CalculationError
 from .instruments import Bond
-from .schedule import CashFlow, CouponSchedule, generate_coupon_schedule
+from .schedule import CashFlow, CouponSchedule, _add_months, generate_coupon_schedule
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,12 +34,12 @@ class PricingResult:
     unrounded_accrued_interest: Decimal
 
 
-def _date(value: date, name: str) -> None:
+def _validate_date(value: date, name: str) -> None:
     if not isinstance(value, date) or isinstance(value, datetime):
         raise TypeError(f"{name} must be datetime.date, not datetime")
 
 
-def _decimal(value: Decimal | str | int, name: str) -> Decimal:
+def _as_decimal(value: Decimal | str | int, name: str) -> Decimal:
     try:
         result = value if isinstance(value, Decimal) else Decimal(str(value))
     except (TypeError, ValueError, ArithmeticError) as exc:
@@ -49,7 +49,7 @@ def _decimal(value: Decimal | str | int, name: str) -> Decimal:
     return result
 
 
-def _compounding(value: CompoundingFrequency | str) -> CompoundingFrequency:
+def _selected_compounding(value: CompoundingFrequency | str) -> CompoundingFrequency:
     try:
         return value if isinstance(value, CompoundingFrequency) else CompoundingFrequency(value)
     except (TypeError, ValueError) as exc:
@@ -60,43 +60,60 @@ def _year_fraction_for_cashflow(
     schedule: CouponSchedule,
     start: date,
     end: date,
-    period_index: int,
 ) -> Decimal:
-    if schedule.day_count.value != "ACT_ACT_ICMA":
+    if schedule.day_count.value == "ACT_ACT_ICMA":
+        # Gather the complete unadjusted nominal periods across the whole
+        # schedule so settlement can precede a later coupon's accrual start.
+        refs = sorted(
+            {reference for period in schedule.contractual_periods for reference in period.reference_periods}
+        )
+        if not refs:
+            raise CalculationError("ACT/ACT ICMA schedule has no nominal reference periods")
+        months = 12 // schedule.frequency
+        first_start = refs[0][0]
+        while first_start > start:
+            previous = _add_months(first_start, -months, False)
+            refs.insert(0, (previous, first_start))
+            first_start = previous
+        last_end = refs[-1][1]
+        while last_end < end:
+            next_end = _add_months(last_end, months, False)
+            refs.append((last_end, next_end))
+            last_end = next_end
         return year_fraction(
             start,
             end,
             schedule.day_count,
-            termination_date=schedule.maturity_date
-            if schedule.day_count.value == "THIRTY_E_360_ISDA"
-            else None,
+            reference_periods=refs,
+            frequency=schedule.frequency,
         )
 
-    # ICMA requires complete nominal coupon reference periods. Use the
-    # schedule's complete reference-period grid, extending it when a
-    # business-day-adjusted payment date falls beyond contractual maturity.
-    refs = sorted({ref for period in schedule.contractual_periods for ref in period.reference_periods})
-    if not refs:
-        raise CalculationError("ACT/ACT ICMA schedule has no nominal reference periods")
-    months = 12 // schedule.frequency
-    from .schedule import _add_months  # internal date-grid primitive shared with schedule generation
-
-    first_start = refs[0][0]
-    while first_start > start:
-        previous = _add_months(first_start, -months, False)
-        refs.insert(0, (previous, first_start))
-        first_start = previous
-    last_end = refs[-1][1]
-    while last_end < end:
-        next_end = _add_months(last_end, months, False)
-        refs.append((last_end, next_end))
-        last_end = next_end
     return year_fraction(
         start,
         end,
         schedule.day_count,
-        reference_periods=refs,
-        frequency=schedule.frequency,
+        termination_date=max(schedule.maturity_date, end)
+        if schedule.day_count.value == "THIRTY_E_360_ISDA"
+        else None,
+    )
+
+
+def _zero_coupon_time(bond: Bond, start: date, end: date) -> Decimal:
+    if bond.day_count.value == "ACT_ACT_ICMA":
+        return year_fraction(
+            start,
+            end,
+            bond.day_count,
+            reference_periods=((bond.issue_date, bond.maturity_date),),
+            frequency=bond.coupon_frequency.value,
+        )
+    return year_fraction(
+        start,
+        end,
+        bond.day_count,
+        termination_date=bond.maturity_date
+        if bond.day_count.value == "THIRTY_E_360_ISDA"
+        else None,
     )
 
 
@@ -120,14 +137,17 @@ def _discount_factor(
         base = 1.0 + yield_rate / periods
         if base <= 0:
             raise ValueError(f"yield must be greater than {-periods} for {compounding.value}")
-        exponent = -periods * time
-        value = base**exponent
+        value = base ** (-periods * time)
     if not math.isfinite(value) or value <= 0:
         raise CalculationError("discount factor must be finite and strictly positive")
     return value
 
 
-def _build_schedule(\n    bond: Bond, calendar: HolidayCalendar, ex_coupon_days: int\n) -> CouponSchedule:
+def _build_schedule(
+    bond: Bond,
+    calendar: HolidayCalendar,
+    ex_coupon_days: int,
+) -> CouponSchedule:
     return generate_coupon_schedule(
         bond_id=bond.bond_id,
         issue_date=bond.issue_date,
@@ -151,12 +171,11 @@ def _accrued_interest(
     bond: Bond,
     schedule: CouponSchedule | None,
     settlement_date: date,
-    calendar: HolidayCalendar,
-    ex_coupon_days: int,
 ) -> Decimal:
     if bond.instrument_type is InstrumentType.ZERO_COUPON or settlement_date == bond.issue_date:
         return Decimal(0)
-    assert schedule is not None
+    if schedule is None:
+        raise CalculationError("fixed-rate bond pricing requires a coupon schedule")
 
     active = next(
         (
@@ -177,10 +196,7 @@ def _accrued_interest(
 
     if active.ex_coupon_date is not None and settlement_date >= active.ex_coupon_date:
         remaining_fraction = _year_fraction_for_cashflow(
-            schedule,
-            settlement_date,
-            active.adjusted_payment_date,
-            contractual.period_index,
+            schedule, settlement_date, active.adjusted_payment_date
         )
         accrued = -active.coupon_amount * remaining_fraction / full_fraction
     else:
@@ -190,7 +206,9 @@ def _accrued_interest(
             bond.day_count,
             reference_periods=contractual.reference_periods or None,
             frequency=schedule.frequency if bond.day_count.value == "ACT_ACT_ICMA" else None,
-            termination_date=bond.maturity_date if bond.day_count.value == "THIRTY_E_360_ISDA" else None,
+            termination_date=bond.maturity_date
+            if bond.day_count.value == "THIRTY_E_360_ISDA"
+            else None,
         )
         accrued = active.coupon_amount * accrued_fraction / full_fraction
     return accrued
@@ -214,24 +232,28 @@ def price_bond(
     """
     if not isinstance(bond, Bond):
         raise TypeError("bond must be a Bond")
-    _date(settlement_date, "settlement_date")
+    _validate_date(settlement_date, "settlement_date")
     if settlement_date < bond.issue_date or settlement_date > bond.maturity_date:
         raise BondValidationError("settlement_date must be between issue_date and maturity_date")
     if not isinstance(calendar, HolidayCalendar):
         raise TypeError("calendar must be a HolidayCalendar")
 
-    y_decimal = _decimal(yield_rate, "yield_rate")
-    selected_compounding = _compounding(compounding)
+    y_decimal = _as_decimal(yield_rate, "yield_rate")
+    selected_compounding = _selected_compounding(compounding)
     if selected_compounding is not CompoundingFrequency.CONTINUOUS:
-        m = {
+        periods = {
             CompoundingFrequency.ANNUAL: 1,
             CompoundingFrequency.SEMIANNUAL: 2,
             CompoundingFrequency.QUARTERLY: 4,
             CompoundingFrequency.MONTHLY: 12,
         }[selected_compounding]
-        if y_decimal <= Decimal(-m):
-            raise ValueError(f"yield_rate must be greater than {-m} for {selected_compounding.value}")
-    if ex_coupon_days is not None and (type(ex_coupon_days) is not int or not 0 <= ex_coupon_days <= 30):
+        if y_decimal <= Decimal(-periods):
+            raise ValueError(
+                f"yield_rate must be greater than {-periods} for {selected_compounding.value}"
+            )
+    if ex_coupon_days is not None and (
+        type(ex_coupon_days) is not int or not 0 <= ex_coupon_days <= 30
+    ):
         raise ValueError("ex_coupon_days must be an integer from 0 through 30")
 
     effective_ex_days = bond.ex_coupon_days if ex_coupon_days is None else ex_coupon_days
@@ -240,7 +262,9 @@ def price_bond(
         schedule = _build_schedule(bond, calendar, effective_ex_days)
         cash_flows = tuple(schedule.get_eligible_cashflows(settlement_date))
     else:
-        payment_date = adjust_business_day(\n            bond.maturity_date, bond.business_day_convention, calendar\n        )
+        payment_date = adjust_business_day(
+            bond.maturity_date, bond.business_day_convention, calendar
+        )
         cash_flows = (
             CashFlow(
                 period=1,
@@ -257,33 +281,23 @@ def price_bond(
     for cash_flow in cash_flows:
         if cash_flow.payment_date < settlement_date:
             continue
-        t_decimal = _year_fraction_for_cashflow(
-            schedule,
-            settlement_date,
-            cash_flow.payment_date,
-            cash_flow.period - 1,
-        ) if schedule is not None else year_fraction(
-            settlement_date,
-            cash_flow.payment_date,
-            bond.day_count,
-            termination_date=bond.maturity_date if bond.day_count.value == "THIRTY_E_360_ISDA" else None,
+        time = (
+            _year_fraction_for_cashflow(schedule, settlement_date, cash_flow.payment_date)
+            if schedule is not None
+            else _zero_coupon_time(bond, settlement_date, cash_flow.payment_date)
         )
-        t = float(t_decimal)
-        if t < 0:
+        if time < 0:
             raise CalculationError("cash-flow time from settlement cannot be negative")
-        df = _discount_factor(y, t, selected_compounding)
-        pv += float(cash_flow.total_amount) * df
+        discount = _discount_factor(y, float(time), selected_compounding)
+        pv += float(cash_flow.total_amount) * discount
 
     if not math.isfinite(pv):
         raise CalculationError("dirty price calculation produced a non-finite result")
     unrounded_dirty = Decimal(str(pv))
-    unrounded_ai = _accrued_interest(
-        bond, schedule, settlement_date, calendar, effective_ex_days
-    )
+    unrounded_ai = _accrued_interest(bond, schedule, settlement_date)
 
-    active_registry = registry
-    dirty_rounded = round_monetary(unrounded_dirty, bond.currency, active_registry)
-    ai_rounded = round_monetary(unrounded_ai, bond.currency, active_registry)
+    dirty_rounded = round_monetary(unrounded_dirty, bond.currency, registry)
+    ai_rounded = round_monetary(unrounded_ai, bond.currency, registry)
     clean_rounded = dirty_rounded - ai_rounded
     return PricingResult(
         bond_id=bond.bond_id,
