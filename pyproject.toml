@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "High-precision fixed-income bond pricing engine"
 readme = "README.md"
 requires-python = ">=3.12"
-license = {text = "MIT"}
+license = "MIT"
 authors = [
     {name = "Shreyansh Shakya"}
 ]
@@ -16,7 +16,6 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Financial and Insurance Industry",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Topic :: Office/Business :: Financial :: Investment",
@@ -75,6 +74,18 @@ markers = [
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+exclude = [
+    ".venv",
+    "venv",
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    "*.egg-info",
+    "quantlib_validation_fixed.py",
+]
+
+[tool.ruff.lint]
 select = [
     "E",   # pycodestyle errors
     "W",   # pycodestyle warnings
@@ -89,16 +100,7 @@ ignore = [
 ]
 fixable = ["E", "W", "F", "I", "UP", "B", "C4"]
 unfixable = []
-exclude = [
-    ".venv",
-    "venv",
-    ".git",
-    "__pycache__",
-    "build",
-    "dist",
-    "*.egg-info",
-    "quantlib_validation_fixed.py",
-]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
