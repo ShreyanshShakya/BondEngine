@@ -1,8 +1,9 @@
-# BondForge – Validation Status and Evidence Register
+﻿# BondForge – Validation Status and Evidence Register
 
 **Specification version:** 1.2.1  
+**Package version:** 0.1.0  
 **Status effective:** 2026-12-04  
-**Overall status:** Specification baseline delivered; runtime and independent-reference validation pending
+**Overall status:** Specification baseline delivered; package foundation implemented; runtime and independent-reference validation pending
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -10,11 +11,19 @@ This document is the authoritative status register for the repository. It separa
 
 ## 1. Repository Evidence Boundary
 
-At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), and quantlib_validation_fixed.py.
+At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and an installable `bondforge` package (v0.1.0) with the following structure:
+
+- `src/bondforge/__init__.py` – package version exposure
+- `src/bondforge/exceptions.py` – shared exception hierarchy
+- `src/bondforge/enums.py` – all API specification enumerations with correct COMPOUNDING_PERIODS mapping
+- `src/bondforge/config.py` – minimal immutable runtime configuration (BONDFORGE_ENV, BONDFORGE_LOG_LEVEL)
+- `src/bondforge/py.typed` – PEP 561 type information marker
+- `tests/unit/` – unit tests for package, config, exceptions, enums
+- `.github/workflows/tests.yml` – GitHub Actions CI (pytest, Ruff, Mypy, build)
+- `pyproject.toml` – PEP 621 package metadata with core, api, validation, dev dependency groups
 
 The repository does not yet contain:
 - Bond/instrument, schedule, pricing, analytics, curve, API, or currency-registry runtime modules.
-- A package/dependency manifest or installable bondforge package.
 - A tests/ tree containing the specified schedule, pricing, curve, solver, analytics, API, or property-based suites.
 - A bundled currency-precision JSON resource or application startup loader.
 
@@ -48,6 +57,12 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Day-count validation harness | **CONFIGURED_NOT_EXECUTED** | The harness contains 66 numeric formula/reference cases and rejection/status regressions. The script has not yet been run for acceptance. |
 | Stable regression inventory | **CONFIGURED_NOT_EXECUTED** | 80 stable regression IDs are present. Identifier presence and static grouping checks do not mean the cases have executed. |
 | QuantLib day-count references | **CONFIGURED_NOT_EXECUTED** | 33 numeric QuantLib-mapped day-count fixtures are configured. Acceptance requires execution with QuantLib 1.44 and numeric PASS results. |
+| Package foundation (v0.1.0) | **EXECUTED_PASS** | Package installs via `pip install -e .[dev]`, `import bondforge` succeeds, version 0.1.0 exposed, py.typed included. |
+| Unit test suite (foundation) | **EXECUTED_PASS** | 4 test modules (test_package, test_config, test_exceptions, test_enums) passing. |
+| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests` passes. |
+| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests` passes. |
+| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge` passes. |
+| Distribution build | **EXECUTED_PASS** | `python -m build` produces wheel with bondforge package and py.typed. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
@@ -80,7 +95,7 @@ The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven 
 
 ## 5. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation (Phase 1 Infrastructure) has been implemented with passing tests, linting, type checking, and distribution build. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
 
 Accordingly:
 - Do not label Phase 1 Complete while required runtime/reference execution remains pending.
@@ -110,8 +125,9 @@ A validation report must preserve failures and incomplete states. A test suite t
 
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
+**Package foundation (v0.1.0):** implemented and verified (install, import, tests, lint, format, type-check, build).  
 **Day-count/QuantLib execution:** pending.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged. The next stage is runtime implementation and executable validation; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation is established. The next stage is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
