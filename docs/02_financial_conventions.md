@@ -1,14 +1,14 @@
 # BondForge – Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** BF-01–BF-05 convention remediations specified; all 86 day-count regression cases passed against QuantLib 1.44; BF-07 currency precision registry implemented and CI-verified in PR #17. See [validation status](09_validation_status.md).  
+**Status:** All seven production day-count conventions are implemented in `bondforge.day_count`; 207 tests and 42 direct QuantLib 1.44 comparisons passed in PR #18. The 86-case regression harness also passed. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
 
 ## 1. Day-Count Conventions
 
-Seven core conventions are specified with precise algorithmic procedures. Independent formula and QuantLib reference fixtures are documented/configured; their runtime execution status is tracked separately.
+Seven core conventions are specified and implemented. The production API returns `Decimal` year fractions, uses half-open accrual intervals, and requires explicit ICMA nominal reference periods and the 30E/360 ISDA contractual termination date. Unit, property, and direct QuantLib reference results are tracked in the validation register.
 
 ### 1.1 Convention Identifiers
 
