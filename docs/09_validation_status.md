@@ -106,9 +106,9 @@ The 39 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus 13 general
 - OS: Windows
 
 **Command executed:**
-`ash
+```bash
 python quantlib_validation_fixed.py
-`
+```
 
 **Exit code:** 0 (success)
 
@@ -136,9 +136,7 @@ python quantlib_validation_fixed.py
 
 ### 5.1 Inconsistency Identified
 
-In docs/02_financial_conventions.md section 1.2, the 30/360 US (NASD) pseudocode had two issues:
-1. Incorrect order of operations: the February month-end rule for D1 was applied after the D1==30 check, causing the D2 adjustment to miss cases where D1 becomes 30 due to the February rule.
-2. An erroneous February month-end rule for D2 that does not exist in the standard 30/360 US (ISDA 4.16(f)) convention.
+The previous documentation labeled `THIRTY_360_US` as “30/360 US (NASD)” and described it as equivalent to ISDA 2006 Section 4.16(f). That mapping was imprecise: the implementation and reference harness use QuantLib's `Thirty360.USA` convention (Convention 0), which is distinct from QuantLib's `NASD` (Convention 8) and `BondBasis` (Convention 1). The specification also omitted the conditional end-date February rule used by QuantLib USA.
 
 ### 5.2 Correction Applied
 
@@ -156,7 +154,7 @@ If M2 == 2 and is_last_day_of_feb(d2) and M1 == 2 and is_last_day_of_feb(d1):
 year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 ```
 
-**Note added:** This convention follows QuantLib's `Thirty360.USA` (Convention 0) behavior. The February month-end rule applies to D1 always, and to D2 only when D1 is also a February month-end date. This differs from the ISDA 2006 Section 4.16(f) 30/360 definition and from QuantLib's `Thirty360.NASD` (Convention 8) and `Thirty360.BondBasis` (Convention 1) conventions, which do not apply the February month-end rule to D2. The convention identifier `THIRTY_360_US` maps to `ql.Thirty360(ql.Thirty360.USA)`.
+**Convention mapping:** `THIRTY_360_US` maps to `ql.Thirty360(ql.Thirty360.USA)`. D1 is adjusted for February month-end; D2 is adjusted for February month-end only when D1 is also February month-end. This behavior must not be described as equivalent to ISDA 2006 Section 4.16(f), QuantLib NASD, or QuantLib BondBasis.
 
 ### 5.3 Boundary Case Verification
 
