@@ -61,14 +61,46 @@ class Bond:
         if not isinstance(self.bond_id, str) or not self.bond_id.strip() or len(self.bond_id) > 64:
             raise ValueError("bond_id must contain 1 to 64 non-whitespace characters")
         try:
-            instrument = self.instrument_type if isinstance(self.instrument_type, InstrumentType) else InstrumentType(self.instrument_type)
-            frequency = self.coupon_frequency if isinstance(self.coupon_frequency, CouponFrequency) else CouponFrequency(self.coupon_frequency)
-            day_count = self.day_count if isinstance(self.day_count, DayCountConvention) else DayCountConvention(self.day_count)
-            bdc = self.business_day_convention if isinstance(self.business_day_convention, BusinessDayConvention) else BusinessDayConvention(self.business_day_convention)
-            calendar = self.calendar if isinstance(self.calendar, CalendarCode) else CalendarCode(self.calendar)
-            stub = self.stub_convention if isinstance(self.stub_convention, StubConvention) else StubConvention(self.stub_convention)
-            ex_coupon = self.ex_coupon_convention if isinstance(self.ex_coupon_convention, ExCouponConvention) else ExCouponConvention(self.ex_coupon_convention)
-            generation = self.generation_mode if isinstance(self.generation_mode, GenerationMode) else GenerationMode(self.generation_mode)
+            instrument = (
+                self.instrument_type
+                if isinstance(self.instrument_type, InstrumentType)
+                else InstrumentType(self.instrument_type)
+            )
+            frequency = (
+                self.coupon_frequency
+                if isinstance(self.coupon_frequency, CouponFrequency)
+                else CouponFrequency(self.coupon_frequency)
+            )
+            day_count = (
+                self.day_count
+                if isinstance(self.day_count, DayCountConvention)
+                else DayCountConvention(self.day_count)
+            )
+            bdc = (
+                self.business_day_convention
+                if isinstance(self.business_day_convention, BusinessDayConvention)
+                else BusinessDayConvention(self.business_day_convention)
+            )
+            calendar = (
+                self.calendar
+                if isinstance(self.calendar, CalendarCode)
+                else CalendarCode(self.calendar)
+            )
+            stub = (
+                self.stub_convention
+                if isinstance(self.stub_convention, StubConvention)
+                else StubConvention(self.stub_convention)
+            )
+            ex_coupon = (
+                self.ex_coupon_convention
+                if isinstance(self.ex_coupon_convention, ExCouponConvention)
+                else ExCouponConvention(self.ex_coupon_convention)
+            )
+            generation = (
+                self.generation_mode
+                if isinstance(self.generation_mode, GenerationMode)
+                else GenerationMode(self.generation_mode)
+            )
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Unsupported bond convention: {exc}") from exc
 
@@ -85,14 +117,23 @@ class Bond:
         _validate_date(self.maturity_date, "maturity_date")
         if self.issue_date >= self.maturity_date:
             raise ValueError("maturity_date must be after issue_date")
-        for name, value in (("first_coupon_date", self.first_coupon_date), ("last_coupon_date", self.last_coupon_date)):
+        for name, value in (
+            ("first_coupon_date", self.first_coupon_date),
+            ("last_coupon_date", self.last_coupon_date),
+        ):
             if value is not None:
                 _validate_date(value, name)
                 if not self.issue_date < value <= self.maturity_date:
-                    raise ValueError(f"{name} must be after issue_date and on or before maturity_date")
+                    raise ValueError(
+                        f"{name} must be after issue_date and on or before maturity_date"
+                    )
         if self.first_coupon_date is not None and self.first_coupon_date >= self.maturity_date:
             raise ValueError("first_coupon_date must be before maturity_date")
-        if self.first_coupon_date is not None and self.last_coupon_date is not None and self.first_coupon_date >= self.last_coupon_date:
+        if (
+            self.first_coupon_date is not None
+            and self.last_coupon_date is not None
+            and self.first_coupon_date >= self.last_coupon_date
+        ):
             raise ValueError("first_coupon_date must be before last_coupon_date")
         if type(self.ex_coupon_days) is not int or not 0 <= self.ex_coupon_days <= 30:
             raise ValueError("ex_coupon_days must be an integer from 0 through 30")
