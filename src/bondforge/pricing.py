@@ -181,8 +181,14 @@ def _accrued_interest(
         (
             period
             for period in schedule.adjusted_periods
-            if period.contractual_period.accrual_start_date <= settlement_date
-            < period.contractual_period.accrual_end_date
+            if (
+                period.contractual_period.accrual_start_date <= settlement_date
+                < period.contractual_period.accrual_end_date
+            )
+            or (
+                period.ex_coupon_date is not None
+                and period.ex_coupon_date <= settlement_date < period.adjusted_payment_date
+            )
         ),
         None,
     )
@@ -237,6 +243,10 @@ def price_bond(
         raise BondValidationError("settlement_date must be between issue_date and maturity_date")
     if not isinstance(calendar, HolidayCalendar):
         raise TypeError("calendar must be a HolidayCalendar")
+    if calendar.code != bond.calendar:
+        raise BondValidationError(
+            f"calendar code {calendar.code.value} does not match bond calendar {bond.calendar.value}"
+        )
 
     y_decimal = _as_decimal(yield_rate, "yield_rate")
     selected_compounding = _selected_compounding(compounding)
