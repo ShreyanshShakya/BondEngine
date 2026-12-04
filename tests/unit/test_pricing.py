@@ -75,7 +75,7 @@ def test_negative_yield_is_supported_inside_periodic_domain():
     assert result.dirty_price > Decimal("1000")
 
 
-@pytest.mark.parametrize("yield_rate", ["-2", "-0.5"])
+@pytest.mark.parametrize("yield_rate", ["-2", "-2.1"])
 def test_periodic_yield_domain_is_enforced(yield_rate):
     bond = fixed_bond()
     with pytest.raises(ValueError, match="yield_rate must be greater"):
