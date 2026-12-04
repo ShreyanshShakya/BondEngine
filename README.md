@@ -2,20 +2,20 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-1%20Foundation%20Implemented-orange.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-2B%20Day--Count%20Engine-brightgreen.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Package foundation implemented; 86/86 day-count validation cases passed against QuantLib 1.44; Phase 2A currency precision registry implemented and CI-verified in PR #17; production financial-engine runtime remains pending.  
-> **Next:** After PR #17 merges, Phase 2B — Production Day-Count Engine.  
+> **Status:** Phase 2A currency registry merged; seven production day-count conventions implemented in PR #18; 207 tests passed with QuantLib 1.44, and the 86-case regression harness passed. Schedule, pricing, curve, analytics, and API runtime remain pending.  
+> **Next:** Phase 2C — Coupon schedule generation and integration with the production day-count engine.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The pricing-engine runtime, API service, and production application modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer and currency precision registry are implemented. Coupon schedule generation, pricing, analytics, curve construction, and API service modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
-**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix has been executed successfully; other specified algorithm-family and end-to-end acceptance suites remain pending. See the [validation status register](docs/09_validation_status.md).
+**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix and 42 direct QuantLib day-count comparisons have passed. Other algorithm-family and end-to-end acceptance suites remain pending. See the [validation status register](docs/09_validation_status.md).
 
 ---
 
