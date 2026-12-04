@@ -105,7 +105,8 @@ The environment variable `BONDFORGE_CURRENCY_PRECISION_CONFIG` may point to an a
 ```
 
 - Each override code must match `^[A-Z]{3}$`; each `minor_units` value must be an integer from 0 through 4 (booleans, strings, floats, negative values and values above 4 are invalid).
-- An override may add an explicitly configured non-ISO/private-use code or override an ISO exponent. Such an entry is an operator-supplied configuration, not an ISO default.
+- An override may add an explicitly configured non-ISO/private-use code (including a test-only code in a test environment) or override an ISO exponent. Such an entry is an operator-supplied configuration, not an ISO default.
+- An override that changes a bundled ISO exponent must be reported in startup diagnostics so the effective precision change is auditable; it must never be an implicit or silent substitution.
 - The override file must be readable and valid at application startup. If the environment variable is set but the file is missing, unreadable, malformed, or invalid, startup fails with a configuration error. Do not silently fall back to the bundled registry.
 - If the environment variable is unset, load only the bundled ISO baseline.
 - Load and validate configuration once at startup, then expose an immutable registry snapshot. Configuration changes require an application restart; there is no per-request file reload or mutable runtime registration in v1.2.1.
@@ -551,6 +552,6 @@ def price_bonds_batch(
 | PRICE-11 | Deterministic repeated execution | Bitwise identical outputs |
 | PRICE-12 | Parallel = sequential | Within batch parity tolerances |
 | PRICE-13 | Curve-based = yield-based (flat curve) | Same results when curve is flat |
+| PRICE-14 | QuantLib price comparison passes | All conventions within tolerance |
 | PRICE-15 | Curve discount factors are normalized from valuation date to settlement date | Explicit non-zero settlement-origin denominator test; `S=V` and `T=S` boundary tests |
 | PRICE-16 | All reported monetary values use the shared currency precision registry | USD/KWD/JPY half-up rounding, case normalization and unknown-code rejection |
-| PRICE-14 | QuantLib price comparison passes | All conventions within tolerance |
