@@ -1,7 +1,7 @@
 # BondForge – Advanced Analytics Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected); BF-06 Yield Solver Contract Specified, Solver Runtime Validation Pending  
+**Status:** Analytics contracts specified; BF-06 yield-solver contract updated; solver runtime tests and QuantLib analytics comparisons pending. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
