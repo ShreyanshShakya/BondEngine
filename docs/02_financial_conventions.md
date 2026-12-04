@@ -1,14 +1,14 @@
 # BondForge – Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-05 Specification Remediation Applied; BF-07 Currency Precision Registry Specified, Validation Pending  
+**Status:** BF-01–BF-05 convention remediations specified; QuantLib 1.44 day-count reference execution pending; BF-07 registry runtime validation pending. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
 
 ## 1. Day-Count Conventions
 
-Seven core conventions are supported. Each is defined with a precise algorithmic procedure and independently verified reference cases.
+Seven core conventions are specified with precise algorithmic procedures. Independent formula and QuantLib reference fixtures are documented/configured; their runtime execution status is tracked separately.
 
 ### 1.1 Convention Identifiers
 
