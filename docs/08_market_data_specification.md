@@ -116,7 +116,7 @@ Every curve is defined with the origin point `(valuation_date, t=0, DF=1.0)`. It
 **Short-end boundary rule for `0 < t < first market pillar`:**
 - `LINEAR_DF` and `LOG_LINEAR_DF`: interpolate from the implicit `(0, 1.0)` origin point to the first market discount-factor node using the selected DF interpolation.
 - `LINEAR_ZERO` and `CUBIC_SPLINE`: hold the first quoted zero rate flat from `t=0` through the first pillar, then calculate `DF(t)` using the curve compounding convention. The zero rate itself is undefined at `t=0`; only `DF(0)=1` is defined.
-- `FLAT_FORWARD`: use the initial forward rate implied by the origin DF of `1.0` and the first market DF node, held constant from `t=0` to that first pillar.
+- `FLAT_FORWARD`: use the initial forward rate implied by the origin DF of `1.0` and the first market DF node, held constant from `t=0` to that first pillar. For first-pillar time `t_1) and DF `DF_1`, compute `f_0 = -ln(DF_1)/t_1` for continuous compounding, or `f_0 = m × (DF_1^(-1/(m×t_1)) - 1)` for periodic compounding. Then calculate the short-end DF using the corresponding flat-forward formula in §4.3.
 - All short-end results must remain finite and strictly positive. Invalid values raise `INTERPOLATION_FAILURE`; no clamping is permitted.
 
 ---
