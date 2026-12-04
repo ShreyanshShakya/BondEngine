@@ -142,64 +142,75 @@ D2 = min(D2, 30)
 year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 ```
 
-#### 30E/360 ISDA (Corrected – Exact ISDA 2006 Section 4.16(h))
+#### 30E/360 ISDA (ISDA 2006 Definitions, Section 4.16(h))
 
-**Endpoint Semantics:**
-- `d1` = first day **included** in calculation period
-- `d2` = day **immediately following** the last day of the calculation period
+**Accrual-interval semantics:**
+- The calculation period is the half-open interval `[d1, d2)`.
+- `d1` is the first date included; `d2` is the exclusive end boundary, i.e. the calendar day immediately following the last included date.
+- `D2` is therefore the calendar day of `d2` itself.
+- `is_termination_date` is true only when `d2` itself is the contractually designated Termination Date. It does not mean that `d2` is one day after a separately supplied maturity date.
+- In the BondEngine v1 bond schedule, `maturity_date` is the designated termination date and the final contractual period has `accrual_end_date == maturity_date`. Therefore pass `is_termination_date=True` for that final period; do not add one calendar day to the schedule end date.
 
-**Adjustment Rules (Applied in Order):**
+**Adjustment Rules (ISDA 2006 §4.16(h)):**
 
-| Date | Adjustment Rule |
-|------|-----------------|
-| **D1 (first date)** | Adjust to 30 if (a) last day of February, OR (b) day 31. **No termination exception for D1.** |
-| **D2 (second date)** | Adjust to 30 if (a) day 31, OR (b) last day of February **AND not termination date**. |
+| Component | Adjustment |
+|---|---|
+| D1 | Set to 30 if the first date is the last day of February or if its day number is 31. No termination exception applies to D1. |
+| D2 | Set to 30 if its day number is 31, regardless of termination status; or if it is the last day of February and is not the Termination Date. |
+| D2 on Termination Date | If D2 is the last day of February and `d2` is the Termination Date, leave D2 unchanged (28 or 29). |
 
-**Termination Date Exception:**
-- Applies ONLY to D2's February month-end condition
-- If `d2` is the contractual termination date (day after maturity), do NOT adjust Feb month-end to 30
-- The exception does NOT apply to day-31 adjustments
+The Termination Date exception applies only to D2 when D2 is February month-end. It does not suppress a day-31 adjustment.
 
-**Corrected Algorithm (Exact ISDA 4.16(h) Order):**
+**Algorithm:**
 ```
 function year_fraction_30e_360_isda(d1, d2, is_termination_date=False):
+    if d1 > d2:
+        raise ValueError("d1 must be <= d2")
+    if d1 == d2:
+        return 0.0
+
     Y1, M1, D1 = d1.year, d1.month, d1.day
     Y2, M2, D2 = d2.year, d2.month, d2.day
 
-    # D1 adjustments: Feb month-end OR day 31 -> 30 (NO termination exception for D1)
+    # D1: February month-end OR day 31 -> 30 (no termination exception)
     if (M1 == 2 and is_last_day_of_feb(d1)) or D1 == 31:
         D1 = 30
 
-    # D2 adjustments: day 31 -> 30; Feb month-end -> 30 (unless termination date)
+    # D2: day 31 -> 30 in all cases
     if D2 == 31:
         D2 = 30
-    if M2 == 2 and is_last_day_of_feb(d2) and not is_termination_date:
+    # D2: February month-end -> 30 unless d2 itself is Termination Date
+    elif M2 == 2 and is_last_day_of_feb(d2) and not is_termination_date:
         D2 = 30
 
-    year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
-    return year_fraction
+    return ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 ```
 
-**Corrected Test Cases (Per ISDA 4.16(h) with Endpoint Semantics):**
+**Worked boundary cases:**
 
-| Calculation Period | d1 (start) | d2 (day after last) | is_term | D1 | D2 | Numerator | Year Fraction |
-|--------------------|------------|---------------------|---------|-----|-----|-----------|---------------|
-| Jan 31 – Feb 27 | 2025-01-31 | 2025-02-28 | False | 30 | 28 | 28 | 28/360 = 0.07777... |
-| Jan 31 – Feb 28 (maturity) | 2025-01-31 | 2025-03-01 | True | 30 | 1 | 31 | 31/360 = 0.08611... |
-| Feb 1 – Feb 28 (maturity) | 2025-02-01 | 2025-03-01 | True | 1 | 1 | 30 | 30/360 = 0.08333... |
-| Feb 1 – Feb 28 (non-term) | 2025-02-01 | 2025-03-01 | False | 1 | 30 | 29 | 29/360 = 0.08055... |
-| Jan 31 – Jan 31 (maturity) | 2025-01-31 | 2025-02-01 | True | 30 | 1 | 1 | 1/360 = 0.00277... |
-| Mar 31 – Apr 30 (non-term) | 2025-03-31 | 2025-05-01 | False | 30 | 30 | 30 | 30/360 = 0.08333... |
+The intervals below are half-open. The `termination` flag describes whether the end boundary `d2` itself is the Termination Date.
 
-**QuantLib Mapping:** QuantLib's `Thirty360.Italian` implements 30E/360 (European) but **does NOT implement the ISDA termination date exception**. BondForge must implement ISDA 4.16(h) exactly and document the deviation.
+| Accrual interval `[d1,d2)` | `d1` | `d2` | Termination | Adjusted D1 | Adjusted D2 | Numerator | Year fraction | Rule exercised |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| Jan 31 to Feb 28 | 2025-01-31 | 2025-02-28 | No | 30 | 30 | 30 | 30/360 | D1=31; non-termination D2 Feb-end |
+| Jan 31 to Feb 28 | 2025-01-31 | 2025-02-28 | Yes | 30 | 28 | 28 | 28/360 | Termination-date D2 Feb-end exception |
+| Feb 1 to Feb 28 | 2025-02-01 | 2025-02-28 | No | 1 | 30 | 29 | 29/360 | Non-termination D2 Feb-end |
+| Feb 1 to Feb 28 | 2025-02-01 | 2025-02-28 | Yes | 1 | 28 | 27 | 27/360 | Termination-date D2 Feb-end exception |
+| Feb 1 to Feb 29 | 2024-02-01 | 2024-02-29 | No | 1 | 30 | 29 | 29/360 | Leap-year D2 Feb-end |
+| Feb 1 to Feb 29 | 2024-02-01 | 2024-02-29 | Yes | 1 | 29 | 28 | 28/360 | Leap-year termination exception |
+| Feb 28 to Mar 31 | 2025-02-28 | 2025-03-31 | No | 30 | 30 | 30 | 30/360 | D1 Feb-end; D2=31 |
+| Feb 29 to Mar 31 | 2024-02-29 | 2024-03-31 | No | 30 | 30 | 30 | 30/360 | Leap-year D1 Feb-end; D2=31 |
+| Mar 31 to May 1 | 2025-03-31 | 2025-05-01 | No | 30 | 1 | 31 | 31/360 | D1=31; D2 is day 1 |
+| Jan 30 to Feb 28 | 2025-01-30 | 2025-02-28 | No | 30 | 30 | 30 | 30/360 | Non-termination D2 Feb-end |
+| Jan 31 to Mar 31 | 2025-01-31 | 2025-03-31 | Yes | 30 | 30 | 60 | 60/360 | D2=31 adjusted even on Termination Date |
+| Jan 31 to Jan 31 | 2025-01-31 | 2025-01-31 | Yes | — | — | 0 | 0 | Empty accrual interval |
 
----
-
+**QuantLib Mapping:** QuantLib's `Thirty360.Italian` is not a complete reference for this ISDA variant because it does not implement the Termination Date exception. Use it only as a partial cross-check; validate the Termination Date cases against the explicit Section 4.16(h) rules and worked values above.
 ---
  
-### 1.3 Authoritative Reference Test Cases (QuantLib 1.44 Verified)
+### 1.3 Authoritative Reference and Formula Test Cases
  
-All test cases below have been independently verified against QuantLib 1.44.
+Cases with an exact QuantLib convention mapping are cross-checked against QuantLib 1.44. The 30E/360 ISDA Termination Date cases are instead checked against the explicit ISDA 2006 Section 4.16(h) formula: QuantLib's `Thirty360.Italian` mapping does not implement that Termination Date exception, so those cases must not be described as QuantLib-verified.
  
 | Convention | d1 | d2 | Expected Year Fraction | Notes |
 |------------|-----|-----|------------------------|-------|
@@ -226,7 +237,7 @@ All test cases below have been independently verified against QuantLib 1.44.
 | THIRTY_E_360 | 2024-01-31 | 2024-02-29 | 29/360 = 0.08055... | Feb 29 → 30 (min) |
 | THIRTY_E_360_ISDA | 2025-01-31 | 2025-02-28 | 30/360 = 0.08333... | Feb 28 non-leap → 30 (non-term) |
 | THIRTY_E_360_ISDA | 2024-01-31 | 2024-02-29 | 30/360 = 0.08333... | Feb 29 leap → 30 |
-| THIRTY_E_360_ISDA | 2025-01-31 | 2025-02-28 (maturity) | 30/360 = 0.08333... | Termination: Feb month-end exception |
+| THIRTY_E_360_ISDA | 2025-01-31 | 2025-02-28 (termination) | 28/360 = 0.07777... | D2 is Termination Date and February month-end; leave D2=28 |
 | THIRTY_E_360_ISDA | 2025-01-31 | 2025-01-31 (maturity) | 0.0 | Same date, zero period |
 
 ---
@@ -400,7 +411,7 @@ For CURVE_BASED pricing:
 | CONV-01 | All 7 day-count conventions produce correct year fractions | Compare against reference test cases in §1.3 |
 | CONV-02 | ACT/ACT ISDA splits at every Jan 1 boundary | Multi-year test cases pass |
 | CONV-03 | ACT/ACT ICMA handles stub periods via reference-period decomposition | Short/long stub test cases |
-| CONV-04 | 30E/360 ISDA handles Feb month-end and termination exception | Test cases per ISDA 4.16(h) |
+| CONV-04 | 30E/360 ISDA applies D1/D2 adjustments and the D2 February Termination Date exception on half-open accrual periods | BF-02 worked cases and formula checks per ISDA 2006 §4.16(h) |
 | CONV-05 | Business-day conventions handle month-end correctly | Modified Following test cases |
 | CONV-06 | Calendar lookup returns correct holiday status | Known holidays return non-business |
 | CONV-07 | CUSTOM calendar accepts user holidays | User holidays marked non-business |
