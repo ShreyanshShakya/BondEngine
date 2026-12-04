@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bondforge"
-version = "0.1.0"
+dynamic = ["version"]
 description = "High-precision fixed-income bond pricing engine"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -50,6 +50,9 @@ dev = [
 Homepage = "https://github.com/ShreyanshShakya/BondEngine"
 Repository = "https://github.com/ShreyanshShakya/BondEngine"
 Issues = "https://github.com/ShreyanshShakya/BondEngine/issues"
+
+[tool.setuptools.dynamic]
+version = {attr = "bondforge.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
