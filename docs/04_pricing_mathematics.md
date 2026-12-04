@@ -59,8 +59,9 @@ There is exactly one currency-to-minor-unit lookup mechanism in v1.2.1: `Currenc
 
 - The bundled default data asset is `bondforge/resources/currency_precision.json`.
 - Its ISO baseline is derived from **SIX List One: Current Currency & Funds**, maintained by SIX Financial Information AG as the ISO 4217 Maintenance Agency.
-- Include current ISO 4217 currency designations only. Do not include withdrawn/historical designations, fund codes, precious-metal codes, test codes, or List Two fund registrations as bond-denomination currencies.
-- Copy the ISO minor-unit exponent exactly. A numeric exponent is an integer from 0 through 4. Do not infer missing values and do not default an unsupported code to 2.
+- Include current ISO 4217 currency designations only. Do not include withdrawn/historical designations, List One rows marked as fund codes, precious-metal codes, test codes, or List Two fund registrations as bond-denomination currencies.
+- Include only entries with a numeric ISO minor-unit exponent and copy that exponent exactly. The supported numeric range is 0 through 4. Entries with no applicable numeric exponent are not supported as bond-denomination currencies.
+- Validate the entire bundled baseline and every overlay entry at load time. Do not infer missing values and do not default an unsupported code to 2.
 - The bundled file records the source list, source revision/effective date and retrieval date so a registry update is reviewable and reproducible. It is a pinned application resource; the application does not fetch ISO data at runtime.
 
 SIX's ISO 4217 maintenance page identifies SIX as the maintenance agency and publishes List One as the current currency-and-funds source: [SIX Financial Data Standards](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html).
@@ -138,17 +139,33 @@ class CurrencyPrecisionRegistry:
             raise InvalidCurrencyError("Currency must be a three-letter ASCII code")
         return code
 
+    @property
+    def entries(self):
+        return self._entries
+
     def get(self, currency: str) -> int:
         code = self.normalize_code(currency)
         if code not in self._entries:
             raise UnsupportedCurrencyError(f"Unsupported currency: {code}")
-        return self._entries[code]["minor_units"]
+        return self._entries[code]
 
-def load_default_currency_registry() -> CurrencyPrecisionRegistry:
-    override_path = os.environ.get("BONDFORGE_CURRENCY_PRECISION_CONFIG")
+def load_default_currency_registry(override_path=None) -> CurrencyPrecisionRegistry:
+    if override_path is None and "BONDFORGE_CURRENCY_PRECISION_CONFIG" in os.environ:
+        configured_path = os.environ["BONDFORGE_CURRENCY_PRECISION_CONFIG"]
+        if not configured_path:
+            raise CurrencyPrecisionConfigError("Currency precision config path is empty")
+        override_path = Path(configured_path)
+
+    override_json = None
+    if override_path is not None:
+        path = Path(override_path)
+        if not path.is_absolute() or not path.is_file() or not os.access(path, os.R_OK):
+            raise CurrencyPrecisionConfigError("Currency precision override must be an absolute, readable file")
+        override_json = load_json(path)  # Invalid JSON or schema fails startup; no fallback.
+
     return CurrencyPrecisionRegistry(
         bundled_json=package_resource("currency_precision.json"),
-        override_json=load_json(override_path) if override_path else None,
+        override_json=override_json,
     )
 ```
 
