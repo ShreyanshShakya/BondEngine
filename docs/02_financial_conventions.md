@@ -1,7 +1,7 @@
 # BondForge – Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** BF-01 and BF-03 QuantLib Reference Execution Pending; BF-02 and BF-03 Specification Remediation Applied  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-05 Specification Remediation Applied; BF-07 Currency Precision Registry Specified, Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -401,9 +401,19 @@ The pricing engine supports two pricing modes:
 ```python
 class MarketDataInput(BaseModel):
     as_of_date: date
-    currency: str
+    currency: str  # Normalized uppercase registry-supported code (ISO baseline + explicit override)
     discount_curve: DiscountCurveInput
-    yield_curves: Dict[str, YieldCurveInput] = {}  # Named curves (e.g., "OIS", "LIBOR")
+    yield_curves: Dict[str, YieldCurveInput] = Field(default_factory=dict)  # Named curves (e.g., "OIS", "LIBOR")
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value):
+        return normalize_currency_code(value)
+
+    @model_validator(mode="after")
+    def validate_currency_support(self):
+        DEFAULT_CURRENCY_REGISTRY.get(self.currency)
+        return self
     
 class DiscountCurveInput(BaseModel):
     curve_type: Literal["ZERO_RATES", "DISCOUNT_FACTORS", "FORWARD_RATES"]
@@ -422,6 +432,8 @@ class YieldCurveInput(BaseModel):
     day_count: DayCountConvention
     compounding: CompoundingFrequency
 ```
+
+Currency normalization and precision lookup use the same BF-07 registry as bond inputs and price rounding (see `04_pricing_mathematics.md` §1.3). Curve, bond and market-data currencies must match after uppercase normalization. Unsupported codes are rejected; no default precision is inferred.
 
 ### 5.3 Interpolation Methods
 
@@ -471,3 +483,5 @@ For CURVE_BASED pricing:
 | CONV-10 | Explicit non-negative-forward shape policy rejects increasing discount factors when selected | Increasing-DF curve passes basic validation; strict shape-policy check is exercised separately |
 | CONV-11 | Discount factor interpolation produces positive DFs | All DF > 0 |
 | CONV-12 | QuantLib cross-validation passes for all conventions | Reference matrix verified |
+| CONV-13 | Market-data currency uses the shared precision registry | Lowercase code normalizes; unsupported code rejected |
+| CONV-14 | Curve currency matches the bond currency after normalization | Case-only differences match; different normalized currencies reject |

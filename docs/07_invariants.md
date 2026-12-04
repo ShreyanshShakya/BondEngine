@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-05 Specification Remediation Applied; BF-06 Yield Solver Contract Specified, Validation Pending  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified, Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -38,6 +38,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-24 | **Curve Discount-Factor Origin Normalization** | Every curve-based cash flow is discounted by `DF_V(T) / DF_V(S)`, with `V ≤ S ≤ T` and finite positive `DF_V(S)` | Exact |
 | INV-25 | **Negative-Rate Curve Admissibility** | Basic validation accepts finite admissible negative rates and finite positive DFs including `DF > 1`; rate-compounding domains and evaluated-DF positivity remain mandatory; DF monotonicity is opt-in | Exact |
 | INV-26 | **Yield Solver Domain and Status Integrity** | Evaluated yields remain within the supported operational interval; external guesses outside it are rejected; bracket failure, domain failure, and iteration exhaustion are never reported as convergence | Exact status and bound checks |
+| INV-27 | **Currency Precision Registry Consistency** | Every monetary output is rounded using the same immutable registry snapshot; normalized currency codes resolve to an explicit minor-unit exponent; unknown codes never receive an implicit precision | Exact registry resolution and rounding checks |
 
 ---
 
@@ -102,7 +103,7 @@ def batch_parity_equal(p1: Decimal, p2: Decimal) -> bool:
 **To maintain `P_dirty = P_clean + AI` exactly in reported values:**
 
 ```python
-def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str = "USD") -> Tuple[Decimal, Decimal, Decimal]:
+def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str) -> Tuple[Decimal, Decimal, Decimal]:
     """
     Rounding sequence that preserves accounting identity.
     
@@ -118,6 +119,83 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str =
 ```
 
 **Why this order:** Dirty price is the fundamental present value. Accrued interest is a separate calculation. Clean price is derived. Rounding the two independent quantities and deriving the third guarantees the accounting identity holds in reported values.
+
+### 2.6 Currency Precision Registry Properties (INV-27)
+
+```python
+def test_currency_codes_are_trimmed_and_normalized():
+    registry = load_default_currency_registry()
+    assert registry.normalize_code(" usd ") == "USD"
+    assert registry.get("usd") == registry.get("USD")
+
+
+def test_registry_rounds_using_minor_units_and_half_up():
+    registry = load_default_currency_registry()
+    assert round_monetary(Decimal("123.456"), "USD", registry) == Decimal("123.46")
+    assert round_monetary(Decimal("123.456"), "JPY", registry) == Decimal("123")
+    assert round_monetary(Decimal("123.4567"), "KWD", registry) == Decimal("123.457")
+    assert round_monetary(Decimal("-1.235"), "USD", registry) == Decimal("-1.24")
+
+
+def test_zero_minor_units_is_not_treated_as_missing():
+    registry = load_default_currency_registry()
+    assert registry.get("JPY") == 0
+    assert round_monetary(Decimal("123.99"), "JPY", registry) == Decimal("124")
+
+
+def test_invalid_currency_code_format_is_rejected():
+    registry = load_default_currency_registry()
+    with pytest.raises(InvalidCurrencyError):
+        registry.get("US")
+
+
+def test_unknown_currency_is_rejected_without_two_decimal_fallback():
+    registry = load_default_currency_registry()
+    with pytest.raises(UnsupportedCurrencyError):
+        registry.get("ZZZ")
+
+
+def test_external_json_overlay_extends_and_overrides_iso_baseline(tmp_path):
+    overlay = write_json(tmp_path / "currency-precision.json", {
+        "schema_version": 1,
+        "source": "test override",
+        "currencies": {
+            "USD": {"minor_units": 3},
+            "XTS": {"minor_units": 2},
+        },
+    })
+    registry = load_default_currency_registry(override_path=overlay)
+    assert registry.get("USD") == 3       # Overlay overrides bundled value.
+    assert registry.get("XTS") == 2       # Explicit custom code is registered.
+    assert registry.get("JPY") == 0       # Omitted baseline entry is retained.
+
+
+@pytest.mark.parametrize("invalid_entry", [
+    {"minor_units": -1},
+    {"minor_units": 5},
+    {"minor_units": 2.0},
+    {"minor_units": "2"},
+    {"minor_units": True},
+])
+def test_invalid_currency_precision_override_fails_registry_load(tmp_path, invalid_entry):
+    overlay = write_currency_override(tmp_path, {"XTS": invalid_entry})
+    with pytest.raises(CurrencyPrecisionConfigError):
+        load_default_currency_registry(override_path=overlay)
+
+
+def test_invalid_or_unreadable_config_does_not_fall_back_to_defaults(monkeypatch):
+    monkeypatch.setenv("BONDFORGE_CURRENCY_PRECISION_CONFIG", "/missing/currency.json")
+    with pytest.raises(CurrencyPrecisionConfigError):
+        load_default_currency_registry()
+
+
+def test_registry_snapshot_is_immutable_after_startup():
+    registry = load_default_currency_registry()
+    with pytest.raises(TypeError):
+        registry.entries["USD"] = {"minor_units": 3}
+```
+
+The default test fixture assumes the pinned bundled ISO snapshot includes USD (2), JPY (0), and KWD (3). Configuration is loaded once at startup; request processing never silently changes registry precedence or precision.
 
 ---
 
@@ -655,6 +733,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-24: Curve discount factors normalized from valuation date to settlement date
 - [ ] INV-25: Negative-rate curve admissibility, compounding-domain checks, and opt-in monotonicity policy
 - [ ] INV-26: Yield solver domain, deterministic bracket, shared iteration budget, and terminal-status integrity
+- [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
 
 ### 7.4 Reference Validation
 

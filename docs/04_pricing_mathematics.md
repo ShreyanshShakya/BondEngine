@@ -1,7 +1,7 @@
 # BondForge – Pricing Mathematics Specification
 
 **Version:** 1.2.1  
-**Status:** BF-04 Curve Discount-Factor Normalization Specified; Validation Pending  
+**Status:** BF-04 Curve Discount-Factor Normalization; BF-06 Yield Solver Contract Specified; BF-07 Currency Precision Registry Specified; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -28,8 +28,8 @@
 FINANCIAL_PRECISION = 28
 ROUNDING_MODE = ROUND_HALF_UP
 
-# Currency precision: ISO 4217 minor units (default 2 for USD, EUR, GBP)
-CURRENCY_DECIMALS = {"USD": 2, "EUR": 2, "GBP": 2, "JPY": 0}
+# Currency minor units are defined only by the canonical JSON-backed registry in §1.3.
+# Do not maintain a second currency-decimal dictionary here.
 
 # Yield-solver tolerances and deterministic search limits
 YIELD_ABSOLUTE_TOLERANCE = 1e-10       # Yield-space absolute tolerance
@@ -51,54 +51,154 @@ BATCH_PARITY_ABS_TOL = 1e-10
 BATCH_PARITY_REL_TOL = 1e-12
 ```
 
-### 1.3 Currency Precision Registry
+### 1.3 Canonical Currency Precision Registry
 
-```python
-# Default mapping (ISO 4217 minor units)
-DEFAULT_CURRENCY_DECIMALS = {
-    "USD": 2, "EUR": 2, "GBP": 2, "JPY": 0,
-    "CHF": 2, "CAD": 2, "AUD": 2, "CNY": 2,
-    "HKD": 2, "SGD": 2, "SEK": 2, "NOK": 2,
-    "DKK": 2, "MXN": 2, "KRW": 0, "INR": 2,
-    # ... extensible
+There is exactly one currency-to-minor-unit lookup mechanism in v1.2.1: `CurrencyPrecisionRegistry`. The baseline and overlay loaders each return a mapping of normalized three-letter currency code to integer minor-unit exponent. All bond pricing, accrued-interest, cash-flow and market-data monetary rounding uses this registry. A second hard-coded mapping such as `CURRENCY_DECIMALS` is prohibited.
+
+**Default data source and packaged resource:**
+
+- The bundled default data asset is `bondforge/resources/currency_precision.json`.
+- Its ISO baseline is derived from **SIX List One: Current Currency & Funds**, maintained by SIX Financial Information AG as the ISO 4217 Maintenance Agency.
+- Include current ISO 4217 currency designations only. Do not include withdrawn/historical designations, List One rows marked as fund codes, precious-metal codes, test codes, or List Two fund registrations as bond-denomination currencies.
+- Include only entries with a numeric ISO minor-unit exponent and copy that exponent exactly. The supported numeric range is 0 through 4. Entries with no applicable numeric exponent are not supported as bond-denomination currencies.
+- Validate the entire bundled baseline and every overlay entry at load time. Do not infer missing values and do not default an unsupported code to 2.
+- The bundled file records the source list, source revision/effective date and retrieval date so a registry update is reviewable and reproducible. It is a pinned application resource; the application does not fetch ISO data at runtime.
+
+SIX's ISO 4217 maintenance page identifies SIX as the maintenance agency and publishes List One as the current currency-and-funds source: [SIX Financial Data Standards](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html).
+
+**Bundled JSON shape (abbreviated):**
+
+```json
+{
+  "schema_version": 1,
+  "source": {
+    "standard": "ISO 4217",
+    "maintenance_agency": "SIX Financial Information AG",
+    "list": "List One: Current Currency & Funds",
+    "source_revision_date": "YYYY-MM-DD",
+    "retrieved_date": "YYYY-MM-DD"
+  },
+  "currencies": {
+    "USD": {"minor_units": 2},
+    "JPY": {"minor_units": 0},
+    "KWD": {"minor_units": 3}
+  }
 }
-
-class CurrencyPrecisionRegistry:
-    def __init__(self, custom: Optional[Dict[str, int]] = None):
-        self._precision = {**DEFAULT_CURRENCY_DECIMALS, **(custom or {})}
-        # Normalize all keys to uppercase
-        self._precision = {k.upper(): v for k, v in self._precision.items()}
-    
-    def get(self, currency: str) -> int:
-        ccy = currency.upper()
-        if ccy not in self._precision:
-            raise ValueError(f"No precision defined for currency: {currency}")
-        return self._precision[ccy]
-    
-    def register(self, currency: str, decimals: int) -> None:
-        if decimals < 0:
-            raise ValueError("Precision must be non-negative")
-        self._precision[currency.upper()] = decimals
-
-# Global default registry
-DEFAULT_REGISTRY = CurrencyPrecisionRegistry()
-
-# Usage in round_monetary:
-def round_monetary(d: Decimal, currency: str, registry: Optional[CurrencyPrecisionRegistry] = None) -> Decimal:
-    reg = registry or DEFAULT_REGISTRY
-    places = reg.get(currency)
-    quantizer = Decimal('0.1') ** places
-    return d.quantize(quantizer, rounding=ROUND_HALF_UP)
 ```
 
-**Validation Requirement:** Bond input currency must have defined precision in registry (default or custom). Currency codes normalized to uppercase.
+The abbreviated example is not the entire default registry. The packaged JSON must contain the complete supported current-currency baseline from the pinned source revision.
+
+**Optional deployment override JSON:**
+
+The environment variable `BONDFORGE_CURRENCY_PRECISION_CONFIG` may point to an absolute path to an additional JSON file. The file is an overlay, not a replacement: entries not mentioned in the overlay retain their bundled ISO values; an explicitly supplied code overrides that code's bundled value.
+
+```json
+{
+  "schema_version": 1,
+  "source": "deployment override",
+  "currencies": {
+    "USD": {"minor_units": 2},
+    "XTS": {"minor_units": 2},
+    "KWD": {"minor_units": 3}
+  }
+}
+```
+
+- Each override code must match `^[A-Z]{3}$`; each `minor_units` value must be an integer from 0 through 4 (booleans, strings, floats, negative values and values above 4 are invalid).
+- An override may add an explicitly configured non-ISO/private-use code (including a test-only code in a test environment) or override an ISO exponent. Such an entry is an operator-supplied configuration, not an ISO default.
+- An override that changes a bundled ISO exponent must be reported in startup diagnostics so the effective precision change is auditable; it must never be an implicit or silent substitution.
+- The override file must be readable and valid at application startup. If the environment variable is set but the file is missing, unreadable, malformed, or invalid, startup fails with a configuration error. Do not silently fall back to the bundled registry.
+- If the environment variable is unset, load only the bundled ISO baseline.
+- Load and validate configuration once at startup, then expose an immutable registry snapshot. Configuration changes require an application restart; there is no per-request file reload or mutable runtime registration in v1.2.1.
+
+**Precedence:** bundled ISO baseline → environment-selected JSON overlay. The overlay wins for a code it explicitly contains. There is no third hard-coded mapping and no request-level precision override.
+
+**Currency code normalization and lookup:**
+
+1. Accept a string containing exactly three ASCII letters, optionally surrounded by whitespace.
+2. Trim surrounding whitespace and normalize to uppercase before validation or lookup. For example, lowercase usd with surrounding spaces normalizes to USD.
+3. Look up the normalized code in the loaded registry.
+4. If no entry exists, reject with `UnsupportedCurrencyError` / API error `UNSUPPORTED_CURRENCY`. Historical, unknown, and unconfigured codes are not assigned a guessed precision.
+5. If an entry exists, its `minor_units` value must be an integer from 0 through 4. Otherwise reject the registry entry as invalid configuration.
+6. A currency code explicitly present in the registry may have 0 minor units; zero is not a missing value.
+
+**Registry contract:**
+
+```python
+class CurrencyPrecisionRegistry:
+    def __init__(self, bundled_json, override_json=None):
+        entries = load_iso_currency_entries(bundled_json)
+        if override_json is not None:
+            entries.update(load_validated_currency_overrides(override_json))
+        self._entries = MappingProxyType(entries)  # immutable after startup
+
+    def normalize_code(self, currency: str) -> str:
+        if not isinstance(currency, str):
+            raise InvalidCurrencyError("Currency must be a three-letter code")
+        code = currency.strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", code, flags=re.ASCII):
+            raise InvalidCurrencyError("Currency must be a three-letter ASCII code")
+        return code
+
+    @property
+    def entries(self):
+        return self._entries
+
+    def get(self, currency: str) -> int:
+        code = self.normalize_code(currency)
+        if code not in self._entries:
+            raise UnsupportedCurrencyError(f"Unsupported currency: {code}")
+        return self._entries[code]
+
+def load_default_currency_registry(override_path=None) -> CurrencyPrecisionRegistry:
+    if override_path is None and "BONDFORGE_CURRENCY_PRECISION_CONFIG" in os.environ:
+        configured_path = os.environ["BONDFORGE_CURRENCY_PRECISION_CONFIG"]
+        if not configured_path:
+            raise CurrencyPrecisionConfigError("Currency precision config path is empty")
+        override_path = Path(configured_path)
+
+    override_json = None
+    if override_path is not None:
+        path = Path(override_path)
+        if not path.is_absolute() or not path.is_file() or not os.access(path, os.R_OK):
+            raise CurrencyPrecisionConfigError("Currency precision override must be an absolute, readable file")
+        override_json = load_json(path)  # Invalid JSON or schema fails startup; no fallback.
+
+    return CurrencyPrecisionRegistry(
+        bundled_json=package_resource("currency_precision.json"),
+        override_json=override_json,
+    )
+
+# Construct once in the application startup lifecycle, never per request.
+DEFAULT_CURRENCY_REGISTRY = load_default_currency_registry()
+
+def normalize_currency_code(value: str) -> str:
+    return DEFAULT_CURRENCY_REGISTRY.normalize_code(value)
+```
+
+**Monetary rounding:**
+
+```python
+def round_monetary(
+    amount: Decimal,
+    currency: str,
+    registry: CurrencyPrecisionRegistry = DEFAULT_CURRENCY_REGISTRY,
+) -> Decimal:
+    if not amount.is_finite():
+        raise ValueError("Monetary amount must be finite")
+    places = registry.get(currency)
+    quantizer = Decimal("1").scaleb(-places)
+    return amount.quantize(quantizer, rounding=ROUND_HALF_UP)
+```
+
+The registry is constructed once during application startup and exposed as the immutable `DEFAULT_CURRENCY_REGISTRY` snapshot injected into request validation and pricing services. A module-level helper `normalize_currency_code(value)` delegates to that snapshot's `normalize_code(value)` method. The registry is passed consistently to `round_monetary`, price finalization, accrued-interest rounding, cash-flow presentation and other monetary-output formatting. An unknown code must never silently use two decimal places.
 
 ### 1.4 Rounding Sequence for Price Consistency (Critical)
 
 **To maintain `P_dirty = P_clean + AI` exactly in reported values:**
 
 ```python
-def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str = "USD") -> Tuple[Decimal, Decimal, Decimal]:
+def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str) -> Tuple[Decimal, Decimal, Decimal]:
     """
     Rounding sequence that preserves accounting identity.
     
@@ -119,7 +219,7 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str =
 - Clean price is a derived quantity (dirty - accrued)
 - Rounding the two independent quantities and deriving the third guarantees the accounting identity holds in reported values
 
-**Currency support:** v1.2.1 supports USD (2 decimals), EUR (2), GBP (2), JPY (0). The `CURRENCY_DECIMALS` mapping is extensible.
+**Currency support:** The supported currency set and minor-unit exponents are determined by the bundled ISO 4217 registry plus the optional startup JSON overlay in §1.3. There is no implicit default currency and no fallback precision for unknown codes.
 
 ---
 
@@ -452,5 +552,6 @@ def price_bonds_batch(
 | PRICE-11 | Deterministic repeated execution | Bitwise identical outputs |
 | PRICE-12 | Parallel = sequential | Within batch parity tolerances |
 | PRICE-13 | Curve-based = yield-based (flat curve) | Same results when curve is flat |
-| PRICE-15 | Curve discount factors are normalized from valuation date to settlement date | Explicit non-zero settlement-origin denominator test; `S=V` and `T=S` boundary tests |
 | PRICE-14 | QuantLib price comparison passes | All conventions within tolerance |
+| PRICE-15 | Curve discount factors are normalized from valuation date to settlement date | Explicit non-zero settlement-origin denominator test; `S=V` and `T=S` boundary tests |
+| PRICE-16 | All reported monetary values use the shared currency precision registry | USD/KWD/JPY half-up rounding, case normalization and unknown-code rejection |

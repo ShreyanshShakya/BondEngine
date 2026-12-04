@@ -1,7 +1,7 @@
 # BondForge – Bond Instrument Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** Reference Validated (Review 5.1 Corrected); BF-07 Currency Precision Registry Specified, Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -32,7 +32,7 @@
 | `day_count` | Enum | Day-count convention | See `02_financial_conventions.md` |
 | `business_day_convention` | Enum | Payment date adjustment | See `02_financial_conventions.md` |
 | `calendar` | String | Holiday calendar code | See `02_financial_conventions.md` |
-| `currency` | String | ISO 4217 currency code | 3 uppercase letters |
+| `currency` | String | Registry-supported currency code | Three ASCII letters; ISO 4217 current currency by default or an explicitly configured JSON-overlay code; case-insensitive input normalized to uppercase (§04 §1.3) |
 
 ### 2.2 Optional Parameters
 
@@ -85,7 +85,9 @@
 | BOND-07 | Unknown calendar code rejected | Validation error |
 | BOND-08 | First/last coupon dates mutually consistent | Validation error if first ≥ last |
 | BOND-09 | Settlement date validation in pricing | Not before issue, not after maturity |
-| BOND-10 | Currency precision respected in output | USD→2dp, JPY→0dp, etc. |
+| BOND-10 | Currency precision respected in output | Use the shared registry: USD→2dp, JPY→0dp, KWD→3dp; ROUND_HALF_UP |
+| BOND-11 | Currency code is normalized consistently | `" usd "` is stored as `"USD"` before registry lookup |
+| BOND-12 | Unknown or unconfigured currency rejected | Validation error; no implicit 2-decimal fallback |
 
 ---
 

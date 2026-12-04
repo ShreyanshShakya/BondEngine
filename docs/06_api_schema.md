@@ -1,7 +1,7 @@
 # BondForge – API Schema Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** Reference Validated (Review 5.1 Corrected); BF-06 Yield Solver Contract and BF-07 Currency Precision Registry Specified, Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -188,7 +188,7 @@ class BondInput(BaseModel):
     day_count: DayCountConvention
     business_day_convention: BusinessDayConvention
     calendar: CalendarCode
-    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    currency: str = Field(..., pattern=r'^[A-Za-z]{3}$')
     
     # Optional
     first_coupon_date: Optional[date] = None
@@ -198,6 +198,11 @@ class BondInput(BaseModel):
     ex_coupon_days: int = Field(0, ge=0, le=30)
     ex_coupon_convention: ExCouponConvention = ExCouponConvention.CALENDAR_DAYS
     generation_mode: GenerationMode = GenerationMode.BACKWARD
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value):
+        return normalize_currency_code(value)  # trim, validate three ASCII letters, uppercase
 
     @model_validator(mode='after')
     def validate_instrument_specific(self):
@@ -210,6 +215,7 @@ class BondInput(BaseModel):
                 raise ValueError('Fixed-rate bond must have coupon_rate > 0')
         if Decimal(self.face_value) <= Decimal('0'):
             raise ValueError('Face value must be positive')
+        DEFAULT_CURRENCY_REGISTRY.get(self.currency)  # rejects unsupported/unconfigured codes
         if self.maturity_date <= self.issue_date:
             raise ValueError('Maturity date must be after issue date')
         # Validate first/last coupon dates if provided
@@ -224,6 +230,8 @@ class BondInput(BaseModel):
                 raise ValueError('first_coupon_date must be before last_coupon_date')
         return self
 ```
+
+Bond and market-data currency inputs use the shared BF-07 normalization and lookup path: trim surrounding whitespace, uppercase the three-letter ASCII code, then resolve it through `DEFAULT_CURRENCY_REGISTRY`. Input casing is not significant; serialized and stored currency codes are uppercase. A syntactically valid but unregistered code is rejected rather than assigned a two-decimal default.
 
 ### 3.2 Pricing Request
 
@@ -394,9 +402,19 @@ class YieldCurveInput(BaseModel):
 ```python
 class MarketDataInput(BaseModel):
     as_of_date: date
-    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    currency: str = Field(..., pattern=r'^[A-Za-z]{3}$')
     discount_curve: DiscountCurveInput
     yield_curves: Dict[str, YieldCurveInput] = Field(default_factory=dict)
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value):
+        return normalize_currency_code(value)
+
+    @model_validator(mode="after")
+    def validate_currency_support(self):
+        DEFAULT_CURRENCY_REGISTRY.get(self.currency)
+        return self
 ```
 
 ### 4.5 Curve Pricing Request
@@ -576,6 +594,8 @@ class ErrorDetail(BaseModel):
 |------|-------------|-------------|
 | `VALIDATION_ERROR` | 400 | Input validation failed |
 | `INVALID_DATE` | 400 | Date parsing or logic error |
+| `INVALID_CURRENCY` | 400 | Currency code is not exactly three ASCII letters |
+| `UNSUPPORTED_CURRENCY` | 400 | Currency code has no entry in the loaded precision registry |
 | `INVALID_YIELD` | 400 | Yield or caller-supplied initial guess outside the supported domain/search interval |
 | `MATURITY_BEFORE_SETTLEMENT` | 400 | Settlement after maturity |
 | `YIELD_UNDEFINED_AT_MATURITY` | 400 | Yield solving requested on or after maturity |
@@ -742,4 +762,7 @@ class ErrorDetail(BaseModel):
 | SCHEMA-13 | Elasticity result omits optimal_price | No optimal_price field in response |
 | SCHEMA-13 | Curve-based pricing requires discount_curve_id | 400 MISSING_CURVE_ID |
 | SCHEMA-14 | Market data schemas validate curve nodes | Min 2 nodes, valid tenors, ordered |
-| SCHEMA-15 | Currency precision in output rounding | USD → 2 decimals, JPY → 0 decimals |
+| SCHEMA-15 | Currency precision in output rounding | Registry-derived: USD → 2, JPY → 0, KWD → 3 decimals |
+| SCHEMA-16 | Bond and market-data currency inputs normalize consistently | `" usd "` becomes `"USD"` before registry lookup |
+| SCHEMA-17 | Unsupported currency rejected without fallback | Unregistered valid-format code → 400 UNSUPPORTED_CURRENCY |
+| SCHEMA-18 | Currency override configuration is validated at startup | Invalid/unreadable JSON or invalid exponent fails startup; no silent fallback |
