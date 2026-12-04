@@ -208,9 +208,9 @@ The intervals below are half-open. The `termination` flag describes whether the 
 **QuantLib Mapping:** QuantLib's `Thirty360.Italian` is not a complete reference for this ISDA variant because it does not implement the Termination Date exception. Use it only as a partial cross-check; validate the Termination Date cases against the explicit Section 4.16(h) rules and worked values above.
 ---
  
-### 1.3 Authoritative Reference Test Cases (QuantLib 1.44 Verified)
+### 1.3 Authoritative Reference and Formula Test Cases
  
-All test cases below have been independently verified against QuantLib 1.44.
+Cases with an exact QuantLib convention mapping are cross-checked against QuantLib 1.44. The 30E/360 ISDA Termination Date cases are instead checked against the explicit ISDA 2006 Section 4.16(h) formula: QuantLib's `Thirty360.Italian` mapping does not implement that Termination Date exception, so those cases must not be described as QuantLib-verified.
  
 | Convention | d1 | d2 | Expected Year Fraction | Notes |
 |------------|-----|-----|------------------------|-------|
@@ -411,7 +411,7 @@ For CURVE_BASED pricing:
 | CONV-01 | All 7 day-count conventions produce correct year fractions | Compare against reference test cases in §1.3 |
 | CONV-02 | ACT/ACT ISDA splits at every Jan 1 boundary | Multi-year test cases pass |
 | CONV-03 | ACT/ACT ICMA handles stub periods via reference-period decomposition | Short/long stub test cases |
-| CONV-04 | 30E/360 ISDA handles Feb month-end and termination exception | Test cases per ISDA 4.16(h) |
+| CONV-04 | 30E/360 ISDA applies D1/D2 adjustments and the D2 February Termination Date exception on half-open accrual periods | BF-02 worked cases and formula checks per ISDA 2006 §4.16(h) |
 | CONV-05 | Business-day conventions handle month-end correctly | Modified Following test cases |
 | CONV-06 | Calendar lookup returns correct holiday status | Known holidays return non-business |
 | CONV-07 | CUSTOM calendar accepts user holidays | User holidays marked non-business |
