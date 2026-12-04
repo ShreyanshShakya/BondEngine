@@ -27,6 +27,19 @@ class TestRuntimeSettings:
         with pytest.raises(AttributeError):
             settings.environment = "test"  # type: ignore[misc]
 
+    def test_direct_construction_validates_and_normalizes(self):
+        """Direct construction enforces the same settings contract as the loader."""
+        settings = RuntimeSettings(environment="  TEST ", log_level=" warning ")
+        assert settings.environment == "test"
+        assert settings.log_level == "WARNING"
+
+    def test_direct_construction_rejects_invalid_values(self):
+        """Invalid values cannot bypass validation through direct construction."""
+        with pytest.raises(ConfigurationError):
+            RuntimeSettings(environment="invalid")
+        with pytest.raises(ConfigurationError):
+            RuntimeSettings(log_level="INVALID")
+
 
 class TestLoadSettings:
     """Tests for load_settings function."""
