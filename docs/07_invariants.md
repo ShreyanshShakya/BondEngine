@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified, Validation Pending  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified (Runtime Validation Pending); BF-08 Fail-Closed Validation Acceptance Applied (Script Execution Pending); BF-09 Algorithm Verification Contracts Specified (Test Execution Pending)  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -678,6 +678,8 @@ All property-based strategy names used in this document (including `bond_strateg
 
 | Strategy | Required generated domain and constraints |
 |----------|--------------------------------------------|
+| `calendar_strategy` | Weekend-day set is explicit and not all seven days; holiday set contains only valid dates in the test date range; include empty-holiday, single weekday-holiday and consecutive-holiday calendars. |
+| `curve_strategy` | Curve valuation date lies in the date-test range; at least two positive, strictly increasing pillar times; node values satisfy the curve type and compounding domain; include DF curves with values both below and above one and negative-rate cases. |
 | `date_pair_strategy` | Two ordered dates in `[2000-01-01, 2040-12-31]`; include equal and non-equal pairs. Day-count enumeration cases are limited to intervals of at most 3,660 days. |
 | `bond_strategy` | Valid fixed-rate or zero-coupon bonds; positive finite face value; coupon rate positive for fixed-rate bonds and zero only for zero-coupon instruments; frequency in `{1, 2, 4, 12}`; issue before maturity; maturity no more than 30 years after issue. |
 | `settlement_strategy` | Settlement in the closed interval from issue date through the day before maturity; include explicit coupon-date, ex-coupon-date and payment-date boundary fixtures. |
