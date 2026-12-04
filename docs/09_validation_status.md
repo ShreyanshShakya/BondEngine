@@ -64,6 +64,7 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Ruff formatting | **EXECUTION_UNVERIFIED** | CI command is configured; a completed format-check result is not yet recorded. |
 | Mypy strict type checking | **EXECUTION_UNVERIFIED** | CI command is configured; a completed type-check result is not yet recorded. |
 | Distribution build | **EXECUTION_UNVERIFIED** | Build command is configured; no independently inspectable wheel-build result is recorded yet. |
+| GitHub Actions foundation workflow | **CONFIGURED_NOT_EXECUTED** | Workflow is present and configured for pull requests to `main` and pushes to `main`; execution result is pending. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
