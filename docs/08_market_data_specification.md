@@ -1,7 +1,7 @@
 # BondForge – Market Data Engine Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** BF-04 Curve Time-Origin and Settlement Normalization Specified; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -60,7 +60,7 @@ class CurveNode:
     value: Decimal             # Rate or discount factor value
     # Derived fields (computed on curve build):
     pillar_date: date          # Valuation date + tenor
-    time_to_pillar: float      # Year fraction from valuation date
+    time_to_pillar: float      # Year fraction from valuation_date using curve.day_count
 ```
 
 ### 2.3 Complete Curve
@@ -76,8 +76,17 @@ class DiscountCurve:
     forward_rates: List[float]     # Forward rates between pillars
     
     def discount_factor(self, t: float) -> float:
-        """Interpolate discount factor at time t."""
-        return self._interpolate(t)
+        """Return DF from valuation_date to curve time t.
+
+        The valuation-date origin is an implicit anchor with DF(0) = 1.
+        For 0 < t < first market pillar, interpolate between that anchor
+        and the first market node. Never extrapolate outside [0, max_pillar].
+        """
+        if t < 0:
+            raise ValueError("Negative time to pillar")
+        if t == 0:
+            return 1.0
+        return self._interpolate_on_origin_augmented_nodes(t)
     
     def zero_rate(self, t: float) -> float:
         """Get zero rate at time t."""
@@ -88,6 +97,15 @@ class DiscountCurve:
             m = COMPOUNDING_PERIODS[self.identity.compounding]
             return m * (df ** (-1.0 / (m * t)) - 1.0)
 ```
+
+**Valuation-date origin anchor (implicit, not a market quote):**
+
+Every curve is defined with the origin point `(valuation_date, t=0, DF=1.0)`. It is inserted into the internal interpolation knot sequence but is not counted toward the minimum number of uploaded market nodes. The first quoted node must have a positive tenor and a time measured from the valuation date using `curve.day_count`.
+
+- `curve.discount_factor(0.0)` returns exactly `1.0`.
+- For `0 < t < first_market_node.time_to_pillar`, interpolate between the implicit origin anchor and the first market node using the selected interpolation method.
+- Negative `t` is invalid. A query after the maximum market pillar is extrapolation and raises an explicit error.
+- The origin anchor is used for settlement normalization when settlement equals the curve valuation date.
 
 ---
 
@@ -209,18 +227,22 @@ class CurveValidationResult:
 
 ### 4.2 Extrapolation Behavior
 
-**No silent extrapolation.** All interpolations must raise an error for `t` beyond the curve's max pillar.
+**No silent extrapolation.** Interpolation is defined on the interval from the implicit valuation-date anchor (`t=0, DF=1`) through the last market pillar. Queries after the maximum market pillar raise an error. The interval between the origin anchor and the first positive-tenor market pillar is interpolated, not treated as extrapolation.
 
 ```python
-def interpolate(self, t: float) -> float:
+def discount_factor(self, t: float) -> float:
     if t < 0:
         raise ValueError("Negative time to pillar")
+    if t == 0:
+        return 1.0
     if t > self.max_pillar_time:
         raise ExtrapolationError(
             f"Time {t} exceeds curve max pillar {self.max_pillar_time}. "
             f"Extend curve or use shorter maturity bond."
         )
-    # ... interpolation logic
+    # Interpolate on the augmented knot sequence:
+    # (0.0, 1.0) followed by all positive-tenor market pillars.
+    return self._interpolate_on_origin_augmented_nodes(t)
 ```
 
 ### 4.3 Interpolation Formulas
@@ -293,19 +315,19 @@ class CurveRegistry:
 When `pricing_mode = CURVE_BASED`:
 
 ```
-1. Resolve discount_curve_id from request
-2. Retrieve curve from registry
-3. Validate curve.valuation_date ≤ settlement_date
-4. For each eligible cash flow:
-   a. t_T = year_fraction(curve.valuation_date, payment_date, curve.day_count)
-   b. t_S = year_fraction(curve.valuation_date, settlement_date, curve.day_count)
-   c. DF_T = curve.discount_factor(t_T)
-   d. DF_S = curve.discount_factor(t_S)
-   e. DF_settlement = DF_T / DF_S
-   f. PV = CF.amount × DF_settlement
-5. Sum PVs → dirty_price
-6. Calculate accrued interest using bond's day_count convention
-7. Derive clean price
+1. Resolve discount_curve_id from request and retrieve the curve from the registry.
+2. Validate `settlement_date >= curve.valuation_date`; otherwise reject before interpolation.
+3. For each eligible cash flow with payment date `T_i >= settlement_date`:
+   a. `t_S = year_fraction(curve.valuation_date, settlement_date, curve.day_count)`
+   b. `t_T = year_fraction(curve.valuation_date, payment_date, curve.day_count)`
+   c. `DF_V(S) = curve.discount_factor(t_S)`
+   d. `DF_V(T_i) = curve.discount_factor(t_T)`
+   e. Validate `DF_V(S)` and `DF_V(T_i)` are finite and strictly positive.
+   f. `DF_S(T_i) = DF_V(T_i) / DF_V(S)`
+   g. `PV_i = CF_i.amount × DF_S(T_i)`
+4. Sum `PV_i` → dirty price.
+5. Calculate accrued interest using the bond's day-count convention.
+6. Derive clean price.
 ```
 
 **Mathematical Formula:**
@@ -325,17 +347,30 @@ Where:
 
 This ensures that both the payment date and settlement date are measured from the curve's valuation date, maintaining consistency with the curve's time origin.
 
+**Worked normalization checks (discount-factor curve):**
+
+| Curve time `t` from `V` | `DF_V(t)` |
+|---:|---:|
+| 0.0 (implicit valuation anchor) | 1.00 |
+| 1.0 | 0.96 |
+| 2.0 | 0.90 |
+
+- Settlement at `S=V+1Y`, payment at `T=V+2Y`: `DF_S(T)=0.90/0.96=0.9375`; a cash flow of 100 has PV 93.75. Using the unnormalized `DF_V(T)=0.90` directly would incorrectly produce PV 90.00.
+- Settlement at valuation date (`S=V`): `DF_S(T)=DF_V(T)/1.00`.
+- Payment on settlement date (`T=S`): `DF_S(S)=DF_V(S)/DF_V(S)=1.00`.
+
+
 ### 6.2 Consistency Requirements
 
 | Aspect | Requirement |
 |--------|-------------|
 | Cash flow eligibility | Identical to yield-based pricing (ex-coupon rules) |
-| Settlement date | Same for both modes; must satisfy `settlement_date ≥ curve.valuation_date` |
+| Settlement date | Same for both modes; must satisfy `settlement_date ≥ curve.valuation_date`; pre-valuation settlement is rejected before discount-factor lookup |
 | Accrued interest | Uses bond's day_count (not curve's) |
 | Rounding | Same rounding sequence (§04 §1.4) |
 | Ex-coupon treatment | Identical |
 
-**Pre-valuation Settlement Policy:** Settlement dates before the curve valuation date are **rejected** with a `ValueError("Settlement date before curve valuation date not supported")`.
+**Pre-valuation Settlement Policy:** Settlement dates before the curve valuation date are **rejected** with a `ValueError("Settlement date before curve valuation date not supported")`. This is a runtime check after resolving the curve from the registry; the request schema alone does not know the selected curve's valuation date.
 
 ### 6.3 Flat Curve Equivalence
 
@@ -351,7 +386,7 @@ def test_flat_curve_equivalence():
     assert prices_equal(curve_price.accrued_interest, yield_price.accrued_interest)
 ```
 
-**Note:** The flat curve must be built using the bond's day_count convention and compounding frequency. The settlement date must be ≥ curve valuation date.
+**Note:** The flat curve must be built using the bond's day-count convention and compounding frequency. The settlement date must be on or after the curve valuation date. At least one equivalence test must use settlement strictly after valuation date so the test exercises the `DF_V(S)` denominator rather than only the `S=V` special case.
 
 ---
 
@@ -386,11 +421,15 @@ For each interpolation method:
 
 ### 7.3 Edge Cases
 
-- Query at exact pillar dates
-- Query between pillars
-- Query before first pillar (error expected)
-- Query after last pillar (error expected)
-- Negative rate curves
+- Query at valuation date: returns the implicit origin value `DF(0)=1`.
+- Query between valuation date and first positive-tenor market pillar: interpolate from the implicit origin anchor.
+- Query at exact market pillar dates and between market pillars.
+- Query before valuation date: reject negative time.
+- Query after last market pillar: explicit extrapolation error.
+- Settlement strictly after valuation date: settlement-to-payment DF uses `DF_V(T)/DF_V(S)`.
+- Settlement equal to valuation date: denominator equals 1.
+- Payment date equal to settlement date: relative discount factor equals 1.
+- Negative rate curves.
 - Very short/long tenors
 
 ---
@@ -409,6 +448,7 @@ For each interpolation method:
 | MKT-08 | Cash flow eligibility identical across modes | Ex-coupon test |
 | MKT-09 | Curve registry supports CRUD operations | Add, get, remove, list |
 | MKT-10 | Curve traceability in pricing response | discount_curve_id present |
+| MKT-11 | Curve discount factors are normalized from valuation date to settlement date | Non-zero settlement-origin test plus `S=V`, `T=S`, and pre-valuation rejection boundaries |
 
 ---
 
