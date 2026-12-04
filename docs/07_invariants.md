@@ -767,18 +767,6 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 
 QuantLib API references: [Thirty360 class](https://rkapl123.github.io/QLAnnotatedSource/d5/d63/class_quant_lib_1_1_thirty360.html), [ActualActual implementation](https://rkapl123.github.io/QLAnnotatedSource/dd/d93/actualactual_8cpp_source.html), and [version history](https://rkapl123.github.io/QLAnnotatedSource/dc/dd1/history.html).
 
-### 5.6 Independent Reference Execution Protocol
-
-- The acceptance-grade reference runtime is exactly QuantLib `1.44`. The validation script must print the runtime version and fail when it differs from the pinned reference version.
-- A reference comparison is a numerical assertion, not a log-only calculation. Every required case must have a finite numeric expected value and a numeric tolerance; the actual QuantLib result is compared with that value and produces `PASS` or `FAIL`.
-- The QuantLib version, convention identifier, start/end dates, Termination Date (where applicable), ACT/ACT ICMA reference-period dates (where applicable), expected value, actual value, difference and tolerance must be retained in the test output or validation report.
-- ACT/ACT ISDA, ACT/ACT ICMA, ACT/360, ACT/365 Fixed, 30/360 US, 30E/360 and 30E/360 ISDA must use the exact mappings in §5.4. An approximate or semantically different day counter is not an acceptable reference.
-- For 30E/360 ISDA, the contractual bond maturity/Termination Date is supplied to the QuantLib constructor for every coupon period. A test that uses the Italian convention, omits the Termination Date, or passes the current period end as the Termination Date for non-final periods is invalid.
-- For ACT/ACT ICMA, irregular coupons use full, unadjusted nominal reference-period dates. Long first and final stubs must exercise all quasi-periods; a single actual stub period must not be substituted as its own nominal reference period.
-- Keep formula-oracle results and QuantLib results as separate evidence. A formula oracle passing does not establish independent-library parity; a QuantLib comparison passing does not remove the need for the formula-oracle and property tests in §4.
-- A result with status `REF`, `PENDING` or `NOT_SUPPORTED` is incomplete and cannot satisfy this section. The BF-08 fail-closed exit contract in §5.5 applies.
-- The current repository validator covers day-count references. It does not yet execute full bond-price, yield-solver, duration/convexity, curve-interpolation or end-to-end pricing comparisons; those rows in §5.1 remain future implementation/reference-suite work and must not be reported as executed.
-
 ### 5.5 Validation Script Status Accounting
 
 The validation script must account for every configured test case exactly once. A declared status describes the validation state, not a guaranteed result:
@@ -803,6 +791,18 @@ The process exit contract is:
 Consequently, a run containing reference-only output is partial, not successful. Exit code 0 is reserved for a complete acceptance run in which every configured case was actually asserted and passed.
 
 ---
+
+### 5.6 Independent Reference Execution Protocol
+
+- The acceptance-grade reference runtime is exactly QuantLib `1.44`. The validation script must print the runtime version and fail when it differs from the pinned reference version.
+- A reference comparison is a numerical assertion, not a log-only calculation. Every required case must have a finite numeric expected value and a numeric tolerance; the actual QuantLib result is compared with that value and produces `PASS` or `FAIL`.
+- The QuantLib version, convention identifier, start/end dates, Termination Date (where applicable), ACT/ACT ICMA reference-period dates (where applicable), expected value, actual value, difference and tolerance must be retained in the test output or validation report.
+- ACT/ACT ISDA, ACT/ACT ICMA, ACT/360, ACT/365 Fixed, 30/360 US, 30E/360 and 30E/360 ISDA must use the exact mappings in §5.4. An approximate or semantically different day counter is not an acceptable reference.
+- For 30E/360 ISDA, the contractual bond maturity/Termination Date is supplied to the QuantLib constructor for every coupon period. A test that uses the Italian convention, omits the Termination Date, or passes the current period end as the Termination Date for non-final periods is invalid.
+- For ACT/ACT ICMA, irregular coupons use full, unadjusted nominal reference-period dates. Long first and final stubs must exercise all quasi-periods; a single actual stub period must not be substituted as its own nominal reference period.
+- Keep formula-oracle results and QuantLib results as separate evidence. A formula oracle passing does not establish independent-library parity; a QuantLib comparison passing does not remove the need for the formula-oracle and property tests in §4.
+- A result with status `REF`, `PENDING` or `NOT_SUPPORTED` is incomplete and cannot satisfy this section. The BF-08 fail-closed exit contract in §5.5 applies.
+- The current repository validator covers day-count references. It does not yet execute full bond-price, yield-solver, duration/convexity, curve-interpolation or end-to-end pricing comparisons; those rows in §5.1 remain future implementation/reference-suite work and must not be reported as executed.
 
 ## 6. Performance Benchmarks (Non-Functional)
 
