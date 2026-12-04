@@ -13,7 +13,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from bondforge.exceptions import (
+from ..exceptions import (
     CurrencyPrecisionConfigError,
     InvalidCurrencyError,
     UnsupportedCurrencyError,
@@ -64,6 +64,12 @@ def _validate_document(
             raise CurrencyPrecisionConfigError(
                 f"{description}.source is missing fields: {missing}"
             )
+        for field in required_source_fields:
+            field_value = source_object.get(field)
+            if not isinstance(field_value, str) or not field_value.strip():
+                raise CurrencyPrecisionConfigError(
+                    f"{description}.source.{field} must be a non-empty string"
+                )
         if source_object.get("standard") != "ISO 4217":
             raise CurrencyPrecisionConfigError(
                 f"{description}.source.standard must be 'ISO 4217'"
