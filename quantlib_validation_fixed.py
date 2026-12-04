@@ -70,26 +70,33 @@ def is_last_day_of_feb(d: date) -> bool:
 def year_fraction_30e_360_isda_bondforge(d1: date, d2: date, is_termination_date: bool = False) -> float:
     """
     BondForge implementation of 30E/360 ISDA per ISDA 2006 Section 4.16(h).
-    
-    d1 = first day of calculation period (included)
-    d2 = day immediately following the last day of the calculation period
-    is_termination_date = True if d2 is the contractual termination date
+
+    The accrual interval is half-open [d1, d2): d1 is included and d2 is
+    the exclusive end boundary (the date immediately after the last included
+    date). is_termination_date is True only when d2 itself is the contractual
+    Termination Date. For BondEngine v1 bonds, this is the final period where
+    d2 equals maturity_date.
     """
+    if d1 > d2:
+        raise ValueError("d1 must be <= d2")
+    if d1 == d2:
+        return 0.0
+
     Y1, M1, D1 = d1.year, d1.month, d1.day
     Y2, M2, D2 = d2.year, d2.month, d2.day
 
-    # D1 adjustments: Feb month-end OR day 31 -> 30 (NO termination exception for D1)
+    # D1: last day of February OR day 31 -> 30 (no termination exception).
     if (M1 == 2 and is_last_day_of_feb(d1)) or D1 == 31:
         D1 = 30
 
-    # D2 adjustments: day 31 -> 30; Feb month-end -> 30 (unless termination date)
+    # D2: day 31 -> 30, regardless of whether d2 is Termination Date.
     if D2 == 31:
         D2 = 30
-    if M2 == 2 and is_last_day_of_feb(d2) and not is_termination_date:
+    # D2: February month-end -> 30 unless d2 itself is Termination Date.
+    elif M2 == 2 and is_last_day_of_feb(d2) and not is_termination_date:
         D2 = 30
 
-    year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
-    return year_fraction
+    return ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 
 
 # ============================================================
@@ -203,19 +210,23 @@ def run_validation():
         ('THIRTY_E_360', date(2025, 1, 31), date(2025, 2, 28), 28/360, "No Feb special handling", 'PASS', []),
         ('THIRTY_E_360', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 -> 30 (min)", 'PASS', []),
         
-        # 30E/360 ISDA - BondForge implementation (per ISDA 4.16(h))
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Jan31-Feb27 non-term: d1=31->30, d2=Feb28 Feb-end->30", 'PENDING', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 3, 1), 31/360, "Jan31-Feb28 maturity: d2=Mar1 (term), D1=30, D2=1", 'PENDING', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 3, 1), 30/360, "Feb1-Feb28 maturity: d2=Mar1 term", 'PENDING', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Feb1-Feb27 non-term: d2=Feb28 Feb-end->30", 'PENDING', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 3, 1), 30/360, "Feb1-Feb28 maturity: d2=Mar1 term", 'PENDING', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 1), 1/360, "Jan31-Jan31 maturity: d2=Feb1 term", 'PENDING', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 3, 31), date(2025, 5, 1), 31/360, "Mar31-Apr30 non-term: D1=31->30, D2=May1->1", 'PENDING', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 30), date(2025, 2, 28), 30/360, "Jan30-Feb27 non-term: D1=30, D2=Feb28->30", 'PENDING', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 30), date(2025, 3, 1), 31/360, "Jan30-Feb28 maturity: d2=Mar1 term", 'PENDING', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 30), date(2025, 3, 1), 31/360, "Jan30-Feb28 non-term: d2=Mar1 not Feb-end", 'PENDING', False),
+        # 30E/360 ISDA - BondForge implementation (per ISDA 2006 §4.16(h))
+        # These are explicit formula-oracle cases; PASS means the BondForge function
+        # must equal the independently calculated expected fraction.
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final [2025-01-31, 2025-02-28): D1=31->30; D2 Feb-end->30", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final [2025-01-31, 2025-02-28): D2 is Termination Date; retain 28", 'PASS', True),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final [2025-02-01, 2025-02-28): D2 Feb-end->30", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final [2025-02-01, 2025-02-28): D2 termination Feb-end remains 28", 'PASS', True),
+        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 1), date(2024, 2, 29), 29/360, "Leap-year non-final D2 Feb-end->30", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 1), date(2024, 2, 29), 28/360, "Leap-year final D2 termination Feb-end remains 29", 'PASS', True),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1 Feb month-end->30; D2 day31->30", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 29), date(2024, 3, 31), 30/360, "Leap-year D1 Feb month-end->30; D2 day31->30", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 3, 31), date(2025, 5, 1), 31/360, "D1 day31->30; D2 day1 unchanged", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 30), date(2025, 2, 28), 30/360, "D1 day30; non-final D2 Feb-end->30", 'PASS', False),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusted to 30 even when termination flag is true", 'PASS', True),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval returns zero", 'PASS', []),
         
-        # QuantLib Italian reference (for comparison - lacks termination exception)
+        # QuantLib Italian partial reference only (does not implement the ISDA termination exception)
         ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), None, "Termination: 28->30, 28->30 (QL ref)", 'REF', False),
         ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), None, "Termination: 31 kept (QL ref)", 'REF', True),
     ]
