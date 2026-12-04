@@ -93,7 +93,7 @@ The current validator contains 66 numeric formula/reference rows. Stable identif
 | General day-count | 10 | ACT/360, ACT/365 Fixed, 30/360 US (6), and 30E/360 European |
 | **Total** | **83** | **69 numeric rows + 14 invalid-input/status cases** |
 
-The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven general day-count reference cases (original). The 30/360 US QuantLib reference cases increased from 3 to 6 with the addition of 3 new boundary cases (Feb 28 to Feb 28 next year, leap Feb 29 to non-leap Feb 28, same date). All QuantLib-mapped cases have been executed against QuantLib 1.44 and passed.
+The 36 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus 10 general day-count reference cases. The general group includes ACT/360, ACT/365 Fixed, six 30/360 US cases, and two 30E/360 European cases. All 36 QuantLib-mapped cases are configured for execution against the pinned QuantLib 1.44 reference runtime; the execution evidence below records the reported run.
 
 ### 4.1 Execution Evidence (2026-12-04)
 
