@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01 Reference Validation Pending; BF-02 and BF-03 Specification Remediation Applied  
+**Status:** BF-01 and BF-03 QuantLib Reference Execution Pending; BF-02 and BF-03 Specification Remediation Applied  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
