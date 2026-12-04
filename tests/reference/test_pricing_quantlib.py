@@ -25,7 +25,7 @@ def test_fixed_rate_dirty_price_matches_quantlib():
         maturity_date=maturity,
         coupon_frequency=2,
         day_count="ACT_ACT_ICMA",
-        business_day_convention="UNADJUSTED",
+        business_day_convention="FOLLOWING",
         calendar="CUSTOM",
         currency="USD",
     )
