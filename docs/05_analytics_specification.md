@@ -167,12 +167,12 @@ price_tolerance = max(
 )
 ```
 
-A candidate is `CONVERGED` only when:
+A candidate is `CONVERGED` only when both conditions hold:
 
 - `abs(P_dirty(y) - P_market) <= price_tolerance`; and
-- either the finite Newton correction `abs(f(y) / f'(y)) <= yield_tolerance`, or the current bracket half-width is no greater than `yield_tolerance`.
+- the current sign-changing bracket half-width `(y_high - y_low) / 2` is no greater than `yield_tolerance`.
 
-An exactly evaluated root (`f(y) == 0.0`) is immediately converged. A small price residual alone is not sufficient when the derivative is near zero and the yield error cannot be bounded.
+An exactly evaluated root (`f(y) == 0.0`) is immediately converged. A small price residual alone is not sufficient; the bracket-width test provides the explicit yield-error bound.
 
 The default values are `abs_tolerance=1e-10`, `rel_tolerance=1e-12`, and `max_iterations=100`. Valid request ranges are `0 < abs_tolerance <= 1e-6`, `0 < rel_tolerance <= 1e-8`, and `10 <= max_iterations <= 1000`. All tolerance values must be finite.
 
