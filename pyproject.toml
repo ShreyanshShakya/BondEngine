@@ -59,7 +59,7 @@ where = ["src"]
 include = ["bondforge*"]
 
 [tool.setuptools.package-data]
-"*" = ["py.typed"]
+bondforge = ["py.typed", "resources/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
