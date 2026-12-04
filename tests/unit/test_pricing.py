@@ -1,19 +1,19 @@
 from datetime import date
 from decimal import Decimal
 
-import pytest
-
 from bondforge.calendars import standard_calendar
 from bondforge.enums import CompoundingFrequency, InstrumentType
 from bondforge.instruments import Bond
 from bondforge.pricing import price_bond
+
+import pytest
 
 
 CALENDAR = standard_calendar("CUSTOM")
 
 
 def fixed_bond(**overrides):
-    values = dict(
+    values = {
         bond_id="FIXED-5Y",
         instrument_type=InstrumentType.FIXED_RATE,
         face_value="1000",
@@ -25,8 +25,7 @@ def fixed_bond(**overrides):
         business_day_convention="FOLLOWING",
         calendar="CUSTOM",
         currency="USD",
-    )
-    values.update(overrides)
+    }    values.update(overrides)
     return Bond(**values)
 
 
