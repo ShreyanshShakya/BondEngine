@@ -2,8 +2,8 @@
 
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
-**Status effective:** 2026-12-04  
-**Overall status:** Phase 2A currency registry and Phase 2B day-count engine merged; Phase 2C coupon schedule/calendar runtime implemented in PR #19; 199 base tests and 244 tests with QuantLib 1.44 passed. Pricing runtime remains pending.
+**Status effective:** 2026-12-05  
+**Overall status:** Phase 2A currency registry, Phase 2B day-count engine, and Phase 2C schedule/calendar runtime are merged. Phase 2D fixed-rate/zero-coupon yield-based pricing runtime is implemented on an open PR; CI validation is pending.
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -21,19 +21,19 @@ At the status date, the repository contains the README, eight normative specific
 - src/bondforge/resources/currency_precision.json – pinned SIX List One snapshot with 155 supported currency codes
 - src/bondforge/day_count.py – seven production day-count conventions with Decimal year-fraction results
 - src/bondforge/calendars.py – immutable holiday calendar primitives and business-day adjustment
-- src/bondforge/schedule.py – contractual/adjusted coupon schedules, stub handling, ICMA reference periods, ex-coupon dates and cash-flow eligibility
+- src/bondforge/schedule.py – contractual/adjusted coupon schedules, stub handling, ICMA reference periods, ex-coupon dates and cash-flow eligibility\n- src/bondforge/instruments.py – immutable validated fixed-rate and zero-coupon Bond model\n- src/bondforge/pricing.py – yield-based cash-flow PV, accrued interest, ex-coupon pricing, and currency-aware price finalization
 - src/bondforge/py.typed – PEP 561 type information marker
 - tests/unit/ – package, configuration, exceptions, enums, currency-registry, and day-count tests
 - tests/reference/test_day_count_quantlib.py – direct QuantLib reference comparisons for all seven day-count conventions
 - tests/reference/test_schedule_quantlib.py – optional QuantLib regular schedule date comparisons
-- tests/unit/test_calendars.py and tests/unit/test_schedule.py – calendar and schedule runtime tests
+- tests/unit/test_calendars.py and tests/unit/test_schedule.py – calendar and schedule runtime tests\n- tests/unit/test_instruments.py and tests/unit/test_pricing.py – bond validation and yield-based pricing tests
 - .github/workflows/tests.yml – GitHub Actions CI (pytest, Ruff, Mypy, build and wheel-content verification)
 - pyproject.toml – PEP 621 package metadata and bundled currency-resource inclusion
 
 The repository does not yet contain:
 - Bond/instrument, pricing, analytics, curve, or API runtime modules.
 - Bundled official US/UK/TARGET holiday data. Calendar instances require caller-supplied authoritative holiday dates.
-- The specified schedule, pricing, curve, solver, analytics, API, and algorithm-family property-based test suites.
+- The full pricing-reference, curve, solver, analytics, API, and algorithm-family property-based test suites.
 
 The validation script is a standalone day-count harness, not a production pricing engine or a complete project test suite. The repository inventory above is the evidence boundary for the status statements below.
 
@@ -74,7 +74,7 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel verification confirmed `bondforge/resources/currency_precision.json` and `bondforge/py.typed`, followed by a clean-target install/import, in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
 | GitHub Actions implementation workflow | **EXECUTED_PASS** | Both [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890) and [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228) completed successfully. |
 | Schedule/calendar runtime | **IMPLEMENTED / EXECUTED_PASS** | PR #19 CI: 199 base tests passed (2 optional QuantLib modules skipped); 244 tests passed with QuantLib 1.44, including three direct QuantLib schedule date comparisons. Ruff lint/format, Mypy strict, build, wheel inspection and clean-install import passed. Official holiday data remains caller-supplied. |
-| Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
+| Yield-based cash-flow pricing and accrued interest | **EXECUTION_UNVERIFIED** | Phase 2D adds Bond validation, fixed/zero-coupon yield PV, accrued interest, ex-coupon entitlement, and currency rounding in PR #20. CI and independent pricing-reference validation are pending. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
 | Yield-solver tests | **NOT_IMPLEMENTED** | BF-06 defines the solver contract; there is no solver runtime implementation or executable test suite. |
 | Duration, convexity, and sensitivity tests | **NOT_IMPLEMENTED** | Analytics acceptance requirements are specified; executable analytics tests are absent. |
@@ -223,7 +223,7 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Currency precision registry:** implemented, CI-verified, and merged in PR #17.  
 **Production day-count engine:** seven conventions implemented and CI-verified in PR #18; 42 direct QuantLib comparisons and Hypothesis properties for ACT/ACT ISDA and ACT/ACT ICMA passed.  
 **Coupon schedules and configurable calendar primitives:** implemented in PR #19; 199 base tests and 244 QuantLib-enabled tests passed. Official holiday datasets are not bundled.
-**Pricing, curves, analytics, and API:** not implemented.  
+**Yield-based pricing and accrued interest:** implemented in PR #20; validation pending. **Curves, yield solver, analytics, and API:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. Phase 2C coupon schedule generation and configurable calendar primitives are implemented and CI-verified in PR #19. After review and merge, the next milestone is cash-flow and pricing runtime. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. Phase 2C coupon schedule generation and configurable calendar primitives are implemented and CI-verified in PR #19. After review and merge, the next milestone is market data and curves. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
