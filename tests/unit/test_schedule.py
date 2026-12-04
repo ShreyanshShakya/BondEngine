@@ -67,14 +67,17 @@ def test_short_first_stub_and_full_icma_reference_period() -> None:
 def test_long_first_stub_splits_into_two_nominal_periods() -> None:
     schedule = build(
         issue_date=date(2025, 1, 15),
-        maturity_date=date(2027, 7, 15),
-        first_coupon_date=date(2025, 7, 15),
+        maturity_date=date(2027, 10, 15),
+        first_coupon_date=date(2025, 10, 15),
         generation_mode=GenerationMode.FORWARD,
         day_count=DayCountConvention.ACT_ACT_ICMA,
     )
     first = schedule.contractual_periods[0]
-    assert first.stub_type is None
-    assert first.reference_periods == ((date(2025, 1, 15), date(2025, 7, 15)),)
+    assert first.stub_type == "LONG_FIRST"
+    assert first.reference_periods == (
+        (date(2024, 10, 15), date(2025, 4, 15)),
+        (date(2025, 4, 15), date(2025, 10, 15)),
+    )
 
 
 def test_short_final_stub_and_icma_reference_period() -> None:
@@ -132,12 +135,12 @@ def test_business_day_adjustment_does_not_change_accrual_dates() -> None:
 
 def test_modified_following_adjustment_for_month_end_payment() -> None:
     schedule = build(
-        issue_date=date(2025, 1, 31),
-        maturity_date=date(2025, 7, 31),
+        issue_date=date(2027, 1, 31),
+        maturity_date=date(2027, 7, 31),
         frequency=2,
         business_day_convention=BusinessDayConvention.MODIFIED_FOLLOWING,
     )
-    assert schedule.adjusted_periods[-1].adjusted_payment_date == date(2025, 7, 31)
+    assert schedule.adjusted_periods[-1].adjusted_payment_date == date(2027, 7, 30)
 
 
 def test_calendar_day_ex_coupon_date() -> None:
