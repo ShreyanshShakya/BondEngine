@@ -1,12 +1,12 @@
-from datetime import date
+from datetime import date  # noqa: I001
 from decimal import Decimal
+
+import pytest
 
 from bondforge.calendars import standard_calendar
 from bondforge.enums import CompoundingFrequency, InstrumentType
 from bondforge.instruments import Bond
 from bondforge.pricing import price_bond
-
-import pytest
 
 
 CALENDAR = standard_calendar("CUSTOM")
