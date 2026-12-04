@@ -1,0 +1,472 @@
+# BondForge – System Invariants & Acceptance Criteria
+
+**Version:** 1.2.1  
+**Status:** Reference Validated (Review 5.1 Corrected)  
+**Phase:** 1 – Financial Specification Hardening and Validation
+
+---
+
+## 1. Core Invariants
+
+These invariants **must hold** for all valid inputs. Violation indicates a bug.
+
+| ID | Invariant | Mathematical Statement | Tolerance |
+|----|-----------|------------------------|-----------|
+| INV-01 | **Determinism** | `f(x) = f(x)` for identical inputs & environment | Exact (bitwise) |
+| INV-02 | **Price Consistency** | `P_dirty = P_clean + AI` | Exact after rounding sequence |
+| INV-03 | **Cash-Flow Integrity** | `Σ(principal) = Face_Value` exactly once at maturity | Exact |
+| INV-04 | **Schedule Integrity** | `t_1 < t_2 < ... < t_N` for all payment dates | Strict |
+| INV-05 | **Zero-Coupon Correctness** | `CF_i = 0` for `i < N`; `CF_N = Face_Value` | Exact |
+| INV-06 | **Yield Convergence** | Valid inputs **within supported domain** converge within `max_iter` | `|residual| < 1e-10` |
+| INV-07 | **Monotonicity** | `y₁ > y₂ ⇒ P(y₁) < P(y₂)` for positive cash flows | Strict |
+| INV-08 | **Batch Parity** | `batch_price(x_i) ≈ sequential_price(x_i) ∀i` | Within parity tolerances |
+| INV-09 | **Parallel Parity** | `parallel_price(x) ≈ sequential_price(x)` | Within parity tolerances |
+| INV-10 | **Input Isolation** | Invalid bond `x_k` doesn't affect `x_j (j≠k)` | No cross-contamination |
+| INV-11 | **Ex-Coupon Exclusion** | Settlement in ex-period → next coupon excluded from eligible CFs | Exact logic |
+| INV-12 | **Principal Preservation** | Principal remains eligible when final coupon is excluded | Exact |
+| INV-13 | **No Pre-Settlement CFs** | No cash flow before settlement is included | Exact |
+| INV-14 | **Contractual Dates Immutable** | Contractual accrual dates unchanged by business-day adjustment | Exact |
+| INV-15 | **ACT/ACT ISDA Decomposition** | Year fraction equals sum of annual segments | Exact |
+| INV-16 | **ACT/ACT ICMA Reference** | Uses valid nominal reference periods | Exact |
+| INV-17 | **Schedule Non-Overlap** | Schedule periods do not overlap | Strict |
+| INV-18 | **Maturity Once** | Schedule maturity occurs exactly once | Exact |
+| INV-19 | **Curve Nodes Valid** | Curve nodes are valid and ordered | Exact |
+| INV-20 | **Pricing Mode Consistency** | Yield-based and curve-based pricing use consistent eligible CFs | Within parity tolerances |
+| INV-21 | **Analytical Derivative** | Analytical derivative agrees with numerical differentiation | `|diff| < 1e-8` |
+
+---
+
+## 2. Numerical Tolerances
+
+### 2.1 Price Comparison
+
+```python
+PRICE_ABSOLUTE_TOLERANCE = 1e-8      # $0.00000001
+PRICE_RELATIVE_TOLERANCE = 1e-10     # 0.00000001%
+
+def prices_equal(p1: Decimal, p2: Decimal) -> bool:
+    diff = abs(p1 - p2)
+    return diff < PRICE_ABSOLUTE_TOLERANCE or \
+           diff / max(abs(p1), abs(p2)) < PRICE_RELATIVE_TOLERANCE
+```
+
+### 2.2 Yield Solver
+
+```python
+YIELD_ABSOLUTE_TOLERANCE = 1e-10     # 0.00000001%
+YIELD_RELATIVE_TOLERANCE = 1e-12
+MAX_SOLVER_ITERATIONS = 100
+```
+
+### 2.3 Duration/Convexity
+
+```python
+DURATION_ABSOLUTE_TOLERANCE = 1e-8
+CONVEXITY_ABSOLUTE_TOLERANCE = 1e-6
+```
+
+### 2.4 Batch/Parallel Parity Tolerances (Wider than Sequential)
+
+```python
+BATCH_PARITY_ABS_TOL = 1e-10
+BATCH_PARITY_REL_TOL = 1e-12
+
+def batch_parity_equal(p1: Decimal, p2: Decimal) -> bool:
+    diff = abs(p1 - p2)
+    return diff < BATCH_PARITY_ABS_TOL or \
+           diff / max(abs(p1), abs(p2)) < BATCH_PARITY_REL_TOL
+```
+
+### 2.4 Determinism
+
+- **Identical inputs + identical environment** → **bitwise identical outputs**
+- Environment includes: Python version, NumPy version, OS, hardware (for float64)
+- **No non-deterministic operations**: no random seeds, no thread-dependent ordering, no hash randomization effects
+- Set `PYTHONHASHSEED=0` for multiprocessing reproducibility
+
+### 2.5 Rounding Sequence for Price Consistency (INV-02)
+
+**To maintain `P_dirty = P_clean + AI` exactly in reported values:**
+
+```python
+def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str = "USD") -> Tuple[Decimal, Decimal, Decimal]:
+    """
+    Rounding sequence that preserves accounting identity.
+    
+    Strategy: Round dirty_price and accrued_interest independently,
+    then compute clean_price = dirty_price - accrued_interest.
+    This ensures the identity holds exactly in reported values.
+    """
+    dirty_rounded = round_monetary(dirty, currency)      # Currency-defined decimals, HALF_UP
+    ai_rounded = round_monetary(ai, currency)            # Currency-defined decimals, HALF_UP
+    clean_rounded = dirty_rounded - ai_rounded           # Exact, no additional rounding
+    
+    return clean_rounded, dirty_rounded, ai_rounded
+```
+
+**Why this order:** Dirty price is the fundamental present value. Accrued interest is a separate calculation. Clean price is derived. Rounding the two independent quantities and deriving the third guarantees the accounting identity holds in reported values.
+
+---
+
+## 3. Edge Cases & Required Behaviors
+
+### 3.1 Date Edge Cases
+
+| Case | Expected Behavior |
+|------|-------------------|
+| Settlement = Issue Date | Full first coupon period accrues |
+| Settlement = Maturity Date | Price = Face Value (clean), AI = 0 |
+| Settlement = Coupon Date (non-ex) | AI = 0, buyer gets coupon |
+| Settlement in Ex-Coupon Period | AI negative, seller keeps coupon |
+| Leap Day (Feb 29) | ACT counts 29; 30/360 treats as 30 |
+| Month-End Roll | `end_of_month_rule` respected |
+
+### 3.2 Financial Edge Cases
+
+| Case | Expected Behavior |
+|------|-------------------|
+| Zero Coupon Rate (Fixed-Rate) | Validation error |
+| Negative Yield | Supported if `y > -m` |
+| Yield = 0 | Price = sum of undiscounted cash flows |
+| Very High Yield (e.g., 100%) | Price → 0, no overflow |
+| Very Long Maturity (100y) | No precision loss in schedule |
+| Short Maturity (< 1 period) | Stub handling applies |
+
+### 3.3 Convention Edge Cases
+
+| Case | Expected Behavior |
+|------|-------------------|
+| ACT/ACT ICMA without reference period | Validation error |
+| 30/360 US Feb 28 → Feb 28 (non-leap) | 30 days |
+| 30/360 US Feb 29 (leap) | Treated as 30 |
+| Modified Following crosses month-end | Rolls to preceding business day |
+| Calendar with no holidays | Weekends only |
+| Unknown convention code | Validation error |
+| 30E/360 ISDA termination date exception | Maturity day 31 not adjusted to 30 |
+
+### 3.4 Solver Edge Cases
+
+| Case | Expected Behavior |
+|------|-------------------|
+| Flat price-yield curve | Bisection fallback |
+| Derivative ≈ 0 (`|f'(y)| < 1e-14`) | Bisection fallback |
+| No bracket found | BRACKET_FAILED status |
+| Initial guess outside domain | Rejected with validation error (external), clamped (internal) |
+| Max iterations reached | Best estimate + MAX_ITER status |
+
+---
+
+## 4. Property-Based Testing Invariants
+
+These should be verified with **Hypothesis** property tests.
+
+### 4.1 Price Properties
+
+```python
+@given(bond_strategy, yield_strategy, settlement_strategy)
+def test_price_monotonicity(bond, y1, y2, settlement):
+    assume(y1 > y2)
+    p1 = price(bond, settlement, y1)
+    p2 = price(bond, settlement, y2)
+    assert p1 < p2  # For positive cash flows
+
+@given(bond_strategy, yield_strategy, settlement_strategy)
+def test_dirty_clean_ai_identity(bond, yield_rate, settlement):
+    result = price(bond, settlement, yield_rate)
+    # After rounding sequence, identity holds exactly
+    assert result.dirty_price == result.clean_price + result.accrued_interest
+
+@given(bond_strategy, yield_strategy, settlement_strategy)
+def test_zero_coupon_no_intermediate_cfs(bond, yield_rate, settlement):
+    assume(bond.instrument_type == ZERO_COUPON)
+    result = price(bond, settlement, yield_rate)
+    for cf in result.cash_flows[:-1]:
+        assert cf.coupon_amount == "0.00"
+        assert cf.principal_amount == "0.00"
+```
+
+### 4.2 Schedule Properties
+
+```python
+@given(bond_strategy)
+def test_schedule_strictly_ascending(bond):
+    schedule = generate_schedule(bond)
+    dates = [p.adjusted_payment_date for p in schedule.adjusted_periods]
+    assert all(dates[i] < dates[i+1] for i in range(len(dates)-1))
+
+@given(bond_strategy)
+def test_maturity_is_final_payment(bond):
+    schedule = generate_schedule(bond)
+    final_adjusted = schedule.adjusted_periods[-1].adjusted_payment_date
+    expected = adjust(bond.maturity_date, bond.business_day_convention, bond.calendar)
+    assert final_adjusted == expected
+
+@given(bond_strategy)
+def test_no_duplicate_payment_dates(bond):
+    schedule = generate_schedule(bond)
+    payment_dates = [p.unadjusted_payment_date for p in schedule.contractual_periods]
+    assert len(payment_dates) == len(set(payment_dates))
+
+@given(bond_strategy)
+def test_contractual_dates_immutable(bond):
+    """Contractual accrual dates must not be modified by business-day adjustment."""
+    schedule = generate_schedule(bond)
+    for cp, ap in zip(schedule.contractual_periods, schedule.adjusted_periods):
+        assert cp.accrual_start_date == ap.contractual_period.accrual_start_date
+        assert cp.accrual_end_date == ap.contractual_period.accrual_end_date
+        assert cp.unadjusted_payment_date == ap.contractual_period.unadjusted_payment_date
+```
+
+### 4.3 Ex-Coupon Properties
+
+```python
+@given(bond_strategy, settlement_strategy)
+def test_ex_coupon_negative_ai(bond, settlement):
+    assume(bond.ex_coupon_days > 0)
+    schedule = generate_schedule(bond)
+    for period in schedule.adjusted_periods:
+        if period.ex_coupon_date and settlement >= period.ex_coupon_date:
+            ai = calculate_ai(bond, settlement, period)
+            assert ai < 0  # Negative AI during ex-coupon period
+
+@given(bond_strategy, settlement_strategy)
+def test_ex_coupon_excludes_coupon_not_principal(bond, settlement):
+    assume(bond.ex_coupon_days > 0)
+    eligible_cfs = bond.get_cashflows_for_settlement(settlement)
+    schedule = generate_schedule(bond)
+    for period in schedule.adjusted_periods:
+        if period.ex_coupon_date and settlement >= period.ex_coupon_date:
+            # This period's coupon should NOT be in eligible cash flows
+            cf = next(cf for cf in eligible_cfs if cf.period == period.period_index)
+            assert cf.coupon_amount == "0.00"
+            # But principal at maturity should still be present
+            if period.is_final:
+                assert cf.principal_amount > 0
+```
+
+### 4.4 ACT/ACT ISDA Decomposition Property
+
+```python
+@given(date_pair_strategy)
+def test_act_act_isda_decomposition(d1, d2):
+    assume(d1 <= d2)
+    yf = year_fraction_act_act_isda(d1, d2)
+    
+    # Manual decomposition should match using half-open [start, end) intervals
+    manual_yf = 0.0
+    for year in range(d1.year, d2.year + 1):
+        year_start = date(year, 1, 1)
+        year_end = date(year, 12, 31)
+        seg_start = max(d1, year_start)
+        seg_end = min(d2, year_end)
+        if seg_start >= seg_end:
+            continue
+        # Half-open [start, end): Python's (end - start).days already gives correct count
+        actual = (seg_end - seg_start).days
+        denom = 366 if is_leap_year(year) else 365
+        manual_yf += actual / denom
+    
+    assert abs(yf - manual_yf) < 1e-12
+```
+
+### 4.5 Solver Properties
+
+```python
+@given(bond_strategy, yield_strategy, settlement_strategy)
+def test_solver_recovery(bond, true_yield, settlement):
+    assume(bond_has_positive_cashflows(bond))
+    price = calculate_price(bond, settlement, true_yield)
+    result = solve_yield(bond, settlement, price.dirty_price)
+    assert result.converged
+    assert abs(result.yield_rate - true_yield) < YIELD_ABSOLUTE_TOLERANCE
+
+@given(bond_strategy, yield_strategy, settlement_strategy)
+def test_newton_raphson_derivative_correct(bond, yield_rate, settlement):
+    """Verify f'(y) = -ModD * P for periodic, -MacD * P for continuous"""
+    p, macd, modd = price_and_duration(bond, settlement, yield_rate)
+    f_prime_numerical = numerical_derivative(lambda y: price(bond, settlement, y), yield_rate)
+    
+    if compounding == CONTINUOUS:
+        f_prime_analytical = -macd * p
+    else:
+        f_prime_analytical = -modd * p
+    
+    assert abs(f_prime_numerical - f_prime_analytical) < 1e-8
+```
+
+### 4.5 Batch/Parallel Properties
+
+```python
+@given(list_of_bonds_strategy, yield_strategy, settlement_strategy)
+def test_batch_sequential_parity(bonds, yield_rate, settlement):
+    batch_results = price_batch(bonds, settlement, yield_rate)
+    seq_results = [price(b, settlement, yield_rate) for b in bonds]
+    for b, s in zip(batch_results, seq_results):
+        assert batch_parity_equal(b.clean_price, s.clean_price)
+        assert batch_parity_equal(b.dirty_price, s.dirty_price)
+
+@given(bond_strategy, yield_strategy, settlement_strategy)
+def test_parallel_sequential_parity(bond, yield_rate, settlement):
+    parallel_result = price_parallel(bond, settlement, yield_rate)
+    seq_result = price(bond, settlement, yield_rate)
+    assert batch_parity_equal(parallel_result.clean_price, seq_result.clean_price)
+```
+
+### 4.6 Curve Pricing Consistency
+
+```python
+@given(bond_strategy, flat_curve_strategy, settlement_strategy)
+def test_curve_based_equals_yield_based_flat(bond, flat_yield, settlement):
+    """Curve-based pricing with flat curve at yield y should equal yield-based pricing."""
+    curve = build_flat_curve(flat_yield, bond.day_count, bond.compounding)
+    curve_result = price_curve(bond, settlement, curve)
+    yield_result = price_yield(bond, settlement, flat_yield)
+    
+    assert prices_equal(curve_result.clean_price, yield_result.clean_price)
+    assert prices_equal(curve_result.dirty_price, yield_result.dirty_price)
+    assert prices_equal(curve_result.accrued_interest, yield_result.accrued_interest)
+```
+
+---
+
+## 5. Reference Validation (QuantLib)
+
+Every pricing calculation must be cross-validated against QuantLib.
+
+### 5.1 Test Matrix
+
+| Dimension | Values |
+|-----------|--------|
+| Instrument | Fixed-Rate, Zero-Coupon |
+| Day-Count | All 7 conventions |
+| Frequency | Annual, Semi, Quarterly, Monthly |
+| Compounding | All 5 (incl. continuous) |
+| Business-Day | Following, Mod Following, Preceding |
+| Calendar | US, UK, TARGET |
+| Stub | None, Short First, Long First, Short Last, Long Last |
+| Ex-Coupon | 0, 5, 10 days |
+| Pricing Mode | Yield-based, Curve-based |
+
+### 5.2 Validation Criteria
+
+```python
+def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention: DayCountConvention) -> bool:
+    diff = abs(our_price - ql_price)
+    # Tolerance depends on convention complexity
+    tolerance = Decimal('1e-8')  # Base tolerance
+    if convention in [DayCountConvention.ACT_ACT_ICMA, DayCountConvention.THIRTY_E_360_ISDA]:
+        tolerance = Decimal('1e-6')  # More complex conventions
+    return diff < tolerance
+```
+
+### 5.3 Required Coverage
+
+- **100%** of convention/frequency combinations for standard bonds
+- **100%** of stub/ex-coupon variations
+- **At least 1000** randomly generated test cases per combination
+- **All** QuantLib test cases must pass before release
+
+### 5.4 QuantLib Configuration Mapping
+
+| BondForge | QuantLib |
+|-----------|----------|
+| ACT_ACT_ISDA | `ActualActual(ActualActual.ISDA)` |
+| ACT_ACT_ICMA | `ActualActual(ActualActual.Bond)` |
+| ACT_360 | `Actual360()` |
+| ACT_365_FIXED | `Actual365Fixed()` |
+| THIRTY_360_US | `Thirty360(Thirty360.USA)` |
+| THIRTY_E_360 | `Thirty360(Thirty360.European)` |
+| THIRTY_E_360_ISDA | `Thirty360(Thirty360.Italian)` |
+
+**Note:** QuantLib's `Thirty360.Italian` implements 30E/360 (European) but **does not implement the ISDA termination date exception**. BondForge must implement ISDA 4.16(h) exactly and document the deviation.
+
+---
+
+## 6. Performance Benchmarks (Non-Functional)
+
+| Operation | Target (Single) | Target (Batch 10k) |
+|-----------|-----------------|-------------------|
+| Price + Analytics | < 1 ms | < 500 ms |
+| Yield Solve | < 5 ms | < 2 s |
+| Schedule Generation | < 0.1 ms | < 100 ms |
+| Memory (10k bonds) | — | < 500 MB |
+
+---
+
+## 7. Acceptance Checklist
+
+### 7.1 Functional
+
+- [ ] All 7 day-count conventions implemented and tested
+- [ ] All 3 business-day conventions implemented
+- [ ] All 4 calendars (US, UK, TARGET, CUSTOM) loadable
+- [ ] Schedule generation: backward, forward, stubs, ex-coupon
+- [ ] Pricing: dirty, clean, AI, zero-coupon
+- [ ] Analytics: YTM, MacD, ModD, Convexity, DV01, Sensitivity
+- [ ] Elasticity model implemented (theoretical, no optimal price)
+- [ ] Yield solver: Newton-Raphson + bisection fallback (correct derivative)
+- [ ] Negative yield support
+- [ ] Continuous compounding support
+- [ ] Market data / yield curve pricing mode (architectural)
+
+### 7.2 Validation
+
+- [ ] Pydantic v2 schemas for all requests/responses
+- [ ] Input validation with clear error messages
+- [ ] Error response format standardized
+- [ ] Convention traceability in every response
+- [ ] COMPOUNDING_PERIODS mapping used in yield validation
+- [ ] Mutable defaults use `default_factory`
+
+### 7.3 Invariants
+
+- [ ] INV-01: Determinism verified (bitwise)
+- [ ] INV-02: Dirty = Clean + AI (exact after rounding sequence)
+- [ ] INV-03: Principal paid once
+- [ ] INV-04: Schedule ordered
+- [ ] INV-05: Zero-coupon correctness
+- [ ] INV-06: Yield convergence
+- [ ] INV-07: Monotonicity
+- [ ] INV-08: Batch parity (within tolerances)
+- [ ] INV-09: Parallel parity (within tolerances)
+- [ ] INV-10: Input isolation
+- [ ] INV-11: Ex-coupon cash flow exclusion
+- [ ] INV-12: Principal preservation in ex-coupon
+- [ ] INV-13: No pre-settlement cash flows
+- [ ] INV-14: Contractual dates immutable
+- [ ] INV-15: ACT/ACT ISDA decomposition
+- [ ] INV-16: ACT/ACT ICMA reference periods
+- [ ] INV-17: Schedule non-overlap
+- [ ] INV-18: Maturity once
+- [ ] INV-19: Curve nodes valid
+- [ ] INV-20: Pricing mode consistency
+- [ ] INV-21: Analytical derivative correctness
+
+### 7.4 Reference Validation
+
+- [ ] QuantLib cross-validation for all conventions
+- [ ] Tolerance thresholds documented per convention
+- [ ] CI pipeline includes reference validation
+
+### 7.5 Testing
+
+- [ ] Unit tests: >90% coverage
+- [ ] Property tests: all invariants in §4
+- [ ] Integration tests: API endpoints
+- [ ] Performance benchmarks: meet targets in §6
+
+---
+
+## 8. Definition of Done for Phase 1 (v1.2.1)
+
+Phase 1 is complete **only when**:
+
+- [ ] All 8 specification documents created and reviewed (01-08)
+- [ ] All acceptance criteria in this document are testable
+- [ ] QuantLib reference validation approach defined and executed
+- [ ] Property test strategy documented and implemented
+- [ ] No ambiguous financial conventions remain
+- [ ] Cross-document consistency review passes
+- [ ] Team agrees specification is implementation-ready
+
+**Reminder:** Do not begin Phase 2 until financial specification is internally consistent and reference-validated.

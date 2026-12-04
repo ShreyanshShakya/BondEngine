@@ -1,0 +1,720 @@
+# BondForge – API Schema Specification
+
+**Version:** 1.2.1  
+**Status:** Reference Validated (Review 5.1 Corrected)  
+**Phase:** 1 – Financial Specification Hardening and Validation
+
+---
+
+## 1. Technology Stack
+
+| Layer | Technology |
+|-------|------------|
+| Validation | Pydantic v2 |
+| API Framework | FastAPI |
+| Serialization | JSON (request/response) |
+| Decimal Handling | String representation in JSON |
+
+---
+
+## 2. Enumerations
+
+### 2.1 Instrument Type
+
+```python
+class InstrumentType(str, Enum):
+    FIXED_RATE = "FIXED_RATE"
+    ZERO_COUPON = "ZERO_COUPON"
+```
+
+### 2.2 Day-Count Convention
+
+```python
+class DayCountConvention(str, Enum):
+    ACT_ACT_ISDA = "ACT_ACT_ISDA"
+    ACT_ACT_ICMA = "ACT_ACT_ICMA"
+    ACT_360 = "ACT_360"
+    ACT_365_FIXED = "ACT_365_FIXED"
+    THIRTY_360_US = "THIRTY_360_US"
+    THIRTY_E_360 = "THIRTY_E_360"
+    THIRTY_E_360_ISDA = "THIRTY_E_360_ISDA"
+```
+
+### 2.3 Business-Day Convention
+
+```python
+class BusinessDayConvention(str, Enum):
+    FOLLOWING = "FOLLOWING"
+    MODIFIED_FOLLOWING = "MODIFIED_FOLLOWING"
+    PRECEDING = "PRECEDING"
+```
+
+### 2.4 Compounding Frequency
+
+```python
+class CompoundingFrequency(str, Enum):
+    ANNUAL = "ANNUAL"
+    SEMIANNUAL = "SEMIANNUAL"
+    QUARTERLY = "QUARTERLY"
+    MONTHLY = "MONTHLY"
+    CONTINUOUS = "CONTINUOUS"
+
+# Mapping to period count (m) for calculations
+COMPOUNDING_PERIODS = {
+    CompoundingFrequency.ANNUAL: 1,
+    CompoundingFrequency.SEMIANNUAL: 2,
+    CompoundingFrequency.QUARTERLY: 4,
+    CompoundingFrequency.MONTHLY: 12,
+    CompoundingFrequency.CONTINUOUS: None,  # Special case: continuous
+}
+```
+
+### 2.5 Coupon Frequency
+
+```python
+class CouponFrequency(int, Enum):
+    ANNUAL = 1
+    SEMIANNUAL = 2
+    QUARTERLY = 4
+    MONTHLY = 12
+```
+
+### 2.6 Calendar Code
+
+```python
+class CalendarCode(str, Enum):
+    US = "US"
+    UK = "UK"
+    TARGET = "TARGET"
+    CUSTOM = "CUSTOM"
+```
+
+### 2.7 Stub Convention
+
+```python
+class StubConvention(str, Enum):
+    SHORT_FIRST = "SHORT_FIRST"
+    LONG_FIRST = "LONG_FIRST"
+    SHORT_LAST = "SHORT_LAST"
+    LONG_LAST = "LONG_LAST"
+```
+
+### 2.8 Generation Mode
+
+```python
+class GenerationMode(str, Enum):
+    BACKWARD = "BACKWARD"
+    FORWARD = "FORWARD"
+```
+
+### 2.8 Ex-Coupon Convention
+
+```python
+class ExCouponConvention(str, Enum):
+    CALENDAR_DAYS = "CALENDAR_DAYS"
+    BUSINESS_DAYS = "BUSINESS_DAYS"
+    MARKET_SPECIFIC = "MARKET_SPECIFIC"
+```
+
+### 2.9 Solver Status
+
+```python
+class SolverStatus(str, Enum):
+    CONVERGED = "CONVERGED"
+    MAX_ITER = "MAX_ITER"
+    DOMAIN_ERROR = "DOMAIN_ERROR"
+    BRACKET_FAILED = "BRACKET_FAILED"
+```
+
+### 2.10 Pricing Status
+
+```python
+class PricingStatus(str, Enum):
+    SUCCESS = "SUCCESS"
+    VALIDATION_ERROR = "VALIDATION_ERROR"
+    CALCULATION_ERROR = "CALCULATION_ERROR"
+    SOLVER_FAILED = "SOLVER_FAILED"
+```
+
+### 2.10 Pricing Mode
+
+```python
+class PricingMode(str, Enum):
+    YIELD_BASED = "YIELD_BASED"
+    CURVE_BASED = "CURVE_BASED"
+```
+
+### 2.11 Interpolation Method
+
+```python
+class InterpolationMethod(str, Enum):
+    LINEAR_ZERO = "LINEAR_ZERO"
+    LINEAR_DF = "LINEAR_DF"
+    LOG_LINEAR_DF = "LOG_LINEAR_DF"
+    CUBIC_SPLINE = "CUBIC_SPLINE"
+    FLAT_FORWARD = "FLAT_FORWARD"
+```
+
+### 2.12 Curve Type
+
+```python
+class CurveType(str, Enum):
+    ZERO_RATES = "ZERO_RATES"
+    DISCOUNT_FACTORS = "DISCOUNT_FACTORS"
+    FORWARD_RATES = "FORWARD_RATES"
+    PAR_RATES = "PAR_RATES"
+```
+
+---
+
+## 3. Request Models
+
+### 3.1 Bond Input
+
+```python
+class BondInput(BaseModel):
+    bond_id: str = Field(..., min_length=1, max_length=64)
+    instrument_type: InstrumentType
+    face_value: str = Field(..., pattern=r'^\d+(\.\d+)?$')  # Decimal as string
+    coupon_rate: str = Field(..., pattern=r'^\d+(\.\d+)?$')
+    issue_date: date
+    maturity_date: date
+    coupon_frequency: CouponFrequency
+    day_count: DayCountConvention
+    business_day_convention: BusinessDayConvention
+    calendar: CalendarCode
+    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    
+    # Optional
+    first_coupon_date: Optional[date] = None
+    last_coupon_date: Optional[date] = None
+    end_of_month_rule: bool = False
+    stub_convention: StubConvention = StubConvention.SHORT_FIRST
+    ex_coupon_days: int = Field(0, ge=0, le=30)
+    ex_coupon_convention: ExCouponConvention = ExCouponConvention.CALENDAR_DAYS
+    generation_mode: GenerationMode = GenerationMode.BACKWARD
+
+    @model_validator(mode='after')
+    def validate_instrument_specific(self):
+        if self.instrument_type == InstrumentType.ZERO_COUPON:
+            if Decimal(self.coupon_rate) != Decimal('0'):
+                raise ValueError('Zero-coupon bond must have coupon_rate = 0')
+            # Zero-coupon ignores coupon_frequency for pricing, but validate it's a valid enum
+        else:  # FIXED_RATE
+            if Decimal(self.coupon_rate) <= Decimal('0'):
+                raise ValueError('Fixed-rate bond must have coupon_rate > 0')
+        if Decimal(self.face_value) <= Decimal('0'):
+            raise ValueError('Face value must be positive')
+        if self.maturity_date <= self.issue_date:
+            raise ValueError('Maturity date must be after issue date')
+        # Validate first/last coupon dates if provided
+        if self.first_coupon_date is not None:
+            if not (self.issue_date < self.first_coupon_date < self.maturity_date):
+                raise ValueError('first_coupon_date must be between issue_date and maturity_date')
+        if self.last_coupon_date is not None:
+            if not (self.issue_date < self.last_coupon_date <= self.maturity_date):
+                raise ValueError('last_coupon_date must be between issue_date and maturity_date')
+        if self.first_coupon_date and self.last_coupon_date:
+            if self.first_coupon_date >= self.last_coupon_date:
+                raise ValueError('first_coupon_date must be before last_coupon_date')
+        return self
+```
+
+### 3.2 Pricing Request
+
+```python
+class PricingRequest(BaseModel):
+    bond: BondInput
+    settlement_date: date
+    yield_rate: str = Field(..., pattern=r'^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')  # Can be negative
+    compounding: CompoundingFrequency
+    pricing_mode: PricingMode = PricingMode.YIELD_BASED
+    discount_curve_id: Optional[str] = None  # For CURVE_BASED mode
+    
+    # Optional: override bond's ex_coupon_days for this pricing
+    ex_coupon_days: Optional[int] = Field(None, ge=0, le=30)
+
+    @model_validator(mode='after')
+    def validate_yield_domain(self):
+        from bondforge.conventions import COMPOUNDING_PERIODS
+        y = Decimal(self.yield_rate)
+        m = COMPOUNDING_PERIODS.get(self.compounding)
+        if m is not None and y <= -Decimal(m):
+            raise ValueError(f'Yield must be > -{m} for {self.compounding} compounding')
+        if self.settlement_date > self.bond.maturity_date:
+            raise ValueError('Settlement date cannot be after maturity')
+        if self.settlement_date < self.bond.issue_date:
+            raise ValueError('Settlement date cannot be before issue date')
+        if self.pricing_mode == PricingMode.CURVE_BASED and not self.discount_curve_id:
+            raise ValueError('discount_curve_id required for CURVE_BASED pricing')
+        return self
+```
+
+### 3.3 Batch Pricing Request
+
+```python
+class BatchPricingRequest(BaseModel):
+    requests: List[PricingRequest] = Field(..., min_length=1, max_length=10000)
+    
+    @model_validator(mode='after')
+    def validate_consistency(self):
+        # Optional: ensure all same compounding for vectorization
+        # Optional: ensure all same settlement_date for batch efficiency
+        return self
+```
+
+### 3.4 Analytics Request
+
+```python
+class AnalyticsRequest(BaseModel):
+    bond: BondInput
+    settlement_date: date
+    yield_rate: str = Field(..., pattern=r'^-?(?:\d+(\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
+    compounding: CompoundingFrequency
+    ex_coupon_days: Optional[int] = Field(None, ge=0, le=30)
+    include_sensitivity: bool = True
+    include_elasticity: bool = False
+    elasticity_params: Optional[ElasticityParams] = None
+
+    @model_validator(mode='after')
+    def validate_settlement(self):
+        if self.settlement_date > self.bond.maturity_date:
+            raise ValueError('Settlement date cannot be after maturity')
+        if self.settlement_date < self.bond.issue_date:
+            raise ValueError('Settlement date cannot be before issue date')
+        return self
+```
+
+### 3.5 Yield Solver Request
+
+```python
+class YieldSolverRequest(BaseModel):
+    bond: BondInput
+    settlement_date: date
+    market_dirty_price: str = Field(..., pattern=r'^\d+(\.\d+)?$')
+    compounding: CompoundingFrequency
+    initial_guess: Optional[str] = Field(None, pattern=r'^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
+    abs_tolerance: float = Field(1e-10, gt=0, le=1e-6)
+    rel_tolerance: float = Field(1e-12, gt=0, le=1e-8)
+    max_iterations: int = Field(100, ge=10, le=1000)
+
+    @model_validator(mode='after')
+    def validate_inputs(self):
+        if self.settlement_date > self.bond.maturity_date:
+            raise ValueError('Settlement date cannot be after maturity')
+        if self.settlement_date < self.bond.issue_date:
+            raise ValueError('Settlement date cannot be before issue date')
+        # Validate initial guess domain if provided
+        if self.initial_guess is not None:
+            from bondforge.conventions import COMPOUNDING_PERIODS
+            y = Decimal(self.initial_guess)
+            m = COMPOUNDING_PERIODS.get(self.compounding)
+            if m is not None and y <= -Decimal(m):
+                raise ValueError(f'Initial guess yield must be > -{m} for {self.compounding} compounding')
+        return self
+```
+
+### 3.6 Elasticity Parameters
+
+```python
+class ElasticityParams(BaseModel):
+    elasticity: str = Field(..., pattern=r'^-?\d+(\.\d+)?$')  # ε
+    reference_price: str = Field('100', pattern=r'^\d+(\.\d+)?$')  # P₀
+    reference_quantity: str = Field('1.0', pattern=r'^\d+(\.\d+)?$')  # Q₀
+```
+
+---
+
+## 4. Market Data Request Models
+
+### 4.1 Curve Node Input
+
+```python
+class CurveNodeInput(BaseModel):
+    tenor: str = Field(..., pattern=r'^\d+[DWMY]$')  # e.g., "1D", "1W", "1M", "3M", "1Y", "5Y", "10Y"
+    value: str = Field(..., pattern=r'^-?\d+(\.\d+)?$')  # Decimal string
+```
+
+### 4.2 Discount Curve Input
+
+```python
+class DiscountCurveInput(BaseModel):
+    curve_id: str = Field(..., min_length=1, max_length=64)
+    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    valuation_date: date
+    curve_type: CurveType = CurveType.ZERO_RATES
+    nodes: List[CurveNodeInput] = Field(..., min_length=2)
+    interpolation: InterpolationMethod = InterpolationMethod.LINEAR_ZERO
+    day_count: DayCountConvention
+    compounding: Optional[CompoundingFrequency] = None  # Required for ZERO_RATES/PAR_RATES
+    source: Optional[str] = None
+    timestamp: Optional[datetime] = None
+```
+
+### 4.3 Yield Curve Input
+
+```python
+class YieldCurveInput(BaseModel):
+    curve_id: str = Field(..., min_length=1, max_length=64)
+    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    valuation_date: date
+    curve_type: CurveType = CurveType.ZERO_RATES
+    nodes: List[CurveNodeInput] = Field(..., min_length=2)
+    interpolation: InterpolationMethod = InterpolationMethod.LINEAR_ZERO
+    day_count: DayCountConvention
+    compounding: CompoundingFrequency
+    source: Optional[str] = None
+    timestamp: Optional[datetime] = None
+```
+
+### 4.4 Market Data Input
+
+```python
+class MarketDataInput(BaseModel):
+    as_of_date: date
+    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    discount_curve: DiscountCurveInput
+    yield_curves: Dict[str, YieldCurveInput] = Field(default_factory=dict)
+```
+
+### 4.5 Curve Pricing Request
+
+```python
+class CurvePricingRequest(BaseModel):
+    bond: BondInput
+    settlement_date: date
+    discount_curve_id: str
+    ex_coupon_days: Optional[int] = Field(None, ge=0, le=30)
+    pricing_mode: PricingMode = PricingMode.CURVE_BASED
+```
+
+---
+
+## 4. Response Models
+
+### 4.1 Cash Flow Detail
+
+```python
+class CashFlow(BaseModel):
+    period: int
+    payment_date: date              # Adjusted payment date
+    accrual_start_date: date        # Contractual
+    accrual_end_date: date          # Contractual
+    coupon_amount: str              # Decimal string
+    principal_amount: str           # Decimal string (0 except maturity)
+    total_amount: str               # Decimal string
+    year_fraction: float            # For audit
+    discount_factor: float          # For audit
+    present_value: str              # Decimal string
+    coupon_excluded: bool = False   # True if ex-coupon excluded this coupon
+```
+
+### 4.2 Pricing Result
+
+```python
+class PricingResult(BaseModel):
+    bond_id: str
+    clean_price: str
+    dirty_price: str
+    accrued_interest: str
+    yield_to_maturity: str
+    macaulay_duration: float
+    modified_duration: float
+    convexity: float
+    dv01: str
+    cash_flows: List[CashFlow]
+    pricing_method: str = "YIELD_DISCOUNTING"
+    day_count: DayCountConvention
+    compounding: CompoundingFrequency
+    business_day_convention: BusinessDayConvention
+    calendar: CalendarCode
+    settlement_date: date
+    status: PricingStatus
+    error_message: Optional[str] = None
+    warnings: List[str] = Field(default_factory=list)
+```
+
+### 4.3 Analytics Result
+
+```python
+class AnalyticsResult(BaseModel):
+    bond_id: str
+    yield_to_maturity: str
+    macaulay_duration: float
+    modified_duration: float
+    convexity: float
+    dv01: str
+    price_sensitivity: Optional[SensitivityResult] = None
+    demand_elasticity: Optional[ElasticityResult] = None
+    status: PricingStatus
+    error_message: Optional[str] = None
+```
+
+### 4.3 Sensitivity Result
+
+```python
+class SensitivityResult(BaseModel):
+    base_price: str
+    scenarios: Dict[str, ScenarioResult]
+    
+class ScenarioResult(BaseModel):
+    price: str
+    price_change: str
+    yield_shift_bps: int
+```
+
+### 4.4 Elasticity Result (Corrected: No Optimal Price)
+
+```python
+class ElasticityResult(BaseModel):
+    reference_price: str
+    reference_quantity: str
+    elasticity: str
+    current_price: str
+    implied_quantity: str
+    revenue_at_current: str
+    # No optimal_price or optimal_revenue - constant elasticity has no interior maximum
+```
+
+### 4.4 Yield Solver Result
+
+```python
+class YieldSolverResult(BaseModel):
+    bond_id: str
+    yield_rate: str
+    compounding: CompoundingFrequency
+    iterations: int
+    converged: bool
+    final_residual: float
+    solver_status: SolverStatus
+    error_message: Optional[str] = None
+```
+
+### 4.5 Curve Validation Result
+
+```python
+class CurveValidationResult(BaseModel):
+    curve_id: str
+    valid: bool
+    errors: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
+    node_count: int
+    tenor_range: str  # e.g., "1M - 30Y"
+```
+
+### 4.6 Curve Pricing Response
+
+```python
+class CurvePricingResponse(BaseModel):
+    bond_id: str
+    clean_price: str
+    dirty_price: str
+    accrued_interest: str
+    discount_curve_id: str
+    cash_flows: List[CashFlow]
+    settlement_date: date
+    status: PricingStatus
+    error_message: Optional[str] = None
+    warnings: List[str] = Field(default_factory=list)
+```
+
+### 4.7 Batch Response
+
+```python
+class BatchPricingResponse(BaseModel):
+    results: List[PricingResult]
+    summary: BatchSummary
+
+class BatchSummary(BaseModel):
+    total: int
+    succeeded: int
+    failed: int
+    validation_errors: int
+    calculation_errors: int
+```
+
+### 4.8 Error Response
+
+```python
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: Optional[Dict[str, Any]] = None
+    request_id: Optional[str] = None
+```
+
+### 4.9 Error Codes
+
+| Code | HTTP Status | Description |
+|------|-------------|-------------|
+| `VALIDATION_ERROR` | 400 | Input validation failed |
+| `INVALID_DATE` | 400 | Date parsing or logic error |
+| `INVALID_YIELD` | 400 | Yield outside valid domain |
+| `MATURITY_BEFORE_SETTLEMENT` | 400 | Settlement after maturity |
+| `SETTLEMENT_BEFORE_ISSUE` | 400 | Settlement before issue date |
+| `UNSUPPORTED_CONVENTION` | 400 | Unknown enum value |
+| `SOLVER_DID_NOT_CONVERGE` | 422 | Yield solver failed |
+| `CALCULATION_ERROR` | 500 | Internal calculation failure |
+| `CALENDAR_NOT_FOUND` | 404 | Calendar code not registered |
+| `CURVE_NOT_FOUND` | 404 | Discount curve ID not found |
+| `CURVE_VALIDATION_ERROR` | 400 | Curve validation failed |
+| `MISSING_CURVE_ID` | 400 | discount_curve_id required for CURVE_BASED |
+
+---
+
+## 5. Example Requests/Responses
+
+### 5.1 Pricing Request (Yield-Based)
+
+```json
+{
+  "bond": {
+    "bond_id": "US_TREASURY_2031",
+    "instrument_type": "FIXED_RATE",
+    "face_value": "1000.00",
+    "coupon_rate": "0.08",
+    "issue_date": "2026-01-15",
+    "maturity_date": "2031-01-15",
+    "coupon_frequency": 2,
+    "day_count": "ACT_ACT_ISDA",
+    "business_day_convention": "MODIFIED_FOLLOWING",
+    "calendar": "US",
+    "currency": "USD"
+  },
+  "settlement_date": "2026-03-15",
+  "yield_rate": "0.075",
+  "compounding": "SEMIANNUAL"
+}
+```
+
+### 5.2 Pricing Request (Curve-Based)
+
+```json
+{
+  "bond": {
+    "bond_id": "US_TREASURY_2031",
+    "instrument_type": "FIXED_RATE",
+    "face_value": "1000.00",
+    "coupon_rate": "0.08",
+    "issue_date": "2026-01-15",
+    "maturity_date": "2031-01-15",
+    "coupon_frequency": 2,
+    "day_count": "ACT_ACT_ISDA",
+    "business_day_convention": "MODIFIED_FOLLOWING",
+    "calendar": "US",
+    "currency": "USD"
+  },
+  "settlement_date": "2026-03-15",
+  "yield_rate": "0.075",
+  "compounding": "SEMIANNUAL",
+  "pricing_mode": "CURVE_BASED",
+  "discount_curve_id": "USD_OIS_2026-03-15"
+}
+```
+
+### 5.3 Discount Curve Input
+
+```json
+{
+  "curve_id": "USD_OIS_2026-03-15",
+  "currency": "USD",
+  "valuation_date": "2026-03-15",
+  "curve_type": "ZERO_RATES",
+  "nodes": [
+    {"tenor": "1M", "value": "0.045"},
+    {"tenor": "3M", "value": "0.046"},
+    {"tenor": "6M", "value": "0.047"},
+    {"tenor": "1Y", "value": "0.048"},
+    {"tenor": "2Y", "value": "0.049"},
+    {"tenor": "5Y", "value": "0.050"},
+    {"tenor": "10Y", "value": "0.051"},
+    {"tenor": "30Y", "value": "0.052"}
+  ],
+  "interpolation": "LINEAR_ZERO",
+  "day_count": "ACT_360",
+  "compounding": "SEMIANNUAL"
+}
+```
+
+### 5.4 Pricing Response
+
+```json
+{
+  "bond_id": "US_TREASURY_2031",
+  "clean_price": "1025.42",
+  "dirty_price": "1032.09",
+  "accrued_interest": "6.67",
+  "yield_to_maturity": "0.075",
+  "macaulay_duration": 4.12,
+  "modified_duration": 3.97,
+  "convexity": 19.82,
+  "dv01": "0.41",
+  "cash_flows": [
+    {
+      "period": 1,
+      "payment_date": "2026-07-15",
+      "accrual_start_date": "2026-01-15",
+      "accrual_end_date": "2026-07-15",
+      "coupon_amount": "40.00",
+      "principal_amount": "0.00",
+      "total_amount": "40.00",
+      "year_fraction": 0.4986,
+      "discount_factor": 0.9632,
+      "present_value": "38.53",
+      "coupon_excluded": false
+    }
+  ],
+  "pricing_method": "YIELD_DISCOUNTING",
+  "day_count": "ACT_ACT_ISDA",
+  "compounding": "SEMIANNUAL",
+  "business_day_convention": "MODIFIED_FOLLOWING",
+  "calendar": "US",
+  "settlement_date": "2026-03-15",
+  "status": "SUCCESS"
+}
+```
+
+### 5.5 Validation Error Response
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid bond parameters",
+    "details": {
+      "field_errors": [
+        {"field": "coupon_rate", "message": "Fixed-rate bond must have coupon_rate > 0"},
+        {"field": "maturity_date", "message": "Maturity date must be after issue date"}
+      ]
+    },
+    "request_id": "req_abc123"
+  }
+}
+```
+
+---
+
+## 6. Acceptance Criteria
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| SCHEMA-01 | All enums reject unknown values | 400 with VALIDATION_ERROR |
+| SCHEMA-02 | Decimal fields accept string format | "1000.00" parsed correctly |
+| SCHEMA-03 | Negative yields accepted for valid domain | -0.005 works with semi-annual |
+| SCHEMA-04 | Yield domain validation rejects y ≤ -m | -0.51 with semi-annual → 400 |
+| SCHEMA-05 | Settlement after maturity rejected | 400 MATURITY_BEFORE_SETTLEMENT |
+| SCHEMA-06 | Settlement before issue rejected | 400 SETTLEMENT_BEFORE_ISSUE |
+| SCHEMA-06 | Batch request size limited | >10000 → 400 |
+| SCHEMA-07 | Response includes convention traceability | All convention fields present |
+| SCHEMA-08 | Cash flows include contractual + adjusted dates | Both date types in each CF |
+| SCHEMA-09 | Error responses follow standard format | ErrorResponse schema |
+| SCHEMA-10 | Pydantic v2 validation used | No custom validators for basic types |
+| SCHEMA-11 | Mutable defaults use default_factory | warnings: List[str] = Field(default_factory=list) |
+| SCHEMA-12 | COMPOUNDING_PERIODS mapping used in validation | Yield domain check uses mapping |
+| SCHEMA-13 | Elasticity result omits optimal_price | No optimal_price field in response |
+| SCHEMA-13 | Curve-based pricing requires discount_curve_id | 400 MISSING_CURVE_ID |
+| SCHEMA-14 | Market data schemas validate curve nodes | Min 2 nodes, valid tenors, ordered |
+| SCHEMA-15 | Currency precision in output rounding | USD → 2 decimals, JPY → 0 decimals |
