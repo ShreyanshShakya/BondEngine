@@ -31,16 +31,21 @@ class TestInstrumentType:
 class TestDayCountConvention:
     def test_all_members(self):
         expected = {
-            "ACT/ACT ISDA",
-            "ACT/ACT ICMA",
-            "ACT/360",
-            "ACT/365 Fixed",
-            "30/360 US",
-            "30E/360",
-            "30E/360 ISDA",
+            "ACT_ACT_ISDA",
+            "ACT_ACT_ICMA",
+            "ACT_360",
+            "ACT_365_FIXED",
+            "THIRTY_360_US",
+            "THIRTY_E_360",
+            "THIRTY_E_360_ISDA",
         }
         actual = {dcc.value for dcc in DayCountConvention}
         assert actual == expected
+
+    def test_specified_values_round_trip(self):
+        """Each documented API value resolves to its corresponding enum member."""
+        for member in DayCountConvention:
+            assert DayCountConvention(member.value) is member
 
 
 class TestBusinessDayConvention:
