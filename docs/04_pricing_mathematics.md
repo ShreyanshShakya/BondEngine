@@ -1,7 +1,7 @@
 # BondForge – Pricing Mathematics Specification
 
 **Version:** 1.2.1  
-**Status:** BF-04 Curve Discount-Factor Normalization; BF-06 Yield Solver Contract Specified; BF-07 Currency Precision Registry Specified; Validation Pending  
+**Status:** Pricing and curve-origin specifications updated; BF-06 yield-solver and BF-07 currency-registry contracts specified; pricing, curve, and registry runtime validation pending. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
