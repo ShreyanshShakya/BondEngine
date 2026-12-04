@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-04  
-**Overall status:** Specification baseline delivered; package foundation implemented; runtime and independent-reference validation pending
+**Overall status:** Specification baseline delivered; package foundation code implemented; foundation execution evidence pending
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -11,7 +11,7 @@ This document is the authoritative status register for the repository. It separa
 
 ## 1. Repository Evidence Boundary
 
-At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and an installable `bondforge` package (v0.1.0) with the following structure:
+At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and a `bondforge` package project (v0.1.0; packaging configuration present) with the following structure:
 
 - `src/bondforge/__init__.py` – package version exposure
 - `src/bondforge/exceptions.py` – shared exception hierarchy
@@ -38,6 +38,7 @@ The validation script is a standalone day-count harness, not a production pricin
 | **SPECIFIED** | Normative behavior, fixtures, or acceptance criteria are written in the documents. | The behavior has not thereby been implemented or tested. |
 | **STATIC_CHECKED** | A targeted source/document assertion or consistency check was performed and its result is recorded in a PR or validation note. | No Python runtime, integration, numerical, or QuantLib execution is implied. |
 | **CONFIGURED_NOT_EXECUTED** | A case, regression ID, or reference expectation exists in the validator/specification. | It is not a PASS and is not execution evidence. |
+| **EXECUTION_UNVERIFIED** | Implementation or a test/workflow command is present, but independently inspectable execution output has not been recorded. | It is not a PASS, FAIL, or proof that the command executed. |
 | **EXECUTED_PASS** | The test was actually run in the stated environment and all required assertions passed; retain the run output and environment details. | Does not imply other unrun suites passed. |
 | **EXECUTED_FAIL** | The test was actually run and at least one required assertion failed. | Must not be re-labelled pending or omitted from totals. |
 | **NOT_IMPLEMENTED** | The runtime component or corresponding executable suite is absent from the repository. | It cannot be counted as a pass or as an executed test. |
@@ -57,12 +58,12 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Day-count validation harness | **CONFIGURED_NOT_EXECUTED** | The harness contains 66 numeric formula/reference cases and rejection/status regressions. The script has not yet been run for acceptance. |
 | Stable regression inventory | **CONFIGURED_NOT_EXECUTED** | 80 stable regression IDs are present. Identifier presence and static grouping checks do not mean the cases have executed. |
 | QuantLib day-count references | **CONFIGURED_NOT_EXECUTED** | 33 numeric QuantLib-mapped day-count fixtures are configured. Acceptance requires execution with QuantLib 1.44 and numeric PASS results. |
-| Package foundation (v0.1.0) | **EXECUTED_PASS** | Package installs via `pip install -e .[dev]`, `import bondforge` succeeds, version 0.1.0 exposed, py.typed included. |
-| Unit test suite (foundation) | **EXECUTED_PASS** | 4 test modules (test_package, test_config, test_exceptions, test_enums) passing. |
-| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests` passes. |
-| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests` passes. |
-| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge` passes. |
-| Distribution build | **EXECUTED_PASS** | `python -m build` produces wheel with bondforge package and py.typed. |
+| Package foundation (v0.1.0) | **EXECUTION_UNVERIFIED** | Package source, metadata and `py.typed` marker are present. Editable installation/import must be evidenced by a recorded run. |
+| Unit test suite (foundation) | **EXECUTION_UNVERIFIED** | Four test modules are present (package, config, exceptions, enums); no independently inspectable test-run output is recorded yet. |
+| Ruff linting | **EXECUTION_UNVERIFIED** | CI command is configured; a completed lint result is not yet recorded. |
+| Ruff formatting | **EXECUTION_UNVERIFIED** | CI command is configured; a completed format-check result is not yet recorded. |
+| Mypy strict type checking | **EXECUTION_UNVERIFIED** | CI command is configured; a completed type-check result is not yet recorded. |
+| Distribution build | **EXECUTION_UNVERIFIED** | Build command is configured; no independently inspectable wheel-build result is recorded yet. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
@@ -95,7 +96,7 @@ The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven 
 
 ## 5. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation (Phase 1 Infrastructure) has been implemented with passing tests, linting, type checking, and distribution build. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added. Their execution results remain unverified until an inspectable run is available. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
 
 Accordingly:
 - Do not label Phase 1 Complete while required runtime/reference execution remains pending.
@@ -125,9 +126,9 @@ A validation report must preserve failures and incomplete states. A test suite t
 
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
-**Package foundation (v0.1.0):** implemented and verified (install, import, tests, lint, format, type-check, build).  
+**Package foundation (v0.1.0):** implemented; install, import, tests, lint, format, type-check and build execution evidence pending.  
 **Day-count/QuantLib execution:** pending.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation is established. The next stage is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation source is present; execution evidence is pending. The next stage, after Phase 1 review, is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
