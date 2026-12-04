@@ -1,7 +1,7 @@
 # BondForge – Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** BF-01 Reference Validation Pending; BF-02 and BF-03 Specification Remediation Applied  
+**Status:** BF-01 and BF-03 QuantLib Reference Execution Pending; BF-02 and BF-03 Specification Remediation Applied  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -258,7 +258,7 @@ The intervals below are half-open. The `termination` flag describes whether the 
  
 ### 1.3 Authoritative Reference and Formula Test Cases
  
-Cases with an exact QuantLib convention mapping are cross-checked against QuantLib 1.44. The 30E/360 ISDA Termination Date cases are instead checked against the explicit ISDA 2006 Section 4.16(h) formula: QuantLib's `Thirty360.Italian` mapping does not implement that Termination Date exception, so those cases must not be described as QuantLib-verified.
+Cases with an exact QuantLib convention mapping are configured as numerical comparisons against QuantLib 1.44; they are not execution-validated until the validation script has been run and reports numeric `PASS` results. The 30E/360 ISDA Termination Date cases are formula checks against ISDA 2006 Section 4.16(h), not QuantLib-verified, because QuantLib's `Thirty360.Italian` mapping does not implement that Termination Date exception.
  
 | Convention | d1 | d2 | Expected Year Fraction | Notes |
 |------------|-----|-----|------------------------|-------|
