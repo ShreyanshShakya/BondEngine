@@ -314,7 +314,7 @@ Output: List of contractual coupon periods (ascending)
 - **Not provided:** Maturity date is final coupon date
 - **Validation:** Must be > issue_date and ≤ maturity_date
 
-### 6.3 Stub Convention Resolution
+### 6.4 Stub Convention Resolution
 
 | Provided Parameters | Resulting Schedule |
 |---------------------|-------------------|
@@ -323,11 +323,11 @@ Output: List of contractual coupon periods (ascending)
 | `last_coupon_date` only | Regular until last stub |
 | Both | Short/long first stub, regular middle, short/long last stub |
 
-### 6.4 Duplicate Date Prevention
+### 6.5 Duplicate Date Prevention
 
 **Rule:** After generating all periods, verify no duplicate `unadjusted_payment_date` values. If duplicates found (can occur when stub dates coincide with regular dates), merge periods by extending the earlier period's `accrual_end` and removing the duplicate. Raise validation error if merging would change contractual economics.
 
-### 6.5 Explicit Coupon Date Conflicts
+### 6.6 Explicit Coupon Date Conflicts
 
 | Conflict | Resolution |
 |----------|------------|
