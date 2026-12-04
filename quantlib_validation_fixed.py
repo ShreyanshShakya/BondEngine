@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-BondForge Day-Count Validation (FIXED v43)
+BondForge Day-Count Validation (BF-08 acceptance-gated)
 Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
 Fixed issues:
 - Validation exit status is fail-closed: REF, PENDING, and NOT_SUPPORTED cannot produce exit code 0
@@ -353,7 +353,11 @@ def run_validation():
     pending_count = 0
     not_supported_count = 0
     tolerance = 1e-10
-    
+
+    if not TEST_CASES:
+        failed += 1
+        print("FAIL | VALIDATION_CONFIG | No test cases are configured")
+
     for tc in TEST_CASES:
         convention_name = tc[0]
         d1 = tc[1]
@@ -394,9 +398,6 @@ def run_validation():
             print()
             continue
 
-        ql_d1 = ql.Date(d1.day, d1.month, d1.year)
-        ql_d2 = ql.Date(d2.day, d2.month, d2.year)
-        
         try:
             if convention_name == 'ACT_ACT_ISDA_BF':
                 # BondForge ACT/ACT ISDA implementation
