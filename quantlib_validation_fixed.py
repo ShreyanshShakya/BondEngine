@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """
-BondForge Day-Count Validation (BF-11 regression-identified QuantLib reference validation)
-Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
+BondForge Day-Count Validation Harness (BF-11 regression-identified)
+This harness contains configured QuantLib reference comparisons and separate BondForge formula-oracle cases.
+A configured case is not execution evidence: status is established only by an actual run under the pinned QuantLib version.
 Fixed issues:
 - Validation exit status is fail-closed: REF, PENDING, and NOT_SUPPORTED cannot produce exit code 0
 - QuantLib 1.44 is the pinned reference runtime for acceptance-grade results
@@ -315,7 +316,7 @@ def run_act_act_icma_negative_tests():
 
 def run_validation():
     print("=" * 80)
-    print("BondForge v1.2.1 - QuantLib Reference Validation (FIXED)")
+    print("BondForge v1.2.1 - Day-Count Validation Harness")
     print("=" * 80)
     print(f"QuantLib Version: {ql.__version__}")
     print()
