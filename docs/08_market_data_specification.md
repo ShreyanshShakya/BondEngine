@@ -260,7 +260,7 @@ class CurveValidationResult:
 
 ### 6.2 Extrapolation Behavior
 
-**No silent extrapolation.** The supported interpolation domain starts at the implicit valuation-date anchor and ends at the last market pillar. Queries after the maximum market pillar raise an error. Positive times before the first quoted pillar use the short-end boundary rule in §2.3.
+**No silent extrapolation.** The supported interpolation domain starts at the implicit valuation-date anchor and ends at the last market pillar. Queries after the maximum market pillar raise an error. Positive times before the first quoted pillar use the short-end boundary rule in §3.3.
 
 ```python
 def discount_factor(self, t: float) -> float:
