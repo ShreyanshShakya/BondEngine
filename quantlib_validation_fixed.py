@@ -7,7 +7,7 @@ Fixed issues:
 - QuantLib 1.44 is the pinned reference runtime for acceptance-grade results
 - 30E/360 ISDA uses QuantLib's ISDA convention with the contractual termination date, not Italian
 - PASS requires an executed comparison against a finite numeric expected value
-- 30E/360 ISDA: Custom implementation per ISDA 4.16(h) (QuantLib Italian lacks termination exception)
+- 30E/360 ISDA: Custom formula oracle cross-checked with QuantLib's dedicated ISDA day counter and contractual termination date
 - Termination date flags now properly handled
 - REF results not counted as PASS
 - Proper test case expectations per authoritative definitions
@@ -65,7 +65,7 @@ CONVENTION_MAP = {
     'ACT_365_FIXED': ql.Actual365Fixed(),
     'THIRTY_360_US': ql.Thirty360(ql.Thirty360.USA),
     'THIRTY_E_360': ql.Thirty360(ql.Thirty360.European),
-    # THIRTY_E_360_ISDA: Custom implementation below (QuantLib Italian lacks termination exception)
+    # THIRTY_E_360_ISDA uses the dedicated QuantLib ISDA convention in its explicit reference branch below.
 }
 
 # ============================================================
@@ -333,6 +333,7 @@ def run_validation():
         ('ACT_ACT_ICMA', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "QuantLib short final stub", 'PASS', [date(2000, 1, 30), date(2000, 7, 30), 2]),
         ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "QuantLib long final quarterly stub", 'PASS', [date(2025, 1, 15), date(2025, 4, 15), 4]),
         ('ACT_ACT_ICMA', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "QuantLib short first EOM stub crossing leap day", 'PASS', [date(2023, 10, 31), date(2024, 4, 30), 2]),
+        ('ACT_ACT_ICMA', date(2024, 1, 15), date(2024, 7, 15), 0.5, "QuantLib leap-year regular semi-annual period", 'PASS', [date(2024, 1, 15), date(2024, 7, 15), 2]),
         
         # ACT/360
         ('ACT_360', date(2025, 1, 1), date(2025, 7, 1), 181/360, "Standard", 'PASS', []),
