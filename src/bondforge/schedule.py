@@ -343,7 +343,7 @@ def generate_coupon_schedule(
     if any(left >= right for left, right in zip(boundaries, boundaries[1:], strict=False)):
         raise ValueError("coupon dates must be strictly increasing")
 
-    raw_periods: list[tuple[date, date]] = list(zip(boundaries, boundaries[1:]))
+    raw_periods: list[tuple[date, date]] = list(zip(boundaries, boundaries[1:], strict=False))
     contractual: list[ContractualCouponPeriod] = []
     for index, (start, end) in enumerate(raw_periods):
         first = index == 0
