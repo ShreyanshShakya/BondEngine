@@ -1,10 +1,12 @@
 #!/usr/bin/env python
 """
-BondForge Day-Count Validation (BF-10 QuantLib reference-gated)
+BondForge Day-Count Validation (BF-11 regression-identified QuantLib reference validation)
 Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
 Fixed issues:
 - Validation exit status is fail-closed: REF, PENDING, and NOT_SUPPORTED cannot produce exit code 0
 - QuantLib 1.44 is the pinned reference runtime for acceptance-grade results
+- Every numerical case has a stable, unique regression case ID
+- BF-08 aggregate exit-state behavior has permanent self-checking regression cases
 - 30E/360 ISDA uses QuantLib's ISDA convention with the contractual termination date, not Italian
 - PASS requires an executed comparison against a finite numeric expected value
 - 30E/360 ISDA: Custom formula oracle cross-checked with QuantLib's dedicated ISDA day counter and contractual termination date
@@ -306,6 +308,8 @@ def run_validation():
     print(f"QuantLib Version: {ql.__version__}")
     print()
 
+    status_regression_passed, status_regression_failed = run_acceptance_exit_contract_regression_tests()
+
     if str(ql.__version__) != REFERENCE_QUANTLIB_VERSION:
         print(
             f"FAIL | REFERENCE_ENV | Expected QuantLib {REFERENCE_QUANTLIB_VERSION}, "
@@ -424,7 +428,6 @@ def run_validation():
     executed_count = 0
     tolerance = 1e-10
 
-    status_regression_passed, status_regression_failed = run_acceptance_exit_contract_regression_tests()
     passed += status_regression_passed
     failed += status_regression_failed
 
@@ -442,6 +445,11 @@ def run_validation():
             f"FAIL | REGRESSION_REGISTRY | missing IDs={missing_ids}, "
             f"duplicate IDs={duplicate_ids}, malformed IDs={malformed_ids}"
         )
+
+    regression_counts = {}
+    for case_id in case_ids:
+        group = case_id.split("-", 1)[0]
+        regression_counts[group] = regression_counts.get(group, 0) + 1
 
     for tc in TEST_CASES:
         convention_name = tc[0]
@@ -559,6 +567,7 @@ def run_validation():
         f"{pending_count} pending, {not_supported_count} not supported; "
         f"{executed_count}/{len(TEST_CASES)} day-count cases executed"
     )
+    print(f"Regression cases by group: {regression_counts}")
     print("=" * 80)
 
     # Exit code 0 is reserved for complete acceptance: every configured case
