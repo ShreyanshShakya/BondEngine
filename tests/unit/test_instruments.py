@@ -10,18 +10,19 @@ from bondforge.instruments import Bond
 
 def make_bond(**overrides):
     values = {
-        bond_id="TEST-1",
-        instrument_type=InstrumentType.FIXED_RATE,
-        face_value=Decimal("1000"),
-        coupon_rate=Decimal("0.05"),
-        issue_date=date(2025, 1, 15),
-        maturity_date=date(2027, 1, 15),
-        coupon_frequency=2,
-        day_count="ACT_365_FIXED",
-        business_day_convention="FOLLOWING",
-        calendar="CUSTOM",
-        currency=" usd ",
-    }    values.update(overrides)
+        "bond_id": "TEST-1",
+        "instrument_type": InstrumentType.FIXED_RATE,
+        "face_value": Decimal("1000"),
+        "coupon_rate": Decimal("0.05"),
+        "issue_date": date(2025, 1, 15),
+        "maturity_date": date(2027, 1, 15),
+        "coupon_frequency": 2,
+        "day_count": "ACT_365_FIXED",
+        "business_day_convention": "FOLLOWING",
+        "calendar": "CUSTOM",
+        "currency": " usd ",
+    }
+    values.update(overrides)
     return Bond(**values)
 
 
@@ -32,13 +33,16 @@ def test_bond_normalizes_enum_decimal_and_currency_fields():
     assert bond.coupon_frequency.value == 2
 
 
-@pytest.mark.parametrize("changes", [
-    {"face_value": "0"},
-    {"coupon_rate": "0"},
-    {"maturity_date": date(2025, 1, 15)},
-    {"currency": "ZZZ"},
-    {"ex_coupon_days": 31},
-])
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"face_value": "0"},
+        {"coupon_rate": "0"},
+        {"maturity_date": date(2025, 1, 15)},
+        {"currency": "ZZZ"},
+        {"ex_coupon_days": 31},
+    ],
+)
 def test_invalid_bond_inputs_are_rejected(changes):
     with pytest.raises((ValueError, UnsupportedCurrencyError)):
         make_bond(**changes)
