@@ -195,7 +195,8 @@ def _accrued_interest(
             period
             for period in schedule.adjusted_periods
             if (
-                period.contractual_period.accrual_start_date <= settlement_date
+                period.contractual_period.accrual_start_date
+                <= settlement_date
                 < period.contractual_period.accrual_end_date
             )
             or (
@@ -290,15 +291,19 @@ def price_bond(
             bond.maturity_date, bond.business_day_convention, calendar
         )
         cash_flows = (
-            CashFlow(
-                period=1,
-                payment_date=payment_date,
-                coupon_amount=Decimal(0),
-                principal_amount=bond.face_value,
-                total_amount=bond.face_value,
-                year_fraction=Decimal(0),
-            ),
-        ) if payment_date >= settlement_date else ()
+            (
+                CashFlow(
+                    period=1,
+                    payment_date=payment_date,
+                    coupon_amount=Decimal(0),
+                    principal_amount=bond.face_value,
+                    total_amount=bond.face_value,
+                    year_fraction=Decimal(0),
+                ),
+            )
+            if payment_date >= settlement_date
+            else ()
+        )
 
     y = float(y_decimal)
     pv = 0.0
