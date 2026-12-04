@@ -1,7 +1,7 @@
 # BondForge – Market Data Engine Specification
 
 **Version:** 1.2.1  
-**Status:** BF-04 Curve Time-Origin and Settlement Normalization; BF-05 Negative-Rate Curve Admissibility; BF-07 Currency Precision Registry Specified; Validation Pending  
+**Status:** Curve and currency-registry semantics specified; BF-04/BF-05 updates applied; curve runtime validation and QuantLib curve comparisons pending. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
