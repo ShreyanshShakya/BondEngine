@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** BF-01 Algorithm Corrected; Independent Reference Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -256,15 +256,14 @@ def test_act_act_isda_decomposition(d1, d2):
     manual_yf = 0.0
     for year in range(d1.year, d2.year + 1):
         year_start = date(year, 1, 1)
-        year_end = date(year, 12, 31)
+        year_end_exclusive = date(year + 1, 1, 1)
         seg_start = max(d1, year_start)
-        seg_end = min(d2, year_end)
-        if seg_start >= seg_end:
-            continue
-        # Half-open [start, end): Python's (end - start).days already gives correct count
-        actual = (seg_end - seg_start).days
-        denom = 366 if is_leap_year(year) else 365
-        manual_yf += actual / denom
+        seg_end = min(d2, year_end_exclusive)
+        if seg_start < seg_end:
+            # Independent half-open count [seg_start, seg_end): end is excluded.
+            actual = (seg_end - seg_start).days
+            denom = 366 if is_leap_year(year) else 365
+            manual_yf += actual / denom
     
     assert abs(yf - manual_yf) < 1e-12
 ```
