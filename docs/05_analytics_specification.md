@@ -103,7 +103,7 @@ def find_bracket(c, L, U, f):
 
 where `f(y) = P_dirty(y) - P_market`.
 
-The first interval is centered on `c`. Each failed attempt doubles the radius symmetrically around the same center and clips the endpoints to `[L, U]`. This schedule handles positive, negative, and zero starting estimates without sign-dependent expansion logic. A bracket is accepted only when its endpoints have opposite signs; exact endpoint roots are checked before the sign test. Bracket expansion is limited to 20 attempts and is not counted in the solver's `iterations` field.
+The first interval is centered on `c`. Each failed attempt doubles the radius symmetrically around the same center and clips the endpoints to `[L, U]`. This schedule handles positive, negative, and zero starting estimates without sign-dependent expansion logic. A bracket is accepted only when its endpoints have opposite signs; exact endpoint roots are checked before the sign test. After a bracket is found, evaluate `f(c)`; return `c` immediately if it is an exact root, otherwise use it as the initial Newton candidate. Bracket expansion is limited to 20 attempts and is not counted in the solver's `iterations` field.
 
 #### 1.2.4 Safeguarded Newton-Raphson
 
@@ -157,7 +157,7 @@ The periodic derivative is `-P × ModD`; do not divide it by `(1 + y/m)` a secon
 
 #### 1.2.6 Convergence and Tolerances
 
-The request's `abs_tolerance` and `rel_tolerance` are yield-space tolerances. At candidate yield `y`:
+The API maps `abs_tolerance` to `abs_tol`, `rel_tolerance` to `rel_tol`, and `max_iterations` to `max_iter`. The request's absolute and relative tolerances are yield-space tolerances. At candidate yield `y`:
 
 ```
 yield_tolerance = abs_tolerance + rel_tolerance × abs(y)
@@ -179,7 +179,7 @@ The default values are `abs_tolerance=1e-10`, `rel_tolerance=1e-12`, and `max_it
 #### 1.2.7 Iteration and Failure Semantics
 
 - `iterations` counts candidate solver iterations after bracketing; it includes Newton, Brent-Dekker, and bisection steps, but excludes the bounded bracket-expansion attempts.
-- Track the finite candidate with the smallest absolute price residual. Return that best candidate on iteration exhaustion with `converged=False` and status `MAX_ITER`.
+- Track the finite candidate with the smallest absolute price residual among the generated center, bracket endpoints, and solver candidates. Return that best candidate as a diagnostic estimate for every non-converged terminal status; on iteration exhaustion, status is `MAX_ITER` and `converged=False`.
 - Return `BRACKET_FAILED` when no sign-changing bracket is found within the operational bounds after at most 20 expansions.
 - Return `DOMAIN_ERROR` when the pricing function or required numerical quantity is non-finite at an evaluated in-domain point.
 - Return `CONVERGED` only under the convergence criteria above.
