@@ -112,21 +112,21 @@ BondForge is designed to address these through:
 
 ---
 
-## Development Roadmap (Revised Priority)
+## Implementation Roadmap
 
-| Phase | Duration | Focus | Deliverables | Priority |
-|-------|----------|-------|--------------|----------|
-| **1. Specification** | Delivered | Financial math & requirements | 8 normative specification docs + README | Critical |
-| **2. Infrastructure** | 4 hrs | Repo setup, data models, conventions | Project structure, Pydantic models, convention engine | Critical |
-| **3. Schedule Engine** | 4 hrs | Coupon schedule generation | Contractual/adjusted schedules, stubs, ex-coupon | Critical |
-| **4. Pricing Engine** | 6 hrs | Core PV, AI, clean/dirty price | Vectorized pricing, zero-coupon, all conventions | Critical |
-| **5. Analytics** | 4 hrs | YTM solver, duration, convexity | Newton-Raphson, sensitivities, elasticity | Critical |
-| **6. Market Data** | 3 hrs | Yield curves, discount curves, interpolation | Curve building, DF generation, validation | High |
-| **7. API & Validation** | 4 hrs | FastAPI, QuantLib tests, property tests | Endpoints, CI/CD, benchmark suite | High |
-| **8. Batch/Parallel** | 2 hrs | High-throughput processing | Vectorized batch, thread pool, parity tests | Critical |
-| **9. Dashboard** | 2 hrs | Streamlit visualization | Price/yield curves, scenario analysis | Low |
+The implementation sequence is split into focused milestones. Each milestone should be reviewed independently before the next begins.
 
-**Total Estimated:** ~31 hours
+| Phase | Milestone | Main deliverables | Status |
+|-------|-----------|------------------|--------|
+| **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; execution evidence pending review |
+| **2** | Currency Precision Registry and Day-Count Engine | ISO currency precision registry, JSON override and all seven day-count conventions | Next |
+| **3** | Calendars and Schedule Engine | US, UK, TARGET and custom calendars; business-day adjustment; forward/backward schedules, stubs, EOM and ex-coupon dates | Planned |
+| **4** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Planned |
+| **5** | Market Data and Curves | Curve models, node validation, interpolation and settlement-date discount-factor normalization | Planned |
+| **6** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Planned |
+| **7** | API Integration | Pydantic v2 request/response models, FastAPI application, error mapping and endpoints | Planned |
+| **8** | Batch Processing | Batch pricing, vectorized execution and batch/parallel parity tests | Planned |
+| **9** | Final Validation | Regression and property suites, QuantLib reference comparisons, end-to-end tests and performance verification | Planned |
 
 ---
 
