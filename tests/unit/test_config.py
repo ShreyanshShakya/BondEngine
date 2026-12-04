@@ -87,9 +87,11 @@ class TestLoadSettings:
             load_settings({"BONDFORGE_LOG_LEVEL": "INVALID"})
         assert "Invalid log level" in str(exc_info.value)
 
-    def test_explicit_mapping_isolation(self):
-        """Test that explicit mapping does not depend on os.environ."""
-        # Even if actual env has different values, mapping takes precedence
+    def test_explicit_mapping_isolation(self, monkeypatch: pytest.MonkeyPatch):
+        """Explicit mappings take precedence over conflicting process environment values."""
+        monkeypatch.setenv("BONDFORGE_ENV", "production")
+        monkeypatch.setenv("BONDFORGE_LOG_LEVEL", "DEBUG")
+
         settings = load_settings({"BONDFORGE_ENV": "test", "BONDFORGE_LOG_LEVEL": "ERROR"})
         assert settings.environment == "test"
         assert settings.log_level == "ERROR"
