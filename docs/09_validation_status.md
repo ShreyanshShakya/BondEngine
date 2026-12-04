@@ -80,7 +80,7 @@ The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven 
 
 ## 5. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. That does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete. That does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
 
 Accordingly:
 - Do not label Phase 1 Complete while required runtime/reference execution remains pending.
