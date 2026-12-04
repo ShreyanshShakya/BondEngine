@@ -100,18 +100,27 @@ def _year_fraction_for_cashflow(
 
 def _zero_coupon_time(bond: Bond, start: date, end: date) -> Decimal:
     if bond.day_count.value == "ACT_ACT_ICMA":
+        # Zero-coupon instruments have no coupon determination periods.
+        # Use annual nominal reference periods so elapsed ICMA time remains
+        # measured in years rather than dividing the whole bond tenor by m.
+        refs: list[tuple[date, date]] = []
+        cursor = bond.issue_date
+        while cursor < end:
+            next_date = _add_months(cursor, 12, False)
+            refs.append((cursor, next_date))
+            cursor = next_date
         return year_fraction(
             start,
             end,
             bond.day_count,
-            reference_periods=((bond.issue_date, bond.maturity_date),),
-            frequency=bond.coupon_frequency.value,
+            reference_periods=refs,
+            frequency=1,
         )
     return year_fraction(
         start,
         end,
         bond.day_count,
-        termination_date=bond.maturity_date
+        termination_date=max(bond.maturity_date, end)
         if bond.day_count.value == "THIRTY_E_360_ISDA"
         else None,
     )
