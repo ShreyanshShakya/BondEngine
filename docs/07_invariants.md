@@ -17,7 +17,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-03 | **Cash-Flow Integrity** | `Σ(principal) = Face_Value` exactly once at maturity | Exact |
 | INV-04 | **Schedule Integrity** | `t_1 < t_2 < ... < t_N` for all payment dates | Strict |
 | INV-05 | **Zero-Coupon Correctness** | `CF_i = 0` for `i < N`; `CF_N = Face_Value` | Exact |
-| INV-06 | **Yield Convergence** | A `CONVERGED` result satisfies both price-residual and yield-error tolerances within the operational search interval | Price and yield criteria in §1.2.6 of the analytics specification |
+| INV-06 | **Yield Convergence** | A `CONVERGED` result satisfies the price-residual tolerance and the bracket-derived yield-error bound within the operational search interval | Price and bracket-width criteria in §1.2.6 of the analytics specification |
 | INV-07 | **Monotonicity** | `y₁ > y₂ ⇒ P(y₁) < P(y₂)` for positive cash flows | Strict |
 | INV-08 | **Batch Parity** | `batch_price(x_i) ≈ sequential_price(x_i) ∀i` | Within parity tolerances |
 | INV-09 | **Parallel Parity** | `parallel_price(x) ≈ sequential_price(x)` | Within parity tolerances |
@@ -69,7 +69,7 @@ CONTINUOUS_YIELD_SEARCH_LOWER = -10.0
 CONTINUOUS_YIELD_SEARCH_UPPER = 10.0
 ```
 
-Price residual convergence is checked separately using `PRICE_ABSOLUTE_TOLERANCE` and `PRICE_RELATIVE_TOLERANCE`; both the price-residual and yield-error criteria must pass.
+Price residual convergence is checked separately using `PRICE_ABSOLUTE_TOLERANCE` and `PRICE_RELATIVE_TOLERANCE`; the price-residual criterion and bracket-derived yield-error bound must both pass.
 
 ### 2.3 Duration/Convexity
 
