@@ -182,7 +182,7 @@ All nine configured 30/360 US boundary cases were executed and passed in the 86-
 
 ## 6. Phase and Delivery Status
 
-The v1.2.1 specification baseline and BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation and 86-case day-count validation gate are CI-verified. Phase 2A adds the currency precision registry and its tests; [PR #17 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906) and [PR #17 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604762) both pass. PR #17 remains open for review and merge. Production day-count algorithms and the broader financial runtime remain future implementation work. Property-test and end-to-end acceptance requirements remain pending.
+The v1.2.1 specification baseline and BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation, Phase 2A currency precision registry, and Phase 2B production day-count module are implemented. PR #17 is merged. PR #18 package CI and day-count CI both pass; the production day-count engine has 207 passing tests with QuantLib 1.44 and 42 direct QuantLib comparisons. Schedule, pricing, curve, solver, analytics, API, broader property-test, and end-to-end acceptance requirements remain pending.
 
 Accordingly:
 - Do not label Phase 1 Complete while required property-test execution remains pending.
@@ -213,10 +213,11 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
 **Package foundation (v0.1.0):** implemented and CI-verified.  
-**Unit tests:** 98 passed on Python 3.12.16; Ruff lint/format, Mypy strict, dependency check, sdist/wheel build, bundled-resource wheel inspection, and clean-install import all passed in [PR #17 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906).  
-**Day-count validation harness:** 86/86 passed against QuantLib 1.44, including 72/72 numeric cases and 39/39 QuantLib-mapped numeric comparisons in [PR #17 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604762).  
-**Currency precision registry:** implemented and CI-verified in PR #17; merge pending.  
-**Production day-count engine, schedules, pricing, curves, analytics, and API:** not implemented.  
+**Unit tests:** 165 passed and 1 optional QuantLib reference module skipped in base CI; 207 passed with QuantLib 1.44 in validation CI. Ruff lint/format, Mypy strict (8 source files), dependency check, sdist/wheel build, bundled-resource wheel inspection, and clean-install import all passed in [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890).  
+**Day-count validation harness:** 86/86 passed against QuantLib 1.44, including 72/72 numeric cases and 39/39 QuantLib-mapped numeric comparisons in [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228).  
+**Currency precision registry:** implemented, CI-verified, and merged in PR #17.  
+**Production day-count engine:** seven conventions implemented and CI-verified in PR #18; 42 direct QuantLib comparisons and Hypothesis properties for ACT/ACT ISDA and ACT/ACT ICMA passed.  
+**Schedules, pricing, curves, analytics, and API:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. The package foundation and currency registry have CI evidence; the currency registry is awaiting PR #17 merge. After that, the next implementation milestone is the production Day-Count Engine. The project must not claim full validation until all required runtime, property-based, and independent-reference evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. The next milestone is coupon schedule generation and integration. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
