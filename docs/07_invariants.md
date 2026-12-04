@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified (Runtime Validation Pending); BF-08 Fail-Closed Validation Acceptance Applied (Script Execution Pending); BF-09 Algorithm Verification Contracts Specified (Test Execution Pending); BF-10 QuantLib 1.44 Reference Mapping Corrected (Execution Pending); BF-11 Regression Coverage Specified (Execution Pending)  
+**Status:** BF-01–BF-11 specification and validation-harness changes recorded; day-count and QuantLib execution pending; algorithm and implementation-level regression suites not yet implemented. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
