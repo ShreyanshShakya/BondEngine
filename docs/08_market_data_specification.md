@@ -78,15 +78,19 @@ class DiscountCurve:
     def discount_factor(self, t: float) -> float:
         """Return DF from valuation_date to curve time t.
 
-        The valuation-date origin is an implicit anchor with DF(0) = 1.
-        For 0 < t < first market pillar, interpolate between that anchor
-        and the first market node. Never extrapolate outside [0, max_pillar].
+        The valuation-date origin is implicit with DF(0) = 1. The short
+        interval to the first positive market pillar uses the explicit
+        short-end boundary rule in §2.3. No extrapolation beyond max_pillar.
         """
         if t < 0:
             raise ValueError("Negative time to pillar")
         if t == 0:
             return 1.0
-        return self._interpolate_on_origin_augmented_nodes(t)
+        if t > self.max_pillar_time:
+            raise ExtrapolationError("Beyond maximum curve pillar")
+        if t < self.first_pillar_time:
+            return self._short_end_discount_factor(t)
+        return self._interpolate_market_nodes(t)
     
     def zero_rate(self, t: float) -> float:
         """Get zero rate at positive time t; the zero-time rate is undefined."""
@@ -105,9 +109,15 @@ class DiscountCurve:
 Every curve is defined with the origin point `(valuation_date, t=0, DF=1.0)`. It is inserted into the internal interpolation knot sequence but is not counted toward the minimum number of uploaded market nodes. The first quoted node must have a positive tenor and a time measured from the valuation date using `curve.day_count`.
 
 - `curve.discount_factor(0.0)` returns exactly `1.0`.
-- For `0 < t < first_market_node.time_to_pillar`, interpolate between the implicit origin anchor and the first market node using the selected interpolation method.
+- For `0 < t < first_market_node.time_to_pillar`, use the explicit short-end boundary rule below; do not treat a valid positive time after valuation as a pre-first-pillar error.
 - Negative `t` is invalid. A query after the maximum market pillar is extrapolation and raises an explicit error.
 - The origin anchor is used for settlement normalization when settlement equals the curve valuation date.
+
+**Short-end boundary rule for `0 < t < first market pillar`:**
+- `LINEAR_DF` and `LOG_LINEAR_DF`: interpolate from the implicit `(0, 1.0)` origin point to the first market discount-factor node using the selected DF interpolation.
+- `LINEAR_ZERO` and `CUBIC_SPLINE`: hold the first quoted zero rate flat from `t=0` through the first pillar, then calculate `DF(t)` using the curve compounding convention. The zero rate itself is undefined at `t=0`; only `DF(0)=1` is defined.
+- `FLAT_FORWARD`: use the initial forward rate implied by the origin DF of `1.0` and the first market DF node, held constant from `t=0` to that first pillar.
+- All short-end results must remain finite and strictly positive. Invalid values raise `INTERPOLATION_FAILURE`; no clamping is permitted.
 
 ---
 
@@ -229,7 +239,7 @@ class CurveValidationResult:
 
 ### 4.2 Extrapolation Behavior
 
-**No silent extrapolation.** Interpolation is defined on the interval from the implicit valuation-date anchor (`t=0, DF=1`) through the last market pillar. Queries after the maximum market pillar raise an error. The interval between the origin anchor and the first positive-tenor market pillar is interpolated, not treated as extrapolation.
+**No silent extrapolation.** The supported interpolation domain starts at the implicit valuation-date anchor and ends at the last market pillar. Queries after the maximum market pillar raise an error. Positive times before the first quoted pillar use the short-end boundary rule in §2.3.
 
 ```python
 def discount_factor(self, t: float) -> float:
@@ -238,13 +248,14 @@ def discount_factor(self, t: float) -> float:
     if t == 0:
         return 1.0
     if t > self.max_pillar_time:
-        raise ExtrapolationError(
-            f"Time {t} exceeds curve max pillar {self.max_pillar_time}. "
-            f"Extend curve or use shorter maturity bond."
-        )
-    # Interpolate on the augmented knot sequence:
-    # (0.0, 1.0) followed by all positive-tenor market pillars.
-    return self._interpolate_on_origin_augmented_nodes(t)
+        raise ExtrapolationError("Time exceeds curve max pillar")
+    if t < self.first_pillar_time:
+        df = self._short_end_discount_factor(t)
+    else:
+        df = self._interpolate_market_nodes(t)
+    if not math.isfinite(df) or df <= 0:
+        raise InterpolationError("INTERPOLATION_FAILURE")
+    return df
 ```
 
 ### 4.3 Interpolation Formulas
@@ -379,7 +390,7 @@ This ensures that both the payment date and settlement date are measured from th
 A flat zero-rate curve at yield `y` must produce **identical** results to yield-based pricing at yield `y` (within numerical tolerance).
 
 ```python
-def test_flat_curve_equivalence():
+def test_flat_curve_equivalence(bond, settlement):
     valuation_date = settlement - timedelta(days=30)
     curve = build_flat_curve(
         y=0.05,
