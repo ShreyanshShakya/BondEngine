@@ -152,7 +152,8 @@ The periodic derivative is `-P × ModD`; do not divide it by `(1 + y/m)` a secon
 - Use Brent-Dekker on the current sign-changing bracket when safeguarded Newton-Raphson cannot provide a safe improving step.
 - Preserve the bracket on every iteration.
 - If a Brent interpolation proposal is non-finite or falls outside the current open bracket, use the bracket midpoint for that iteration (bisection).
-- If a midpoint evaluation is non-finite, return `DOMAIN_ERROR`; do not clamp, substitute, or silently repair the value.
+- If the pricing function evaluates to a non-finite value at any in-domain candidate (bracket endpoint, Newton candidate, Brent candidate, or bisection midpoint), return `DOMAIN_ERROR`; do not clamp, substitute, or silently repair the value.
+- A non-finite Newton derivative, or an unsafe Newton yield proposal rejected before price evaluation, disables Newton and activates Brent-Dekker; it does not by itself terminate the solve.
 - The maximum iteration count is shared across Newton, Brent-Dekker, and bisection. Fallback iterations do not receive a new budget.
 
 #### 1.2.6 Convergence and Tolerances
@@ -181,7 +182,7 @@ The default values are `abs_tolerance=1e-10`, `rel_tolerance=1e-12`, and `max_it
 - `iterations` counts candidate solver iterations after bracketing; it includes Newton, Brent-Dekker, and bisection steps, but excludes the bounded bracket-expansion attempts.
 - Track the finite candidate with the smallest absolute price residual among the generated center, bracket endpoints, and solver candidates. Return that best candidate as a diagnostic estimate for every non-converged terminal status; on iteration exhaustion, status is `MAX_ITER` and `converged=False`.
 - Return `BRACKET_FAILED` when no sign-changing bracket is found within the operational bounds after at most 20 expansions.
-- Return `DOMAIN_ERROR` when a pricing-function evaluation at a bracket endpoint or fallback candidate is non-finite. A non-finite Newton derivative or unsafe Newton candidate disables Newton and activates the bracketed fallback; it does not by itself terminate the solve.
+- Return `DOMAIN_ERROR` when the pricing function is non-finite at any evaluated in-domain yield. A non-finite Newton derivative or an unsafe Newton yield proposal rejected before price evaluation disables Newton and activates the bracketed fallback; it does not by itself terminate the solve.
 - Return `CONVERGED` only under the convergence criteria above.
 - Never report `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED` as a converged result.
 
