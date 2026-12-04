@@ -459,11 +459,13 @@ The contractual schedule is generated first and never modified. Business-day adj
 
 ---
 
-## 11. Reference Period for ACT/ACT ICMA
+## 11. Reference Periods for ACT/ACT ICMA
 
-The reference period for ACT/ACT ICMA day-count is the **penultimate regular coupon period** (period N-1) for backward generation, or the **first regular coupon period** for forward generation.
+The former single-reference-period rule (period N-1 for backward generation or period 1 for forward generation) is superseded by §2.1.2 and is not sufficient for irregular coupon periods.
 
-**Implementation:** After schedule generation, identify the reference period and store its `accrual_start`, `accrual_end`, and `frequency` in each contractual period's `reference_period` field.
+For each contractual period using ACT/ACT ICMA, store the full ordered `reference_periods` list generated under §2.1.2. Regular periods have one nominal period; short and long first/final stubs may require one or more complete quasi-coupon periods. Do not collapse a stub to one adjacent regular coupon period or store only one `reference_period` tuple.
+
+**SCH-17:** The schedule's reference-period list must cover every date in the contractual accrual interval exactly once, and each reference period must retain its complete unadjusted nominal boundaries.
 
 ---
 
@@ -487,5 +489,5 @@ The reference period for ACT/ACT ICMA day-count is the **penultimate regular cou
 | SCH-14 | Schedule dates strictly ascending | No duplicate or out-of-order dates |
 | SCH-15 | Maturity always final payment | Last period accrual_end == maturity |
 | SCH-16 | No duplicate unadjusted payment dates | All unadjusted_payment_date unique |
-| SCH-17 | Reference period identified for ACT/ACT ICMA | Period N-1 (backward) or period 1 (forward) |
+| SCH-17 | Complete ACT/ACT ICMA nominal reference-period list assigned | Full quasi-period list covers each accrual interval exactly once, including first/final stubs |
 | SCH-18 | QuantLib schedule comparison passes | Same dates, same conventions |
