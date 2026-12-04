@@ -37,6 +37,9 @@ jobs:
       - name: Run Ruff linting
         run: ruff check src/bondforge tests
 
+      - name: Show Ruff formatting diff
+        run: ruff format --diff src/bondforge tests
+
       - name: Run Ruff format check
         run: ruff format --check src/bondforge tests
 
