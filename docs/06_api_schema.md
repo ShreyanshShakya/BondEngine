@@ -510,7 +510,7 @@ class YieldSolverResult(BaseModel):
     error_message: Optional[str] = None
 ```
 
-The solver core returns this result for every terminal status. At the HTTP boundary, return the result normally for `CONVERGED`. For `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED`, return HTTP 422 with `SOLVER_DID_NOT_CONVERGE`; put the serialized `YieldSolverResult` (including status, best estimate, iteration count, and residual) in `ErrorResponse.error.details`.
+The solver core returns this result for every terminal status. `error_message` is empty for `CONVERGED` and populated for every non-converged terminal status. At the HTTP boundary, return the result normally for `CONVERGED`. For `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED`, return HTTP 422 with `SOLVER_DID_NOT_CONVERGE`; put the serialized `YieldSolverResult` (including status, best estimate, iteration count, and residual) in `ErrorResponse.error.details`.
 
 ### 4.5 Curve Validation Result
 
@@ -574,8 +574,9 @@ class ErrorDetail(BaseModel):
 |------|-------------|-------------|
 | `VALIDATION_ERROR` | 400 | Input validation failed |
 | `INVALID_DATE` | 400 | Date parsing or logic error |
-| `INVALID_YIELD` | 400 | Caller-supplied initial guess outside the supported solver search interval |
-| `MATURITY_BEFORE_SETTLEMENT` | 400 | Yield solving requires settlement strictly before maturity |
+| `INVALID_YIELD` | 400 | Yield or caller-supplied initial guess outside the supported domain/search interval |
+| `MATURITY_BEFORE_SETTLEMENT` | 400 | Settlement after maturity |
+| `YIELD_UNDEFINED_AT_MATURITY` | 400 | Yield solving requested on or after maturity |
 | `SETTLEMENT_BEFORE_ISSUE` | 400 | Settlement before issue date |
 | `UNSUPPORTED_CONVENTION` | 400 | Unknown enum value |
 | `SOLVER_DID_NOT_CONVERGE` | 422 | Yield solver failed |
