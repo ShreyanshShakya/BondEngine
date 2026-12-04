@@ -1,7 +1,7 @@
 # BondForge – Advanced Analytics Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** Reference Validated (Review 5.1 Corrected); BF-06 Yield Solver Contract Specified, Solver Runtime Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -181,7 +181,7 @@ The default values are `abs_tolerance=1e-10`, `rel_tolerance=1e-12`, and `max_it
 - `iterations` counts candidate solver iterations after bracketing; it includes Newton, Brent-Dekker, and bisection steps, but excludes the bounded bracket-expansion attempts.
 - Track the finite candidate with the smallest absolute price residual among the generated center, bracket endpoints, and solver candidates. Return that best candidate as a diagnostic estimate for every non-converged terminal status; on iteration exhaustion, status is `MAX_ITER` and `converged=False`.
 - Return `BRACKET_FAILED` when no sign-changing bracket is found within the operational bounds after at most 20 expansions.
-- Return `DOMAIN_ERROR` when the pricing function or required numerical quantity is non-finite at an evaluated in-domain point.
+- Return `DOMAIN_ERROR` when a pricing-function evaluation at a bracket endpoint or fallback candidate is non-finite. A non-finite Newton derivative or unsafe Newton candidate disables Newton and activates the bracketed fallback; it does not by itself terminate the solve.
 - Return `CONVERGED` only under the convergence criteria above.
 - Never report `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED` as a converged result.
 
