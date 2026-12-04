@@ -402,6 +402,9 @@ def run_validation():
         ('THIRTY_360_US', date(2025, 2, 28), date(2026, 2, 28), 360/360, "Both Feb 28 non-leap->30", 'PASS', [], 'DC-30US360-004'),
         ('THIRTY_360_US', date(2024, 2, 29), date(2025, 2, 28), 360/360, "Leap Feb 29->30, non-leap Feb 28->30", 'PASS', [], 'DC-30US360-005'),
         ('THIRTY_360_US', date(2025, 2, 28), date(2025, 2, 28), 0.0, "Same date (zero interval)", 'PASS', [], 'DC-30US360-006'),
+        ('THIRTY_360_US', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Start is not February month-end; end February month-end remains unchanged", 'PASS', [], 'DC-30US360-007'),
+        ('THIRTY_360_US', date(2025, 1, 30), date(2025, 2, 28), 28/360, "Start day 30; end February month-end is not adjusted", 'PASS', [], 'DC-30US360-008'),
+        ('THIRTY_360_US', date(2024, 1, 30), date(2024, 2, 29), 29/360, "Leap-year end February month-end remains unchanged when start is not February month-end", 'PASS', [], 'DC-30US360-009'),
         
         # 30E/360 (European)
         ('THIRTY_E_360', date(2025, 1, 31), date(2025, 2, 28), 28/360, "No Feb special handling", 'PASS', [], 'DC-30E360-001'),
