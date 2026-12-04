@@ -384,7 +384,7 @@ def test_curve_relative_discount_factor_examples():
     assert abs(df_from_settlement(1.0, 1.0) - 1.0) < 1e-12
 
 
-def test_curve_pricing_rejects_pre_valuation_settlement(curve, settlement):
+def test_curve_pricing_rejects_pre_valuation_settlement(bond, curve, settlement):
     assume(settlement < curve.valuation_date)
     with pytest.raises(ValueError, match="before curve valuation date"):
         price_curve(bond, settlement, curve)
