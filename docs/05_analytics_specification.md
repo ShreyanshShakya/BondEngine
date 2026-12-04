@@ -290,9 +290,9 @@ class SensitivityResult:
 
 ---
 
-## 4. Demand Elasticity Model (Theoretical)
+## 5. Demand Elasticity Model (Theoretical)
 
-### 4.1 Constant Elasticity Specification
+### 5.1 Constant Elasticity Specification
 
 ```
 Q(P) = Q₀ × (P / P₀)^ε
@@ -305,7 +305,7 @@ Where:
 - `P` = Current clean price
 - `P₀` = Reference clean price
 
-### 4.2 Parameters
+### 5.2 Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
@@ -313,7 +313,7 @@ Where:
 | `reference_price` | Decimal | Par (100) | P₀ |
 | `reference_quantity` | Decimal | 1.0 | Q₀ (normalized) |
 
-### 4.3 Revenue Calculation (No Interior Maximum)
+### 5.3 Revenue Calculation (No Interior Maximum)
 
 For the constant-elasticity demand function:
 ```
@@ -324,7 +324,7 @@ R(P) = P × Q(P) = Q₀ × P₀ × (P / P₀)^(ε + 1)
 
 **Decision:** The MVP includes demand estimation and revenue calculation at a supplied price. Optimal price finding is deferred until a more realistic demand model (e.g., linear, logit, or calibrated) is specified and validated.
 
-### 4.4 Model Validation vs Calibration
+### 5.4 Model Validation vs Calibration
 
 | Aspect | Model Validation | Market Calibration |
 |--------|------------------|-------------------|
@@ -336,7 +336,7 @@ R(P) = P × Q(P) = Q₀ × P₀ × (P / P₀)^(ε + 1)
 
 ---
 
-## 5. Analytics Function Signatures
+## 6. Analytics Function Signatures
 
 ```python
 def calculate_analytics(
@@ -359,7 +359,7 @@ class AnalyticsResult:
     demand_elasticity: Optional[ElasticityResult] = None
 ```
 
-### 5.1 Elasticity Result (Theoretical)
+### 6.1 Elasticity Result (Theoretical)
 
 ```python
 @dataclass
@@ -375,7 +375,7 @@ class ElasticityResult:
 
 ---
 
-## 6. Analytics Consistency Requirements
+## 7. Analytics Consistency Requirements
 
 All analytics must use the **same cash-flow model** as pricing:
 
@@ -390,7 +390,7 @@ All analytics must use the **same cash-flow model** as pricing:
 
 ---
 
-## 6. Acceptance Criteria
+## 8. Acceptance Criteria
 
 | ID | Requirement | Test |
 |----|-------------|------|
@@ -400,16 +400,16 @@ All analytics must use the **same cash-flow model** as pricing:
 | ANA-04 | Bracketed fallback is robust | Newton safeguard failure activates Brent-Dekker; unsafe Brent step uses bisection |
 | ANA-05 | Negative yields supported | Valid negative periodic and continuous yields inside the operational search interval are recovered |
 | ANA-06 | Macaulay duration = maturity for zero-coupon | Exact equality |
-| ANA-06 | ModD = MacD / (1 + y/m) | Formula holds within float64 eps |
-| ANA-07 | Convexity positive for standard bonds | Convexity > 0 |
-| ANA-07 | DV01 = -ModD × P × 0.0001 | Formula holds |
-| ANA-08 | Price sensitivity matches analytical duration | ΔP ≈ -ModD × Δy for small shifts |
-| ANA-08 | Elasticity model: Q decreases as P increases (ε < 0) | Monotonicity check |
-| ANA-09 | No optimal price claimed for constant elasticity | Revenue increases as P → 0 for ε < -1 |
-| ANA-09 | Solver status codes distinguish terminal outcomes | CONVERGED, MAX_ITER, DOMAIN_ERROR, and BRACKET_FAILED |
-| ANA-10 | Analytics share pricing cash-flow model | Ex-coupon treatment identical |
-| ANA-10 | QuantLib duration/convexity comparison passes | Within tolerance |
-| ANA-11 | Bracket expansion is deterministic | Positive, zero, and negative seeds produce the same ordered bracket on repeated runs; at most 20 expansions |
-| ANA-12 | External and internal starting estimates are treated differently | External out-of-range guess rejected; generated estimate bounded to the operational interval |
-| ANA-13 | Solver convergence uses both price and yield tolerances | Price residual and bracket half-width tests both pass |
-| ANA-14 | Iteration budget is shared by all solver methods | Newton + Brent-Dekker + bisection iterations never exceed `max_iterations`; Newton receives at most `min(20, floor(max_iterations/2))`; exhaustion returns MAX_ITER without convergence |
+| ANA-07 | ModD = MacD / (1 + y/m) | Formula holds within float64 eps |
+| ANA-08 | Convexity positive for standard bonds | Convexity > 0 |
+| ANA-09 | DV01 = -ModD × P × 0.0001 | Formula holds |
+| ANA-10 | Price sensitivity matches analytical duration | ΔP ≈ -ModD × Δy for small shifts |
+| ANA-11 | Elasticity model: Q decreases as P increases (ε < 0) | Monotonicity check |
+| ANA-12 | No optimal price claimed for constant elasticity | Revenue increases as P → 0 for ε < -1 |
+| ANA-13 | Solver status codes distinguish terminal outcomes | CONVERGED, MAX_ITER, DOMAIN_ERROR, and BRACKET_FAILED |
+| ANA-14 | Analytics share pricing cash-flow model | Ex-coupon treatment identical |
+| ANA-15 | QuantLib duration/convexity comparison passes | Within tolerance |
+| ANA-16 | Bracket expansion is deterministic | Positive, zero, and negative seeds produce the same ordered bracket on repeated runs; at most 20 expansions |
+| ANA-17 | External and internal starting estimates are treated differently | External out-of-range guess rejected; generated estimate bounded to the operational interval |
+| ANA-18 | Solver convergence uses both price and yield tolerances | Price residual and bracket half-width tests both pass |
+| ANA-19 | Iteration budget is shared by all solver methods | Newton + Brent-Dekker + bisection iterations never exceed `max_iterations`; Newton receives at most `min(20, floor(max_iterations/2))`; exhaustion returns MAX_ITER without convergence |
