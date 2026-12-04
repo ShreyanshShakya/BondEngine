@@ -258,7 +258,9 @@ The intervals below are half-open. The `termination` flag describes whether the 
  
 ### 1.3 Authoritative Reference and Formula Test Cases
  
-Cases with an exact QuantLib convention mapping are configured as numerical comparisons against QuantLib 1.44; they are not execution-validated until the validation script has been run and reports numeric `PASS` results. The 30E/360 ISDA Termination Date cases are formula checks against ISDA 2006 Section 4.16(h), not QuantLib-verified, because QuantLib's `Thirty360.Italian` mapping does not implement that Termination Date exception.
+Cases with an exact QuantLib convention mapping are configured as numerical comparisons against the pinned QuantLib 1.44 reference runtime; they are not execution-validated until the validation script has been run and reports numeric `PASS` results. ACT/ACT ICMA comparisons use `ActualActual.Bond` with explicit nominal reference-period dates for irregular periods. 30E/360 ISDA uses QuantLib's dedicated `Thirty360.ISDA` day counter constructed with the bond's contractual Termination Date; `Thirty360.Italian` is a different convention and must not be used as a substitute.
+
+The QuantLib ISDA day-counter API explicitly accepts a Termination Date and applies the February month-end exception to that date. This capability is documented in the [QuantLib Thirty360 reference](https://rkapl123.github.io/QLAnnotatedSource/d5/d63/class_quant_lib_1_1_thirty360.html); the release history records the Termination Date constructor support in QuantLib 1.23, so it is available in the pinned 1.44 runtime. See the [QuantLib version history](https://rkapl123.github.io/QLAnnotatedSource/dc/dd1/history.html).
  
 | Convention | d1 | d2 | Expected Year Fraction | Notes |
 |------------|-----|-----|------------------------|-------|
