@@ -32,7 +32,7 @@
 | `day_count` | Enum | Day-count convention | See `02_financial_conventions.md` |
 | `business_day_convention` | Enum | Payment date adjustment | See `02_financial_conventions.md` |
 | `calendar` | String | Holiday calendar code | See `02_financial_conventions.md` |
-| `currency` | String | ISO 4217 current currency code | Three ASCII letters; case-insensitive input normalized to uppercase; code must exist in the shared currency precision registry (§04 §1.3) |
+| `currency` | String | Registry-supported currency code | Three ASCII letters; ISO 4217 current currency by default or an explicitly configured JSON-overlay code; case-insensitive input normalized to uppercase (§04 §1.3) |
 
 ### 2.2 Optional Parameters
 
