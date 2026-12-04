@@ -186,7 +186,7 @@ def test_invalid_currency_precision_override_fails_registry_load(tmp_path, inval
 def test_invalid_or_unreadable_config_does_not_fall_back_to_defaults(monkeypatch):
     monkeypatch.setenv("BONDFORGE_CURRENCY_PRECISION_CONFIG", "/missing/currency.json")
     with pytest.raises(CurrencyPrecisionConfigError):
-        load_default_currency_registry_from_environment()
+        load_default_currency_registry()
 
 
 def test_registry_snapshot_is_immutable_after_startup():
