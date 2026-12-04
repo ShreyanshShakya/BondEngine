@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """
-QuantLib Reference Validation for BondForge Day-Count Conventions (FIXED v41)
-Run this script to validate all 7 conventions against QuantLib 1.44+
+BondForge Day-Count Validation (FIXED v42)
+Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
 Fixed issues:
 - 30E/360 ISDA: Custom implementation per ISDA 4.16(h) (QuantLib Italian lacks termination exception)
 - Termination date flags now properly handled
@@ -227,8 +227,8 @@ def run_validation():
         ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval returns zero", 'PASS', []),
         
         # QuantLib Italian partial reference only (does not implement the ISDA termination exception)
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), None, "Termination: 28->30, 28->30 (QL ref)", 'REF', False),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), None, "Termination: 31 kept (QL ref)", 'REF', True),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), None, "QuantLib Italian partial comparison: D1=31->30; D2 Feb-end->30", 'REF', False),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), None, "QuantLib Italian same-date reference (zero period)", 'REF', True),
     ]
     
     passed = 0
