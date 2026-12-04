@@ -126,7 +126,7 @@ class SolverStatus(str, Enum):
     BRACKET_FAILED = "BRACKET_FAILED"
 ```
 
-- `CONVERGED`: both price-residual and yield-error tolerances are satisfied.
+- `CONVERGED`: both the price-residual tolerance and bracket-derived yield-error bound are satisfied.
 - `MAX_ITER`: the shared Newton/Brent/bisection iteration budget is exhausted; the returned yield is only the best estimate.
 - `DOMAIN_ERROR`: the pricing function is non-finite at an evaluated in-domain yield; a non-finite Newton derivative alone triggers Brent-Dekker fallback.
 - `BRACKET_FAILED`: no sign-changing bracket was found inside the operational search interval after at most 20 expansions.
