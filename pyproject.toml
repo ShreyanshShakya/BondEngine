@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "MIT"}
 authors = [
-    {name = "Shreyansh Shakya", email = "shreyansh.shakya@example.com"}
+    {name = "Shreyansh Shakya"}
 ]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
