@@ -145,6 +145,7 @@ def _regular_dates(
     descending.append(issue_date)
     return list(reversed(descending))
 
+
 def _reference_periods(
     start: date,
     end: date,
@@ -176,6 +177,7 @@ def _reference_periods(
             step += 1
 
     return ((start, end),)
+
 
 def _is_grid_date(value: date, anchor: date, months: int, end_of_month_rule: bool) -> bool:
     month_offset = (value.year - anchor.year) * 12 + value.month - anchor.month
@@ -209,6 +211,7 @@ def _classify_stub(
         regular_days = (next_nominal - start).days
         return "SHORT_LAST" if actual_days < regular_days else "LONG_LAST"
     raise ValueError("only the first or final coupon period may be irregular")
+
 
 def _ex_coupon_date(
     payment_date: date,
