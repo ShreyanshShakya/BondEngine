@@ -296,9 +296,9 @@ class AnalyticsRequest(BaseModel):
 class YieldSolverRequest(BaseModel):
     bond: BondInput
     settlement_date: date
-    market_dirty_price: str = Field(..., pattern=r'^\\d+(\\.\\d+)?$')
+    market_dirty_price: str = Field(..., pattern=r'^\d+(\.\d+)?$')
     compounding: CompoundingFrequency
-    initial_guess: Optional[str] = Field(None, pattern=r'^-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$')
+    initial_guess: Optional[str] = Field(None, pattern=r'^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
     abs_tolerance: float = Field(1e-10, gt=0, le=1e-6, allow_inf_nan=False)
     rel_tolerance: float = Field(1e-12, gt=0, le=1e-8, allow_inf_nan=False)
     max_iterations: int = Field(100, ge=10, le=1000)
