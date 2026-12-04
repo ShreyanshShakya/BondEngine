@@ -55,9 +55,9 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Eight v1.2.1 specification documents | **SPECIFIED** | Documents define instrument, convention, schedule, pricing, analytics, API, invariant, and market-data contracts. |
 | BF-01–BF-13 remediation PRs | **SPECIFIED** | The specification changes and their targeted checks are recorded in the corresponding pull requests. |
 | Targeted PR-level static assertions | **STATIC_CHECKED** | Individual remediation PRs report scoped static assertions. These are not a single end-to-end test run and do not establish runtime correctness. |
-| Day-count validation harness | **EXECUTED_PASS** | python quantlib_validation_fixed.py executed on 2026-12-04 with QuantLib 1.44, Python 3.12.16; 80/80 cases passed, exit code 0. |
-| Stable regression inventory | **EXECUTED_PASS** | All 80 stable regression IDs executed and passed. |
-| QuantLib day-count references | **EXECUTED_PASS** | All 33 QuantLib-mapped numeric cases executed and passed against QuantLib 1.44. |
+| Day-count validation harness | **EXECUTION_UNVERIFIED** | The previous recorded run passed 83/83 cases on 2026-12-04. Three additional 30/360 US cases and a CI workflow were added afterward; the updated 86-case branch has not yet produced a CI run. |
+| Stable regression inventory | **EXECUTION_UNVERIFIED** | The previously recorded 83-case run passed; the current branch contains 86 configured regression cases and requires a fresh execution. |
+| QuantLib day-count references | **EXECUTION_UNVERIFIED** | The previous run covered 36 QuantLib-mapped cases; the current branch has 39 and requires a fresh QuantLib 1.44 execution. |
 | Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215), commit 213ec5f2291525983bc7180021246036fb661f65: editable install and imports passed; the built wheel was inspected, contains ondforge/py.typed, and clean-installed with version 0.1.0. |
 | Unit test suite (foundation) | **EXECUTED_PASS** | pytest -q: 42 passed in 0.46s on Python 3.12.16 in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215). |
 | Ruff linting | **EXECUTED_PASS** | 
@@ -81,7 +81,7 @@ uff format --check src/bondforge tests: 8 files already formatted in [GitHub Act
 
 ## 4. Configured Day-Count Regression Inventory
 
-The current validator contains 66 numeric formula/reference rows. Stable identifiers bring the total regression inventory to 80:
+The current validator contains 72 numeric formula/reference rows. Stable identifiers bring the total regression inventory to 86:
 
 | Group | Configured cases | Composition |
 |---|---:|---|
@@ -90,10 +90,10 @@ The current validator contains 66 numeric formula/reference rows. Stable identif
 | BF-03 | 15 | 8 numeric formula cases + 7 invalid-input cases |
 | BF-08 | 6 | Aggregate validation-exit contract cases |
 | BF-10 | 26 | QuantLib numerical cases for ACT/ACT ISDA, ACT/ACT ICMA, and 30E/360 ISDA |
-| General day-count | 10 | ACT/360, ACT/365 Fixed, 30/360 US (6), and 30E/360 European |
-| **Total** | **83** | **69 numeric rows + 14 invalid-input/status cases** |
+| General day-count | 13 | ACT/360, ACT/365 Fixed, 30/360 US (9), and 30E/360 European (2) |
+| **Total** | **86** | **72 numeric rows + 14 invalid-input/status cases** |
 
-The 36 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus 10 general day-count reference cases. The general group includes ACT/360, ACT/365 Fixed, six 30/360 US cases, and two 30E/360 European cases. All 36 QuantLib-mapped cases are configured for execution against the pinned QuantLib 1.44 reference runtime; the execution evidence below records the reported run.
+The 39 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus 13 general day-count reference cases. The general group includes ACT/360, ACT/365 Fixed, nine 30/360 US cases, and two 30E/360 European cases. The current 86-case inventory is configured for execution against the pinned QuantLib 1.44 reference runtime. The historical execution evidence below predates the latest three added cases.
 
 ### 4.1 Execution Evidence (2026-12-04)
 
@@ -118,8 +118,9 @@ python quantlib_validation_fixed.py
 - REF: 0
 - PENDING: 0
 - NOT_SUPPORTED: 0
-- Total configured: 83
-- Total executed: 83
+- Total configured in the historical run: 83
+- Total executed in the historical run: 83
+- Current configured inventory: 86 (three additional cases not yet executed)
 
 **Regression group results:**
 - BF-01 (ACT/ACT ISDA): 14 passed
@@ -127,7 +128,7 @@ python quantlib_validation_fixed.py
 - BF-03 (ACT/ACT ICMA): 15 passed
 - BF-08 (Validation exit contract): 6 passed
 - BF-10 (QuantLib numerical): 26 passed
-- General day-count (ACT/360, ACT/365F, 30/360 US (6), 30E/360): 10 passed
+- General day-count (ACT/360, ACT/365F, 30/360 US (6), 30E/360): 10 passed in the historical run; three 30/360 US cases were added afterward and remain execution-unverified.
 
 ---
 
@@ -159,7 +160,7 @@ year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 
 ### 5.3 Boundary Case Verification
 
-All boundary cases now agree between the corrected specification, BondForge formula oracle, and QuantLib 1.44 Thirty360.USA:
+The following boundary cases were included in the previously recorded 83-case execution. Three additional cases (DC-30US360-007 through DC-30US360-009) are configured in the current validator but remain execution-unverified until the updated CI run completes:
 
 | Start | End | Numerator | Year Fraction | Convention |
 |---|---|---:|---:|---|
@@ -183,7 +184,7 @@ All boundary cases now agree between the corrected specification, BondForge form
 
 ## 6. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) on Python 3.12.16 (commit 213ec5f2291525983bc7180021246036fb661f65). The day-count validation harness has been executed against QuantLib 1.44 with all 80 cases passing. This does not establish completion of the full Financial Specification Hardening and Validation phase: the property-test strategy and other validation criteria remain to be satisfied.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) on Python 3.12.16 (commit 213ec5f2291525983bc7180021246036fb661f65). The day-count validation harness previously passed 83 cases against QuantLib 1.44. The current branch adds three more cases; their execution is pending. This does not establish completion of the full Financial Specification Hardening and Validation phase: the property-test strategy and other validation criteria remain to be satisfied.
 
 Accordingly:
 - Do not label Phase 1 Complete while required property-test execution remains pending.
@@ -214,8 +215,8 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
 **Package foundation (v0.1.0):** implemented and CI-verified; 42 unit tests passed, with dependency, lint, format, type-check, build, wheel-content and clean-install checks passing in [GitHub Actions run #8](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215).  
-**Day-count validation harness:** executed and passed (83/83 cases, QuantLib 1.44).  
-**30/360 US specification inconsistency:** resolved; pseudocode corrected to match QuantLib USA convention (not ISDA 4.16(f)). Three new boundary cases added and verified.  
+**Day-count validation harness:** the previous 83-case run passed; the current 86-case inventory awaits a fresh run (QuantLib 1.44).  
+**30/360 US specification inconsistency:** corrected to match QuantLib USA convention (not ISDA 4.16(f)); three additional boundary cases are configured and await execution.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 
