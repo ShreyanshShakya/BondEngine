@@ -613,7 +613,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] Pricing: dirty, clean, AI, zero-coupon
 - [ ] Analytics: YTM, MacD, ModD, Convexity, DV01, Sensitivity
 - [ ] Elasticity model implemented (theoretical, no optimal price)
-- [ ] Yield solver: Newton-Raphson + bisection fallback (correct derivative)
+- [ ] Yield solver: safeguarded Newton-Raphson + Brent-Dekker with bisection fallback (correct derivative and bracket contract)
 - [ ] Negative yield support
 - [ ] Continuous compounding support
 - [ ] Market data / yield curve pricing mode (architectural)
