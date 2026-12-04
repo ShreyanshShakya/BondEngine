@@ -422,11 +422,15 @@ def test_negative_continuous_zero_rate_can_generate_df_above_one():
     assert df_1y > 1.0
 
 
+def periodic_rate_is_admissible(rate, m):
+    return math.isfinite(rate) and rate > -m
+
+
 def test_periodic_negative_rate_obeys_compounding_domain():
     m = 2
-    assert -0.005 > -m          # admissible periodic rate
-    assert not (-m > -m)        # rate at -m is outside the valid domain
-    assert not (-2.01 > -m)     # rate below -m is outside the valid domain
+    assert periodic_rate_is_admissible(-0.005, m)
+    assert not periodic_rate_is_admissible(-m, m)
+    assert not periodic_rate_is_admissible(-2.01, m)
 
 
 def test_linear_df_interpolation_preserves_positive_endpoints():
@@ -448,19 +452,18 @@ def test_increasing_discount_factors_pass_basic_validation():
     # DFs above one and increasing across pillars are valid when negative
     # rates/forwards are allowed and all other basic checks pass.
     curve = make_discount_factor_curve([(1.0, 1.01), (2.0, 1.02)])
-    result = validate_curve(curve, include_optional_shape_checks=False)
-    assert result.valid
+    basic_result = validate_curve(curve)
+    assert basic_result.valid
 
 
 def test_non_increasing_df_rule_is_opt_in():
     curve = make_discount_factor_curve([(1.0, 1.01), (2.0, 1.02)])
-    basic_result = validate_curve(curve)
-    assert basic_result.valid
-    strict_result = validate_curve(
+    # The separate shape-policy diagnostic fails for this increasing-DF pair.
+    policy_result = check_curve_shape(
         curve,
-        shape_policy="NON_NEGATIVE_INTERVAL_FORWARDS",
+        policy="NON_NEGATIVE_INTERVAL_FORWARDS",
     )
-    assert not strict_result.shape_policy_passed
+    assert not policy_result.passed
 ```
 
 The linear-DF property is restricted to interpolation inside a bracketed pillar interval. It does not authorize extrapolation. The periodic-rate boundary tests enforce the strict inequality `rate > -m`; the same compounding-domain and finite-positive-DF checks apply to every evaluated curve value.
