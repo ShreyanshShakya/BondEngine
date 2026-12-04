@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified (Runtime Validation Pending); BF-08 Fail-Closed Validation Acceptance Applied (Script Execution Pending); BF-09 Algorithm Verification Contracts Specified (Test Execution Pending); BF-10 QuantLib 1.44 Reference Mapping Corrected (Execution Pending)  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified (Runtime Validation Pending); BF-08 Fail-Closed Validation Acceptance Applied (Script Execution Pending); BF-09 Algorithm Verification Contracts Specified (Test Execution Pending); BF-10 QuantLib 1.44 Reference Mapping Corrected (Execution Pending); BF-11 Regression Coverage Specified (Execution Pending)  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -42,6 +42,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-28 | **Validation Result Completeness** | A validation run reports success only when every configured case is executed and passes; REF, PENDING, and NOT_SUPPORTED outcomes never count as PASS | Exact status accounting and exit-code checks |
 | INV-29 | **Algorithm Verification Independence and Coverage** | Every specified algorithm has deterministic boundary fixtures, an independent test oracle, and bounded property-based coverage; an oracle never calls the algorithm under test | Exact fixture, oracle-independence, and generated-case checks |
 | INV-30 | **Independent Reference Validation Integrity** | QuantLib comparisons use the pinned reference version and the exact convention mapping, including contractual reference periods and Termination Date parameters; each required reference result is numerically asserted | Exact runtime-version, mapping, fixture and expected-value checks |
+| INV-31 | **Regression Coverage Persistence** | Every accepted financial defect fix has stable, unique regression cases that preserve its original failing boundary and expected outcome; regression cases execute in the applicable suite and are never silently skipped or weakened | Exact case-ID uniqueness, fixture retention, execution and expected-result checks |
 
 ---
 
@@ -712,6 +713,64 @@ For each `ALG-01` through `ALG-08`, the test report must record: algorithm ID an
 
 ---
 
+### 4.11 Regression Coverage and Defect-Fix Retention
+
+Regression coverage is cumulative. A correction is not considered protected merely because its original targeted check passed once. The defect that motivated each BF-01 through BF-10 remediation must remain represented by a stable test case with an independently reviewable expected result.
+
+#### BF-01 through BF-10 regression matrix
+
+| Regression group | Defect class preserved | Required regression cases and assertions | Stable case-ID namespace |
+|------------------|-------------------------|------------------------------------------|-------------------------|
+| BF-01 | ACT/ACT ISDA half-open year-boundary decomposition | Leap and non-leap year; single-day interval on each side of a year boundary; Dec 31 → Jan 1; multi-year interval; same-date zero; reversed-date rejection; compare against independent day enumeration and pinned QuantLib ISDA results | `BF01-ACTACTISDA-FORMULA-nnn`; `BF01-ACTACTISDA-INVALID-nnn`; `BF10-ACTACTISDA-QL-nnn` |
+| BF-02 | 30E/360 ISDA D1/D2 and Termination Date rules | D1 February month-end and day 31; D2 day 31 both final and non-final; D2 February month-end final and non-final in leap/non-leap years; same-date interval; formula-oracle expected day counts | `BF02-30E360ISDA-FORMULA-nnn` |
+| BF-03 | ACT/ACT ICMA complete nominal periods and half-open stub decomposition | Regular period; short/long first and final stubs; leap/EOM; multiple nominal reference periods; zero-length accrual; reject reversed dates, unsupported frequency, missing/gapped/overlapping/out-of-order/zero-length references; compare against independent daywise reference-period oracle | `BF03-ACTACTICMA-FORMULA-nnn`; `BF03-ICMA-INVALID-nnn`; `BF10-ACTACTICMA-QL-nnn` |
+| BF-04 | Curve valuation-origin mismatch | `DF_S(T)=DF_V(T)/DF_V(S)`; settlement at valuation date; settlement after valuation date; payment on settlement date; reject settlement before valuation; reject non-finite or non-positive denominator; ensure absolute `DF_V(T)` is not used directly for later settlement | `BF04-CURVE-ORIGIN-nnn` |
+| BF-05 | Negative-rate curve rejection and invalid DF assumptions | Accept finite negative continuous and periodic rates within their domains; accept finite positive `DF>1` and increasing DFs; reject periodic rate `≤ -m`, non-finite rates, and non-positive/non-finite supplied or evaluated DFs; test optional monotonicity policy separately | `BF05-NEG-RATE-nnn` |
+| BF-06 | Yield solver domain, bracket and terminal-status contract | Positive/zero/negative roots; external guess outside bounds; deterministic symmetric bracket; no bracket; unsafe Newton step; non-finite objective; Brent/bisection fallback; shared iteration budget; price and yield tolerances both required; `MAX_ITER`, `DOMAIN_ERROR`, `BRACKET_FAILED` never converged | `BF06-YIELD-SOLVER-nnn` |
+| BF-07 | Currency precision registry fallback and rounding defects | Lowercase/whitespace normalization; USD/JPY/KWD precision; zero minor-unit is valid; unknown and malformed codes reject; overlay merge/override; invalid overlay fails startup without fallback; immutable startup snapshot; `ROUND_HALF_UP` behavior | `BF07-CURRENCY-nnn` |
+| BF-08 | Validation acceptance false success | All-executed pass returns success; each of `REF`, `PENDING`, `NOT_SUPPORTED` blocks exit 0; mismatch or execution failure returns failure; failure takes precedence over incomplete states; malformed status/expected value and empty matrix fail | `BF08-STATUS-nnn` |
+| BF-09 | Correlated tests, missing boundaries and non-reproducible generated cases | Each algorithm family ALG-01–ALG-08 has fixed boundary fixtures plus an independent oracle; generated domains are bounded and reproducible; failing generated examples are promoted to retained deterministic fixtures; a parity test cannot be the sole correctness oracle | `BF09-ALGORITHM-nnn` |
+| BF-10 | QuantLib mapping and reference-result integrity | Pin QuantLib 1.44; exact ACT/ACT ISDA/ICMA mappings; pass complete ICMA reference periods; use `Thirty360.ISDA` with contractual Termination Date; never substitute Italian; every reference case has finite expected value and tolerance; version mismatch fails | `BF10-*-QL-nnn` |
+
+The namespaces above are stable identifiers, not an assertion that every listed test has already been implemented or executed. The current day-count validator includes numeric formula/reference fixtures for BF-01, BF-02, BF-03 and BF-10, plus BF-01 and BF-03 invalid-input cases and BF-08 status-contract cases. Curve-origin, negative-rate curve, yield-solver, currency-registry and algorithm-oracle regressions remain specified acceptance requirements until their corresponding runtime modules and test suites exist.
+
+#### Regression case identity and record contract
+
+Every automated regression case must have a unique, stable `case_id` matching:
+
+```text
+^[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3}$
+```
+
+The identifier is immutable once merged. Do not reuse an ID for a different financial behavior. A case may be clarified or its assertion strengthened without changing its identity; when the tested behavior materially changes, add a new case and mark the old case as superseded rather than deleting its history.
+
+A regression record must retain at least:
+
+| Field | Requirement |
+|-------|-------------|
+| `case_id` | Stable unique identifier |
+| `regression_issue` | Original BF issue (BF-01 … BF-10) |
+| `algorithm_id` | Applicable ALG-01 … ALG-08, or explicit `N/A` |
+| `specification_version` | Specification version and relevant document revision |
+| `input_fixture` | Complete deterministic input, including dates, conventions, reference periods, currency/curve/solver settings as applicable |
+| `expected_result` | Exact expected value, error/status code or invariant |
+| `tolerance` | Exact comparison or the named tolerance from the normative specification |
+| `oracle` | Formula oracle, independent implementation, QuantLib version/mapping or property invariant |
+| `execution_status` | `PASS`, `FAIL`, `PENDING` or `NOT_SUPPORTED`; unexecuted is never silently treated as passing |
+| `regression_origin` | Brief description of original defect and retained reproduction |
+
+For property-based regressions, additionally retain the Hypothesis seed/profile and minimized failing example. The minimized example becomes a deterministic named fixture; keep the broader property test as well.
+
+#### Regression execution and change-control rules
+
+1. Run the full existing regression suite on every pull request that changes a covered financial algorithm, convention, validation contract or shared numerical utility. Run it again against the merge commit or protected mainline.
+2. A test may not be deleted, disabled, weakened, marked as an expected failure, or have its expected result changed merely to make a build pass. Such a change requires a linked defect explanation, recalculation from the authoritative convention or independent oracle, and review of the replacement fixture.
+3. A regression case may not be skipped without a visible non-passing status and a recorded reason. BF-08 exit semantics apply to suite-level acceptance.
+4. A test failure found in production or during validation must be minimized, assigned a new stable case ID, and added before or with the corrective change.
+5. Keep the original failing input and expected behavior even when a broader property test is introduced. Randomized coverage supplements; it does not replace; deterministic regression fixtures.
+6. Report regression counts by issue group and algorithm family: configured, executed, passed, failed, skipped and unsupported. Do not aggregate skipped/unsupported into pass counts.
+7. If a change affects multiple regression groups, all affected groups must run. A code path not present in the current repository is reported as not implemented/not executed rather than represented by a passing placeholder.
+
 ## 5. Reference Validation (QuantLib)
 
 Every pricing calculation must be cross-validated against QuantLib.
@@ -873,6 +932,7 @@ Consequently, a run containing reference-only output is partial, not successful.
 - [ ] INV-28: Validation result completeness and fail-closed exit status
 - [ ] INV-29: Algorithm families ALG-01–ALG-08 have independent oracles, named boundary fixtures and reproducible bounded property coverage
 - [ ] INV-30: QuantLib reference validation uses pinned version 1.44, exact convention mappings, termination/reference-period parameters and numeric assertions
+- [ ] INV-31: BF-01–BF-10 fixes have unique stable regression cases, retained original reproducers and issue-group execution reporting
 
 ### 7.4 Reference Validation
 
