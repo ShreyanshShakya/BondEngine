@@ -21,7 +21,7 @@ def fixed_bond(**overrides):
         issue_date=date(2025, 1, 15),
         maturity_date=date(2027, 1, 15),
         coupon_frequency=2,
-        day_count="ACT_365_FIXED",
+        day_count="ACT_ACT_ICMA",
         business_day_convention="FOLLOWING",
         calendar="CUSTOM",
         currency="USD",
@@ -86,3 +86,26 @@ def test_continuous_compounding_is_supported():
     bond = fixed_bond(instrument_type=InstrumentType.ZERO_COUPON, coupon_rate="0")
     result = price_bond(bond, date(2025, 1, 15), "0.04", "CONTINUOUS", calendar=CALENDAR)
     assert result.dirty_price > 0
+
+def test_ex_coupon_excludes_coupon_but_preserves_final_principal():
+    bond = fixed_bond(
+        ex_coupon_days=7,
+        ex_coupon_convention="CALENDAR_DAYS",
+    )
+    result = price_bond(
+        bond, date(2027, 1, 10), "0.05", "SEMIANNUAL", calendar=CALENDAR,
+    )
+    assert len(result.cash_flows) == 1
+    assert result.cash_flows[0].coupon_amount == 0
+    assert result.cash_flows[0].principal_amount == Decimal("1000")
+    assert result.accrued_interest < 0
+
+
+def test_ex_coupon_days_override_is_applied_to_schedule():
+    bond = fixed_bond(ex_coupon_days=0)
+    result = price_bond(
+        bond, date(2027, 1, 10), "0.05", "SEMIANNUAL",
+        calendar=CALENDAR, ex_coupon_days=7,
+    )
+    assert len(result.cash_flows) == 1
+    assert result.cash_flows[0].principal_amount == Decimal("1000")
