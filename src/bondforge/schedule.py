@@ -120,31 +120,30 @@ def _regular_dates(
 ) -> list[date]:
     if mode is GenerationMode.FORWARD:
         dates = [issue_date]
-        current = issue_date
-        while current < maturity_date:
-            nxt = _add_months(current, months, end_of_month_rule)
-            if nxt <= current:
-                raise ValueError("coupon date generation did not advance")
-            if nxt >= maturity_date:
+        step = 1
+        while True:
+            next_date = _add_months(issue_date, step * months, end_of_month_rule)
+            if next_date >= maturity_date:
                 break
-            dates.append(nxt)
-            current = nxt
+            if next_date <= dates[-1]:
+                raise ValueError("coupon date generation did not advance")
+            dates.append(next_date)
+            step += 1
         dates.append(maturity_date)
         return dates
 
     descending = [maturity_date]
-    current = maturity_date
-    while current > issue_date:
-        previous = _add_months(current, -months, end_of_month_rule)
-        if previous >= current:
-            raise ValueError("coupon date generation did not move backwards")
+    step = 1
+    while True:
+        previous = _add_months(maturity_date, -step * months, end_of_month_rule)
         if previous <= issue_date:
             break
+        if previous >= descending[-1]:
+            raise ValueError("coupon date generation did not move backwards")
         descending.append(previous)
-        current = previous
+        step += 1
     descending.append(issue_date)
     return list(reversed(descending))
-
 
 def _reference_periods(
     start: date,
@@ -154,30 +153,35 @@ def _reference_periods(
     months: int,
     end_of_month_rule: bool,
 ) -> tuple[tuple[date, date], ...]:
-    if index not in (0, count - 1):
-        return ((start, end),)
-    if count > 1 and index != 0 and index != count - 1:
-        return ((start, end),)
-
-    refs: list[tuple[date, date]] = []
     if index == 0:
-        quasi_end = end
-        while quasi_end > start:
-            quasi_start = _add_months(quasi_end, -months, end_of_month_rule)
-            if quasi_start >= quasi_end:
-                raise ValueError("ICMA reference-period generation did not advance")
-            refs.append((quasi_start, quasi_end))
-            quasi_end = quasi_start
-        return tuple(reversed(refs))
+        refs: list[tuple[date, date]] = []
+        step = 1
+        while True:
+            ref_start = _add_months(end, -step * months, end_of_month_rule)
+            ref_end = _add_months(end, -(step - 1) * months, end_of_month_rule)
+            refs.append((ref_start, ref_end))
+            if ref_start <= start:
+                return tuple(reversed(refs))
+            step += 1
 
-    quasi_start = start
-    while quasi_start < end:
-        quasi_end = _add_months(quasi_start, months, end_of_month_rule)
-        if quasi_end <= quasi_start:
-            raise ValueError("ICMA reference-period generation did not advance")
-        refs.append((quasi_start, quasi_end))
-        quasi_start = quasi_end
-    return tuple(refs)
+    if index == count - 1:
+        refs = []
+        step = 1
+        while True:
+            ref_start = _add_months(start, (step - 1) * months, end_of_month_rule)
+            ref_end = _add_months(start, step * months, end_of_month_rule)
+            refs.append((ref_start, ref_end))
+            if ref_end >= end:
+                return tuple(refs)
+            step += 1
+
+    return ((start, end),)
+
+def _is_grid_date(value: date, anchor: date, months: int, end_of_month_rule: bool) -> bool:
+    month_offset = (value.year - anchor.year) * 12 + value.month - anchor.month
+    if month_offset % months:
+        return False
+    return _add_months(anchor, month_offset, end_of_month_rule) == value
 
 
 def _classify_stub(
@@ -187,19 +191,24 @@ def _classify_stub(
     *,
     first: bool,
     last: bool,
+    grid_anchor: date,
     end_of_month_rule: bool,
 ) -> str | None:
-    regular_end = _add_months(start, months, end_of_month_rule)
-    if end == regular_end:
+    if _is_grid_date(start, grid_anchor, months, end_of_month_rule) and _is_grid_date(
+        end, grid_anchor, months, end_of_month_rule
+    ):
         return None
-    regular_days = (regular_end - start).days
-    actual_days = (end - start).days
-    if first:
-        return "SHORT_FIRST" if actual_days < regular_days else "LONG_FIRST"
-    if last:
-        return "SHORT_LAST" if actual_days < regular_days else "LONG_LAST"
-    return "SHORT_FIRST" if actual_days < regular_days else "LONG_FIRST"
 
+    actual_days = (end - start).days
+    if first and not _is_grid_date(start, grid_anchor, months, end_of_month_rule):
+        previous_nominal = _add_months(end, -months, end_of_month_rule)
+        regular_days = (end - previous_nominal).days
+        return "SHORT_FIRST" if actual_days < regular_days else "LONG_FIRST"
+    if last and not _is_grid_date(end, grid_anchor, months, end_of_month_rule):
+        next_nominal = _add_months(start, months, end_of_month_rule)
+        regular_days = (next_nominal - start).days
+        return "SHORT_LAST" if actual_days < regular_days else "LONG_LAST"
+    raise ValueError("only the first or final coupon period may be irregular")
 
 def _ex_coupon_date(
     payment_date: date,
@@ -293,39 +302,34 @@ def generate_coupon_schedule(
 
     months = 12 // frequency
     if first_coupon_date is not None:
-        # An explicit first coupon anchors all subsequent nominal periods,
-        # regardless of the requested generation direction.
+        # Explicit first coupon anchors the regular grid that follows it.
         boundaries = [issue_date, first_coupon_date]
         current = first_coupon_date
         final_anchor = last_coupon_date or maturity_date
-        while current < final_anchor:
-            nxt = _add_months(current, months, end_of_month_rule)
-            if nxt <= current:
-                raise ValueError("coupon date generation did not advance")
-            if nxt > final_anchor:
-                if last_coupon_date is not None:
-                    raise ValueError(
-                        "first_coupon_date and last_coupon_date must align to coupon frequency"
-                    )
-                break
-            if nxt == final_anchor:
+        step = 1
+        while True:
+            nxt = _add_months(first_coupon_date, step * months, end_of_month_rule)
+            if nxt >= final_anchor:
                 break
             boundaries.append(nxt)
-            current = nxt
+            step += 1
         if last_coupon_date is not None:
+            if not _is_grid_date(last_coupon_date, first_coupon_date, months, end_of_month_rule):
+                raise ValueError(
+                    "first_coupon_date and last_coupon_date must align to coupon frequency"
+                )
             boundaries.append(last_coupon_date)
         boundaries.append(maturity_date)
     elif last_coupon_date is not None:
+        # Explicit last coupon anchors the regular grid preceding it.
         descending = [maturity_date, last_coupon_date]
-        current = last_coupon_date
-        while current > issue_date:
-            previous = _add_months(current, -months, end_of_month_rule)
-            if previous >= current:
-                raise ValueError("coupon date generation did not move backwards")
+        step = 1
+        while True:
+            previous = _add_months(last_coupon_date, -step * months, end_of_month_rule)
             if previous <= issue_date:
                 break
             descending.append(previous)
-            current = previous
+            step += 1
         descending.append(issue_date)
         boundaries = list(reversed(descending))
     else:
@@ -348,8 +352,16 @@ def generate_coupon_schedule(
     for index, (start, end) in enumerate(raw_periods):
         first = index == 0
         last = index == len(raw_periods) - 1
+        grid_anchor = first_coupon_date or last_coupon_date or (
+            maturity_date if selected_mode is GenerationMode.BACKWARD else issue_date
+        )
         stub_type = _classify_stub(
-            start, end, months, first=first, last=last,
+            start,
+            end,
+            months,
+            first=first,
+            last=last,
+            grid_anchor=grid_anchor,
             end_of_month_rule=end_of_month_rule,
         )
         refs: tuple[tuple[date, date], ...] = ()
