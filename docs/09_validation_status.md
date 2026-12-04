@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-04  
-**Overall status:** Phase 2A currency registry and Phase 2B day-count engine merged; Phase 2C coupon schedule/calendar runtime implemented in PR #19 and CI validation pending; pricing runtime remains pending.
+**Overall status:** Phase 2A currency registry and Phase 2B day-count engine merged; Phase 2C coupon schedule/calendar runtime implemented in PR #19; 199 base tests and 244 tests with QuantLib 1.44 passed. Pricing runtime remains pending.
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -73,7 +73,7 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 8 source files in [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890). |
 | Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel verification confirmed `bondforge/resources/currency_precision.json` and `bondforge/py.typed`, followed by a clean-target install/import, in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
 | GitHub Actions implementation workflow | **EXECUTED_PASS** | Both [PR #18 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395653890) and [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228) completed successfully. |
-| Schedule/calendar runtime | **IMPLEMENTED / VALIDATION_PENDING** | Schedule and calendar modules plus deterministic and optional QuantLib tests are present in PR #19; execution results must be recorded after CI completes. Official holiday data remains caller-supplied. |
+| Schedule/calendar runtime | **IMPLEMENTED / EXECUTED_PASS** | PR #19 CI: 199 base tests passed (2 optional QuantLib modules skipped); 244 tests passed with QuantLib 1.44, including three direct QuantLib schedule date comparisons. Ruff lint/format, Mypy strict, build, wheel inspection and clean-install import passed. Official holiday data remains caller-supplied. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
 | Yield-solver tests | **NOT_IMPLEMENTED** | BF-06 defines the solver contract; there is no solver runtime implementation or executable test suite. |
@@ -187,7 +187,7 @@ All nine configured 30/360 US boundary cases were executed and passed in the 86-
 
 ## 6. Phase and Delivery Status
 
-The v1.2.1 specification baseline and BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation, Phase 2A currency precision registry, and Phase 2B production day-count module are implemented and merged. Phase 2C schedule/calendar runtime is present in PR #19; its CI execution is pending. Official holiday data remains caller-supplied. Pricing, curve, solver, analytics, API, broader property-test, and end-to-end acceptance requirements remain pending.
+The v1.2.1 specification baseline and BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation, Phase 2A currency precision registry, and Phase 2B production day-count module are implemented and merged. Phase 2C schedule/calendar runtime is present in PR #19; CI passed with 199 base tests and 244 tests with QuantLib 1.44. Official holiday data remains caller-supplied. Pricing, curve, solver, analytics, API, broader property-test, and end-to-end acceptance requirements remain pending.
 
 Accordingly:
 - Do not label Phase 1 Complete while required property-test execution remains pending.
@@ -222,8 +222,8 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Day-count validation harness:** 86/86 passed against QuantLib 1.44, including 72/72 numeric cases and 39/39 QuantLib-mapped numeric comparisons in [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228).  
 **Currency precision registry:** implemented, CI-verified, and merged in PR #17.  
 **Production day-count engine:** seven conventions implemented and CI-verified in PR #18; 42 direct QuantLib comparisons and Hypothesis properties for ACT/ACT ISDA and ACT/ACT ICMA passed.  
-**Coupon schedules and configurable calendar primitives:** implemented in PR #19; CI validation pending. Official holiday datasets are not bundled.
+**Coupon schedules and configurable calendar primitives:** implemented in PR #19; 199 base tests and 244 QuantLib-enabled tests passed. Official holiday datasets are not bundled.
 **Pricing, curves, analytics, and API:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. The current milestone is coupon schedule generation and integration (PR #19); after validation and merge, the next milestone is cash-flow and pricing runtime. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. Phase 2C coupon schedule generation and configurable calendar primitives are implemented and CI-verified in PR #19. After review and merge, the next milestone is cash-flow and pricing runtime. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
