@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from datetime import date
+from importlib import import_module
 
 import pytest
 
 from bondforge.day_count import year_fraction
 from bondforge.enums import DayCountConvention
-
-from importlib import import_module
 
 try:
     ql = import_module("QuantLib")
