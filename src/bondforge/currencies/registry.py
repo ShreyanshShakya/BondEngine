@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from decimal import Decimal, ROUND_HALF_UP
-from importlib.resources import files
 import json
 import logging
 import os
-from pathlib import Path
 import re
+from collections.abc import Mapping
+from decimal import ROUND_HALF_UP, Decimal
+from importlib.resources import files
+from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
@@ -61,9 +61,7 @@ def _validate_document(
         }
         if not required_source_fields.issubset(source_object):
             missing = sorted(required_source_fields - set(source_object))
-            raise CurrencyPrecisionConfigError(
-                f"{description}.source is missing fields: {missing}"
-            )
+            raise CurrencyPrecisionConfigError(f"{description}.source is missing fields: {missing}")
         for field in required_source_fields:
             field_value = source_object.get(field)
             if not isinstance(field_value, str) or not field_value.strip():
@@ -71,13 +69,9 @@ def _validate_document(
                     f"{description}.source.{field} must be a non-empty string"
                 )
         if source_object.get("standard") != "ISO 4217":
-            raise CurrencyPrecisionConfigError(
-                f"{description}.source.standard must be 'ISO 4217'"
-            )
+            raise CurrencyPrecisionConfigError(f"{description}.source.standard must be 'ISO 4217'")
     elif not isinstance(source, str) or not source.strip():
-        raise CurrencyPrecisionConfigError(
-            f"{description}.source must be a non-empty string"
-        )
+        raise CurrencyPrecisionConfigError(f"{description}.source must be a non-empty string")
 
     raw_currencies = _require_mapping(
         root.get("currencies"), description=f"{description}.currencies"
@@ -92,9 +86,7 @@ def _validate_document(
                 f"{description} contains invalid currency code: {code!r}"
             )
 
-        entry = _require_mapping(
-            raw_entry, description=f"{description}.currencies[{code}]"
-        )
+        entry = _require_mapping(raw_entry, description=f"{description}.currencies[{code}]")
         if set(entry) != {"minor_units"}:
             raise CurrencyPrecisionConfigError(
                 f"{description}.currencies[{code}] must contain only 'minor_units'"
@@ -200,9 +192,7 @@ def _read_json_file(path: Path, *, description: str) -> Mapping[str, Any]:
         with path.open("r", encoding="utf-8") as stream:
             document: object = json.load(stream)
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise CurrencyPrecisionConfigError(
-            f"Unable to read {description}: {path}"
-        ) from exc
+        raise CurrencyPrecisionConfigError(f"Unable to read {description}: {path}") from exc
     return _require_mapping(document, description=description)
 
 
@@ -213,9 +203,7 @@ def load_default_currency_registry(
     if override_path is None and "BONDFORGE_CURRENCY_PRECISION_CONFIG" in os.environ:
         configured_path = os.environ["BONDFORGE_CURRENCY_PRECISION_CONFIG"]
         if not configured_path.strip():
-            raise CurrencyPrecisionConfigError(
-                "BONDFORGE_CURRENCY_PRECISION_CONFIG path is empty"
-            )
+            raise CurrencyPrecisionConfigError("BONDFORGE_CURRENCY_PRECISION_CONFIG path is empty")
         override_path = configured_path
 
     resource = files("bondforge").joinpath(*_BUNDLED_RESOURCE)
@@ -233,9 +221,7 @@ def load_default_currency_registry(
             raise CurrencyPrecisionConfigError(
                 "Currency precision override must be an absolute, readable file"
             )
-        override_document = _read_json_file(
-            path, description="Currency precision override"
-        )
+        override_document = _read_json_file(path, description="Currency precision override")
 
     if not isinstance(bundled_document, Mapping):
         raise CurrencyPrecisionConfigError("Bundled currency registry must be a JSON object")
