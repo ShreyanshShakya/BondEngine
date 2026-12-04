@@ -211,7 +211,11 @@ def year_fraction(
     requires the contractual termination_date (bond maturity).
     """
     try:
-        selected = convention if isinstance(convention, DayCountConvention) else DayCountConvention(convention)
+        selected = (
+            convention
+            if isinstance(convention, DayCountConvention)
+            else DayCountConvention(convention)
+        )
     except (TypeError, ValueError) as exc:
         raise ValueError(f"Unsupported day-count convention: {convention!r}") from exc
 
