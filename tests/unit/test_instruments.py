@@ -9,7 +9,7 @@ from bondforge.instruments import Bond
 
 
 def make_bond(**overrides):
-    values = dict(
+    values = {
         bond_id="TEST-1",
         instrument_type=InstrumentType.FIXED_RATE,
         face_value=Decimal("1000"),
@@ -21,8 +21,7 @@ def make_bond(**overrides):
         business_day_convention="FOLLOWING",
         calendar="CUSTOM",
         currency=" usd ",
-    )
-    values.update(overrides)
+    }    values.update(overrides)
     return Bond(**values)
 
 
