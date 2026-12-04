@@ -179,4 +179,3 @@ def test_act_act_icma_matches_quantlib_bond_reference_periods(
                 qdate(segment_start), qdate(segment_end), qdate(ref_start), qdate(ref_end)
             )
     assert float(actual) == pytest.approx(expected, abs=1e-13)
-
