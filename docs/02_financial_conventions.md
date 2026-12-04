@@ -253,7 +253,7 @@ The intervals below are half-open. The `termination` flag describes whether the 
 | Jan 31 to Mar 31 | 2025-01-31 | 2025-03-31 | Yes | 30 | 30 | 60 | 60/360 | D2=31 adjusted even on Termination Date |
 | Jan 31 to Jan 31 | 2025-01-31 | 2025-01-31 | Yes | — | — | 0 | 0 | Empty accrual interval |
 
-**QuantLib Mapping:** QuantLib's `Thirty360.Italian` is not a complete reference for this ISDA variant because it does not implement the Termination Date exception. Use it only as a partial cross-check; validate the Termination Date cases against the explicit Section 4.16(h) rules and worked values above.
+**QuantLib Mapping:** Use `ql.Thirty360(ql.Thirty360.ISDA, termination_date)`, passing the bond's contractual Termination Date (maturity date) to the constructor for every coupon period. QuantLib's `Thirty360.Italian` is a different convention and is not a valid substitute. Retain the explicit Section 4.16(h) formula cases above as a separate formula oracle.
 ---
  
 ### 1.3 Authoritative Reference and Formula Test Cases
