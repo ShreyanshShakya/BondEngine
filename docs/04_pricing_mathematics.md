@@ -115,7 +115,7 @@ The environment variable `BONDFORGE_CURRENCY_PRECISION_CONFIG` may point to an a
 **Currency code normalization and lookup:**
 
 1. Accept a string containing exactly three ASCII letters, optionally surrounded by whitespace.
-2. Trim surrounding whitespace and normalize to uppercase before validation or lookup (`" usd "` becomes `"USD"`).
+2. Trim surrounding whitespace and normalize to uppercase before validation or lookup. For example, lowercase usd with surrounding spaces normalizes to USD.
 3. Look up the normalized code in the loaded registry.
 4. If no entry exists, reject with `UnsupportedCurrencyError` / API error `UNSUPPORTED_CURRENCY`. Historical, unknown, and unconfigured codes are not assigned a guessed precision.
 5. If an entry exists, its `minor_units` value must be an integer from 0 through 4. Otherwise reject the registry entry as invalid configuration.
