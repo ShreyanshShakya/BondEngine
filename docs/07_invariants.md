@@ -39,6 +39,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-25 | **Negative-Rate Curve Admissibility** | Basic validation accepts finite admissible negative rates and finite positive DFs including `DF > 1`; rate-compounding domains and evaluated-DF positivity remain mandatory; DF monotonicity is opt-in | Exact |
 | INV-26 | **Yield Solver Domain and Status Integrity** | Evaluated yields remain within the supported operational interval; external guesses outside it are rejected; bracket failure, domain failure, and iteration exhaustion are never reported as convergence | Exact status and bound checks |
 | INV-27 | **Currency Precision Registry Consistency** | Every monetary output is rounded using the same immutable registry snapshot; normalized currency codes resolve to an explicit minor-unit exponent; unknown codes never receive an implicit precision | Exact registry resolution and rounding checks |
+| INV-28 | **Validation Result Completeness** | A validation run reports success only when every configured case is executed and passes; REF, PENDING, and NOT_SUPPORTED outcomes never count as PASS | Exact status accounting and exit-code checks |
 
 ---
 
@@ -667,6 +668,29 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 
 **Note:** QuantLib's `Thirty360.Italian` implements 30E/360 (European) but **does not implement the ISDA termination date exception**. BondForge must implement ISDA 4.16(h) exactly and document the deviation.
 
+### 5.5 Validation Script Status Accounting
+
+The validation script must account for every configured test case exactly once. A declared status describes the validation state, not a guaranteed result:
+
+| Declared status | Required handling | Effect on overall validation |
+|-----------------|-------------------|------------------------------|
+| `PASS` | Execute the case and compare its result with a finite numeric expected value using the configured tolerance. A missing, non-numeric, boolean, or non-finite expected value is a validation failure. | Increments `passed` only when the comparison succeeds; mismatch or execution error increments `failed`. |
+| `REF` | Execute the reference calculation and print its output for inspection, but do not treat the value as an acceptance assertion. | Increments `reference`; blocks success/exit code 0. |
+| `PENDING` | Do not execute the case; record it as not yet validated. | Increments `pending`; blocks success/exit code 0. |
+| `NOT_SUPPORTED` | Do not execute the case; record the unsupported validation explicitly. | Increments `not_supported`; blocks success/exit code 0. |
+
+An execution error is a `FAIL`, including for a case declared `REF`. An unknown declared status or a `PASS` case without a finite numeric expected value is also a `FAIL`; no case may disappear from the summary because its expected value is missing. `FAIL` is an observed outcome, not a valid declared expected status. An empty test-case matrix is invalid.
+
+The process exit contract is:
+
+| Exit code | Meaning | Condition |
+|-----------|---------|-----------|
+| `0` | Complete validation pass | No failures and zero `REF`, `PENDING`, and `NOT_SUPPORTED` cases. |
+| `1` | Validation failure | One or more mismatches, execution errors, or invalid test declarations. This takes precedence over incompleteness. |
+| `2` | Incomplete validation | No failures, but at least one `REF`, `PENDING`, or `NOT_SUPPORTED` case remains. |
+
+Consequently, a run containing reference-only output is partial, not successful. Exit code 0 is reserved for a complete acceptance run in which every configured case was actually asserted and passed.
+
 ---
 
 ## 6. Performance Benchmarks (Non-Functional)
@@ -704,6 +728,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] Convention traceability in every response
 - [ ] COMPOUNDING_PERIODS mapping used in yield validation
 - [ ] Mutable defaults use `default_factory`
+- [ ] Validation script fails closed: exit 0 requires every configured case to execute and pass; REF, PENDING, and NOT_SUPPORTED block success
 
 ### 7.3 Invariants
 
@@ -734,6 +759,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-25: Negative-rate curve admissibility, compounding-domain checks, and opt-in monotonicity policy
 - [ ] INV-26: Yield solver domain, deterministic bracket, shared iteration budget, and terminal-status integrity
 - [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
+- [ ] INV-28: Validation result completeness and fail-closed exit status
 
 ### 7.4 Reference Validation
 

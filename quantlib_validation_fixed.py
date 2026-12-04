@@ -1,8 +1,10 @@
 #!/usr/bin/env python
 """
-BondForge Day-Count Validation (FIXED v43)
+BondForge Day-Count Validation (BF-08 acceptance-gated)
 Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
 Fixed issues:
+- Validation exit status is fail-closed: REF, PENDING, and NOT_SUPPORTED cannot produce exit code 0
+- PASS requires an executed comparison against a finite numeric expected value
 - 30E/360 ISDA: Custom implementation per ISDA 4.16(h) (QuantLib Italian lacks termination exception)
 - Termination date flags now properly handled
 - REF results not counted as PASS
@@ -21,6 +23,7 @@ Fixed issues:
 
 import QuantLib as ql
 from datetime import date, timedelta
+import math
 from decimal import Decimal, getcontext
 
 getcontext().prec = 28
@@ -34,6 +37,19 @@ FAIL = "FAIL"
 REF = "REF"
 PENDING = "PENDING"
 NOT_SUPPORTED = "NOT_SUPPORTED"
+
+EXPECTED_STATUSES = (PASS, REF, PENDING, NOT_SUPPORTED)
+
+
+def finite_expected_value(value):
+    """Return a finite float expected value, or None for an invalid declaration."""
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        return None
+    try:
+        converted = float(value)
+    except (OverflowError, TypeError, ValueError):
+        return None
+    return converted if math.isfinite(converted) else None
 
 # ============================================================
 # BondForge Convention -> QuantLib Mapping
@@ -346,8 +362,13 @@ def run_validation():
     failed = 0
     ref_count = 0
     pending_count = 0
+    not_supported_count = 0
     tolerance = 1e-10
-    
+
+    if not TEST_CASES:
+        failed += 1
+        print("FAIL | VALIDATION_CONFIG | No test cases are configured")
+
     for tc in TEST_CASES:
         convention_name = tc[0]
         d1 = tc[1]
@@ -356,10 +377,34 @@ def run_validation():
         description = tc[4]
         status_expected = tc[5]
         extra_params = tc[6] if len(tc) > 6 else []
-        
-        ql_d1 = ql.Date(d1.day, d1.month, d1.year)
-        ql_d2 = ql.Date(d2.day, d2.month, d2.year)
-        
+
+        # Validate the declared expectation before running or skipping the case.
+        # Unknown states and malformed PASS declarations are failures, never silent skips.
+        if status_expected not in EXPECTED_STATUSES:
+            failed += 1
+            print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | Invalid expected status: {status_expected!r}")
+            print()
+            continue
+
+        if status_expected == PENDING:
+            pending_count += 1
+            print(f"PENDING | {convention_name:25s} | {d1} -> {d2} | {description} | Not executed")
+            print()
+            continue
+
+        if status_expected == NOT_SUPPORTED:
+            not_supported_count += 1
+            print(f"NOT_SUPPORTED | {convention_name:25s} | {d1} -> {d2} | {description} | Not validated")
+            print()
+            continue
+
+        expected_value = finite_expected_value(expected) if status_expected == PASS else None
+        if status_expected == PASS and expected_value is None:
+            failed += 1
+            print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | PASS requires a finite numeric expected value")
+            print()
+            continue
+
         try:
             if convention_name == 'ACT_ACT_ISDA_BF':
                 # BondForge ACT/ACT ISDA implementation
@@ -390,31 +435,29 @@ def run_validation():
                 ql_dc = CONVENTION_MAP[convention_name]
                 yf = ql_dc.yearFraction(ql.Date(d1.day, d1.month, d1.year), ql.Date(d2.day, d2.month, d2.year))
             
-            # Status determination
-            if status_expected in ('REF', 'PENDING') or expected is None:
-                print(f"{status_expected} | {convention_name:25s} | {d1} -> {d2} | {description}")
-                print(f"         QuantLib/BondForge: {yf:.10f}")
-                if status_expected == 'REF':
-                    ref_count += 1
-                else:
-                    pending_count += 1
-            else:
-                diff = abs(yf - expected)
-                status = "PASS" if diff < tolerance else "FAIL"
-                
-                if status == "PASS":
+            # REF rows emit a calculated value for inspection but are not assertions.
+            # Only PASS rows compare against an expected value and increment passed.
+            if status_expected == REF:
+                ref_count += 1
+                print(f"REF | {convention_name:25s} | {d1} -> {d2} | {description} | Output only; not acceptance-checked")
+                print(f"         Calculated value: {yf:.10f}")
+            else:  # PASS was validated above and must have a finite expected value.
+                diff = abs(yf - expected_value)
+                status = PASS if diff < tolerance else FAIL
+
+                if status == PASS:
                     passed += 1
                 else:
                     failed += 1
-                
+
                 print(f"{status} | {convention_name:25s} | {d1} -> {d2} | {description}")
-                print(f"         Expected: {expected:.10f} | Got: {yf:.10f} | Diff: {diff:.2e}")
-            
+                print(f"         Expected: {expected_value:.10f} | Got: {yf:.10f} | Diff: {diff:.2e}")
+
             print()
-        
+
         except Exception as e:
             failed += 1
-            print(f"ERROR | {convention_name:25s} | {d1} -> {d2} | {description}")
+            print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | Execution error")
             print(f"         Exception: {e}")
             print()
     
@@ -424,20 +467,24 @@ def run_validation():
     failed += icma_negative_failed
 
     print("=" * 80)
-    print(f"Results: {passed} passed, {failed} failed, {ref_count} reference, {pending_count} pending")
+    print(
+        f"Results: {passed} passed, {failed} failed, {ref_count} reference-only, "
+        f"{pending_count} pending, {not_supported_count} not supported"
+    )
     print("=" * 80)
-    
-    # Exit code logic: FAIL if any FAIL, non-zero if any PENDING (full validation)
-    # For full validation run, PENDING should cause non-zero exit
-    has_pending = pending_count > 0
+
+    # Exit code 0 is reserved for complete acceptance: every configured case
+    # was executed and passed. REF output is diagnostic, not an assertion;
+    # PENDING and NOT_SUPPORTED are incomplete states and also block success.
+    has_incomplete = ref_count > 0 or pending_count > 0 or not_supported_count > 0
     has_failed = failed > 0
-    
+
     if has_failed:
-        return False  # Exit code 1
-    elif has_pending:
-        return None  # Partial - pending tests
+        return False  # Exit code 1: one or more assertions/executions failed.
+    elif has_incomplete:
+        return None  # Exit code 2: no failures, but validation is incomplete.
     else:
-        return True  # All passed
+        return True  # Exit code 0: all configured validations passed.
 
 if __name__ == "__main__":
     success = run_validation()
@@ -446,4 +493,4 @@ if __name__ == "__main__":
     elif success is False:
         exit(1)
     else:
-        exit(2)  # Pending tests
+        exit(2)  # Incomplete: REF, PENDING, or NOT_SUPPORTED cases remain.
