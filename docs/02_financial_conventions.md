@@ -272,9 +272,11 @@ Cases with an exact QuantLib convention mapping are cross-checked against QuantL
 | ACT_ACT_ISDA | 2024-12-31 | 2025-01-01 | 1/366 ≈ 0.0027322404 | Year boundary (leap to non-leap) |
 | ACT_ACT_ISDA | 2024-01-01 | 2027-01-01 | 3.0 | Multi-year, one leap |
 | ACT_ACT_ISDA | 2024-01-01 | 2024-01-01 | 0.0 | Same date |
-| ACT_ACT_ICMA | 2025-01-15 | 2025-07-15 | 0.5 | Regular semi-annual (ref: 182 days) |
-| ACT_ACT_ICMA | 2025-01-15 | 2025-04-15 | 0.2486187845 | Short first stub (QL ref) |
-| ACT_ACT_ICMA | 2025-01-15 | 2025-10-15 | 0.75 | Long first stub (QL ref) |
+| ACT_ACT_ICMA | 2025-01-15 | 2025-07-15 | 0.5 | Regular semi-annual; reference period 2025-01-15 to 2025-07-15 (181 days) |
+| ACT_ACT_ICMA | 2025-01-15 | 2025-04-15 | 90/(182×2) = 0.2472527473 | Short first; nominal reference period 2024-10-15 to 2025-04-15 (182 days) |
+| ACT_ACT_ICMA | 2002-08-15 | 2003-07-15 | 153/(184×2) + 181/(181×2) = 0.9157608696 | Long first; two nominal semi-annual reference periods |
+| ACT_ACT_ICMA | 2000-01-30 | 2000-06-30 | 152/(182×2) = 0.4175824176 | Short final; nominal reference period 2000-01-30 to 2000-07-30 |
+| ACT_ACT_ICMA | 2025-01-15 | 2025-05-15 | 90/(90×4) + 30/(91×4) = 0.3324175824 | Long final; two nominal quarterly reference periods |
 | ACT_360 | 2025-01-01 | 2025-07-01 | 181/360 = 0.502777... | |
 | ACT_365_FIXED | 2025-01-01 | 2026-01-01 | 365/365 = 1.0 | |
 | THIRTY_360_US | 2025-01-31 | 2025-02-28 | 28/360 = 0.07777... | Feb 28 non-leap → 30 |
