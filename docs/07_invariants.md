@@ -60,7 +60,7 @@ def prices_equal(p1: Decimal, p2: Decimal) -> bool:
 ```python
 YIELD_ABSOLUTE_TOLERANCE = 1e-10     # Yield-space absolute tolerance
 YIELD_RELATIVE_TOLERANCE = 1e-12     # Yield-space relative tolerance
-MAX_SOLVER_ITERATIONS = 100          # Shared Newton + Brent + bisection budget
+MAX_SOLVER_ITERATIONS = 100          # Default shared Newton + Brent + bisection budget
 MAX_NEWTON_STEPS = 20
 MAX_BRACKET_EXPANSIONS = 20
 PERIODIC_YIELD_LOWER_EPSILON = 1e-10
