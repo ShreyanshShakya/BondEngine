@@ -296,6 +296,9 @@ def run_validation():
         ('ACT_ACT_ISDA', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap", 'PASS', []),
         ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 2), 1/366, "Single day in leap year", 'PASS', []),
         ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 7, 1), 182/366, "Half-year in leap year", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2023, 7, 1), date(2024, 7, 1), 184/365 + 182/366, "Crosses leap-year boundary", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2023, 12, 31), date(2024, 1, 1), 1/365, "Year boundary non-leap to leap", 'PASS', []),
         
         # ACT/ACT ISDA - BondForge implementation (per ISDA definition)
         ('ACT_ACT_ISDA_BF', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', []),
@@ -369,6 +372,7 @@ def run_validation():
         # QuantLib 30E/360 ISDA reference comparisons. The final extra_params
         # value is the contractual Termination Date passed to the QL constructor.
         ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final February month-end; D1=31->30 and D2 Feb-end->30", 'PASS', date(2025, 6, 30)),
+        ('THIRTY_E_360_ISDA_QL', date(2024, 1, 31), date(2024, 2, 29), 30/360, "Leap-year non-final February month-end", 'PASS', date(2024, 6, 30)),
         ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final February month-end; D2 is Termination Date", 'PASS', date(2025, 2, 28)),
         ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final February month-end; D2 Feb-end->30", 'PASS', date(2025, 6, 30)),
         ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final February month-end; D2 termination remains 28", 'PASS', date(2025, 2, 28)),
