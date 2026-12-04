@@ -445,7 +445,8 @@ For CURVE_BASED pricing:
 
 ### 5.5 Market Data Validation
 
-- Curve must be arbitrage-free (monotonic discount factors for positive rates)
+- Basic curve validation requires finite, strictly positive discount factors and valid compounding domains; discount factors greater than 1.0 are allowed.
+- A non-increasing-DF check is an optional strict shape policy for callers requiring non-negative interval forwards; it is not a default validity rule when negative rates are supported.
 - Minimum 2 curve nodes
 - All tenors > 0
 - As-of date ≤ settlement date
@@ -467,6 +468,6 @@ For CURVE_BASED pricing:
 | CONV-07 | CUSTOM calendar accepts user holidays | User holidays marked non-business |
 | CONV-08 | Unknown convention code rejected | Validation error |
 | CONV-09 | Unknown calendar code rejected | Validation error |
-| CONV-10 | Market data validation rejects arbitrage curves | Non-monotonic DF → error |
+| CONV-10 | Explicit non-negative-forward shape policy rejects increasing discount factors when selected | Increasing-DF curve passes basic validation; strict shape-policy check is exercised separately |
 | CONV-11 | Discount factor interpolation produces positive DFs | All DF > 0 |
 | CONV-12 | QuantLib cross-validation passes for all conventions | Reference matrix verified |
