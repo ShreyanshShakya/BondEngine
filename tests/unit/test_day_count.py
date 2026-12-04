@@ -141,7 +141,7 @@ class TestThirtyE360:
         assert year_fraction_30e_360(d("2025-01-31"), d("2025-03-31")) == Decimal(60) / 360
 
     def test_european_february_end_is_not_special(self) -> None:
-        assert year_fraction_30e_360(d("2025-02-28"), d("2025-03-31")) == Decimal(30) / 360
+        assert year_fraction_30e_360(d("2025-02-28"), d("2025-03-31")) == Decimal(32) / 360
 
 
 class TestThirtyE360ISDA:
