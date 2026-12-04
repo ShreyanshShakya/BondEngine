@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified (Runtime Validation Pending); BF-08 Fail-Closed Validation Acceptance Applied (Script Execution Pending); BF-09 Algorithm Verification Contracts Specified (Test Execution Pending)  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-06 Specification Remediation Applied; BF-07 Currency Precision Registry Specified (Runtime Validation Pending); BF-08 Fail-Closed Validation Acceptance Applied (Script Execution Pending); BF-09 Algorithm Verification Contracts Specified (Test Execution Pending); BF-10 QuantLib 1.44 Reference Mapping Corrected (Execution Pending)  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -41,6 +41,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-27 | **Currency Precision Registry Consistency** | Every monetary output is rounded using the same immutable registry snapshot; normalized currency codes resolve to an explicit minor-unit exponent; unknown codes never receive an implicit precision | Exact registry resolution and rounding checks |
 | INV-28 | **Validation Result Completeness** | A validation run reports success only when every configured case is executed and passes; REF, PENDING, and NOT_SUPPORTED outcomes never count as PASS | Exact status accounting and exit-code checks |
 | INV-29 | **Algorithm Verification Independence and Coverage** | Every specified algorithm has deterministic boundary fixtures, an independent test oracle, and bounded property-based coverage; an oracle never calls the algorithm under test | Exact fixture, oracle-independence, and generated-case checks |
+| INV-30 | **Independent Reference Validation Integrity** | QuantLib comparisons use the pinned reference version and the exact convention mapping, including contractual reference periods and Termination Date parameters; each required reference result is numerically asserted | Exact runtime-version, mapping, fixture and expected-value checks |
 
 ---
 
@@ -750,17 +751,33 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 
 ### 5.4 QuantLib Configuration Mapping
 
-| BondForge | QuantLib |
-|-----------|----------|
+| BondForge | QuantLib 1.44 reference mapping |
+|-----------|-------------------------------|
 | ACT_ACT_ISDA | `ActualActual(ActualActual.ISDA)` |
-| ACT_ACT_ICMA | `ActualActual(ActualActual.Bond)` |
+| ACT_ACT_ICMA | `ActualActual(ActualActual.Bond)` with explicit reference-period dates for stubs |
 | ACT_360 | `Actual360()` |
 | ACT_365_FIXED | `Actual365Fixed()` |
 | THIRTY_360_US | `Thirty360(Thirty360.USA)` |
 | THIRTY_E_360 | `Thirty360(Thirty360.European)` |
-| THIRTY_E_360_ISDA | `Thirty360(Thirty360.Italian)` |
+| THIRTY_E_360_ISDA | `Thirty360(Thirty360.ISDA, contractual_termination_date)` |
 
-**Note:** QuantLib's `Thirty360.Italian` implements 30E/360 (European) but **does not implement the ISDA termination date exception**. BondForge must implement ISDA 4.16(h) exactly and document the deviation.
+**30E/360 ISDA mapping:** Pass the bond's contractual maturity/Termination Date to the QuantLib `Thirty360.ISDA` constructor for every accrual period of that bond. For a non-final February month-end period, the ending date is adjusted to day 30; for the final period ending on the Termination Date, the February month-end exception is applied. The day-31 adjustment remains applicable, including when the ending date is the Termination Date. Do not substitute `Thirty360.Italian`: Italian is a separate February-specific convention, not the ISDA termination-date implementation.
+
+**ACT/ACT ICMA mapping:** Use `ActualActual.Bond` and provide explicit unadjusted nominal reference-period start/end dates for irregular coupon periods. The reference period must not be inferred from the actual stub length. QuantLib's ISMA/Bond implementation supports reference-period-based calculation and schedule-based quasi-coupon construction; the reference inputs and convention frequency must be recorded for every stub comparison.
+
+QuantLib API references: [Thirty360 class](https://rkapl123.github.io/QLAnnotatedSource/d5/d63/class_quant_lib_1_1_thirty360.html), [ActualActual implementation](https://rkapl123.github.io/QLAnnotatedSource/dd/d93/actualactual_8cpp_source.html), and [version history](https://rkapl123.github.io/QLAnnotatedSource/dc/dd1/history.html).
+
+### 5.6 Independent Reference Execution Protocol
+
+- The acceptance-grade reference runtime is exactly QuantLib `1.44`. The validation script must print the runtime version and fail when it differs from the pinned reference version.
+- A reference comparison is a numerical assertion, not a log-only calculation. Every required case must have a finite numeric expected value and a numeric tolerance; the actual QuantLib result is compared with that value and produces `PASS` or `FAIL`.
+- The QuantLib version, convention identifier, start/end dates, Termination Date (where applicable), ACT/ACT ICMA reference-period dates (where applicable), expected value, actual value, difference and tolerance must be retained in the test output or validation report.
+- ACT/ACT ISDA, ACT/ACT ICMA, ACT/360, ACT/365 Fixed, 30/360 US, 30E/360 and 30E/360 ISDA must use the exact mappings in §5.4. An approximate or semantically different day counter is not an acceptable reference.
+- For 30E/360 ISDA, the contractual bond maturity/Termination Date is supplied to the QuantLib constructor for every coupon period. A test that uses the Italian convention, omits the Termination Date, or passes the current period end as the Termination Date for non-final periods is invalid.
+- For ACT/ACT ICMA, irregular coupons use full, unadjusted nominal reference-period dates. Long first and final stubs must exercise all quasi-periods; a single actual stub period must not be substituted as its own nominal reference period.
+- Keep formula-oracle results and QuantLib results as separate evidence. A formula oracle passing does not establish independent-library parity; a QuantLib comparison passing does not remove the need for the formula-oracle and property tests in §4.
+- A result with status `REF`, `PENDING` or `NOT_SUPPORTED` is incomplete and cannot satisfy this section. The BF-08 fail-closed exit contract in §5.5 applies.
+- The current repository validator covers day-count references. It does not yet execute full bond-price, yield-solver, duration/convexity, curve-interpolation or end-to-end pricing comparisons; those rows in §5.1 remain future implementation/reference-suite work and must not be reported as executed.
 
 ### 5.5 Validation Script Status Accounting
 
@@ -855,6 +872,7 @@ Consequently, a run containing reference-only output is partial, not successful.
 - [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
 - [ ] INV-28: Validation result completeness and fail-closed exit status
 - [ ] INV-29: Algorithm families ALG-01–ALG-08 have independent oracles, named boundary fixtures and reproducible bounded property coverage
+- [ ] INV-30: QuantLib reference validation uses pinned version 1.44, exact convention mappings, termination/reference-period parameters and numeric assertions
 
 ### 7.4 Reference Validation
 
