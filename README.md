@@ -1,19 +1,19 @@
-# BondForge – High-Precision Bond Pricing Engine
+﻿# BondForge – High-Precision Bond Pricing Engine
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-1%20Specification%20v1.2.1-orange.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-1%20Foundation%20Implemented-orange.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-Execution%20Pending-orange.svg)]()
 
-> **Status:** Specification baseline delivered (v1.2.1); runtime and independent-reference validation remain pending.  
-> **Next:** Complete the remaining documentation consistency cleanup, then begin the runtime package foundation.  
+> **Status:** Package foundation implemented and CI-verified (v0.1.0); financial engine runtime and independent-reference validation remain pending.  
+> **Next:** Phase 2 — Currency Precision Registry and Day-Count Engine.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository currently contains eight normative specification documents and a day-count validation harness; it does not yet contain the pricing-engine runtime, API service, or production application modules. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The pricing-engine runtime, API service, and production application modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
 **Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. Reference fixtures and property-based test contracts are documented, but configured cases are not treated as executed evidence; see the [validation status register](docs/09_validation_status.md).
 
@@ -112,21 +112,21 @@ BondForge is designed to address these through:
 
 ---
 
-## Development Roadmap (Revised Priority)
+## Implementation Roadmap
 
-| Phase | Duration | Focus | Deliverables | Priority |
-|-------|----------|-------|--------------|----------|
-| **1. Specification** | Delivered | Financial math & requirements | 8 normative specification docs + README | Critical |
-| **2. Infrastructure** | 4 hrs | Repo setup, data models, conventions | Project structure, Pydantic models, convention engine | Critical |
-| **3. Schedule Engine** | 4 hrs | Coupon schedule generation | Contractual/adjusted schedules, stubs, ex-coupon | Critical |
-| **4. Pricing Engine** | 6 hrs | Core PV, AI, clean/dirty price | Vectorized pricing, zero-coupon, all conventions | Critical |
-| **5. Analytics** | 4 hrs | YTM solver, duration, convexity | Newton-Raphson, sensitivities, elasticity | Critical |
-| **6. Market Data** | 3 hrs | Yield curves, discount curves, interpolation | Curve building, DF generation, validation | High |
-| **7. API & Validation** | 4 hrs | FastAPI, QuantLib tests, property tests | Endpoints, CI/CD, benchmark suite | High |
-| **8. Batch/Parallel** | 2 hrs | High-throughput processing | Vectorized batch, thread pool, parity tests | Critical |
-| **9. Dashboard** | 2 hrs | Streamlit visualization | Price/yield curves, scenario analysis | Low |
+The implementation sequence is split into focused milestones. Each milestone should be reviewed independently before the next begins.
 
-**Total Estimated:** ~31 hours
+| Phase | Milestone | Main deliverables | Status |
+|-------|-----------|------------------|--------|
+| **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; [CI run #8 passed](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) |
+| **2** | Currency Precision Registry and Day-Count Engine | ISO currency precision registry, JSON override and all seven day-count conventions | Next |
+| **3** | Calendars and Schedule Engine | US, UK, TARGET and custom calendars; business-day adjustment; forward/backward schedules, stubs, EOM and ex-coupon dates | Planned |
+| **4** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Planned |
+| **5** | Market Data and Curves | Curve models, node validation, interpolation and settlement-date discount-factor normalization | Planned |
+| **6** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Planned |
+| **7** | API Integration | Pydantic v2 request/response models, FastAPI application, error mapping and endpoints | Planned |
+| **8** | Batch Processing | Batch pricing, vectorized execution and batch/parallel parity tests | Planned |
+| **9** | Final Validation | Regression and property suites, QuantLib reference comparisons, end-to-end tests and performance verification | Planned |
 
 ---
 
@@ -163,31 +163,78 @@ BondForge is designed to address these through:
 
 ---
 
-## Planned Implementation Workflow (Phase 2+)
-
-> The commands below describe the intended future implementation workflow. They are not runnable against the current specification-only repository: the package, runtime modules, and `tests/` tree have not yet been created.
+## Installation & Development
 
 ```bash
 # Clone and setup
-git clone <repo>
-cd BondForge
+git clone https://github.com/ShreyanshShakya/BondEngine.git
+cd BondEngine
+
+# Create and activate virtual environment
 python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# Unix/macOS:
 source .venv/bin/activate
-pip install -e ".[dev]"
 
+# Upgrade pip and install development dependencies
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+### Optional Extras
+
+- **API dependencies:** `python -m pip install -e ".[api]"` (FastAPI, Uvicorn)
+- **QuantLib validation:** `python -m pip install -e ".[validation]"` (QuantLib 1.44)
+
+> **Note:** QuantLib 1.44 installation may require system-level dependencies on some platforms.
+
+### Verify Installation
+
+```bash
+# Import test
+python -c "import bondforge; print(bondforge.__version__)"
+# Expected: 0.1.0
+```
+
+### Development Commands
+
+```bash
 # Run tests
-pytest tests/ -v
+pytest -q
 
-# Run property tests
+# Lint
+ruff check src/bondforge tests
+
+# Format check
+ruff format --check src/bondforge tests
+
+# Type check
+mypy --strict src/bondforge
+
+# Build distribution
+python -m build
+```
+
+> **Important:** The package foundation is established but the actual financial engine (pricing, schedules, curves, analytics) is **not implemented**. The commands above validate the infrastructure only.
+
+---
+
+## Planned Implementation Workflow (Phase 2+)
+
+> The commands below describe the intended future implementation workflow. They are not runnable against the current repository: the pricing engine, schedules, market data, analytics, API, and dashboard modules have not yet been created.
+
+```bash
+# Run property tests (when implemented)
 pytest tests/property/ -v
 
-# Run QuantLib reference validation
+# Run QuantLib reference validation (when implemented)
 pytest tests/reference/ -v
 
-# Start API server
+# Start API server (when implemented)
 uvicorn bondforge.api:app --reload
 
-# Start dashboard
+# Start dashboard (when implemented)
 streamlit run dashboard/app.py
 ```
 
@@ -285,4 +332,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Reference validation pending. Runtime implementation not yet available.*
+*BondForge – Built on specification. Package foundation implemented. Financial engine runtime and independent reference validation pending.*
