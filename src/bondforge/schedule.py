@@ -6,7 +6,6 @@ import calendar as month_calendar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Sequence
 
 from .calendars import HolidayCalendar, adjust_business_day
 from .day_count import year_fraction
@@ -341,7 +340,7 @@ def generate_coupon_schedule(
     boundaries = sorted(set(boundaries))
     if boundaries[0] != issue_date or boundaries[-1] != maturity_date:
         raise ValueError("generated schedule must begin at issue_date and end at maturity_date")
-    if any(left >= right for left, right in zip(boundaries, boundaries[1:])):
+    if any(left >= right for left, right in zip(boundaries, boundaries[1:], strict=False)):
         raise ValueError("coupon dates must be strictly increasing")
 
     raw_periods: list[tuple[date, date]] = list(zip(boundaries, boundaries[1:]))
