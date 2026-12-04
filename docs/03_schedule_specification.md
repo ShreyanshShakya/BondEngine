@@ -48,7 +48,7 @@ class ContractualCouponPeriod:
     day_count: DayCountConvention        # For year fraction
     is_stub: bool                        # True if first/last irregular
     stub_type: Optional[StubType]        # SHORT_FIRST, LONG_FIRST, etc.
-    year_fraction: float                 # Precomputed using day_count
+    year_fraction: Decimal               # Precomputed using day_count
     reference_periods: List[Tuple[date, date]]     # Complete nominal periods for ACT/ACT ICMA; empty otherwise
 ```
 
@@ -57,19 +57,17 @@ class ContractualCouponPeriod:
 Every contractual coupon period uses the half-open accrual interval
 `[accrual_start_date, accrual_end_date)`: the start date is included and the end date is excluded. The final contractual period ends at `maturity_date`, so its `accrual_end_date` equals the bond's maturity/termination date; no extra calendar day is added.
 
-For `THIRTY_E_360_ISDA`, pass the period's `accrual_end_date` as `d2`. Set `is_termination_date=True` only for the final period, where `d2 == maturity_date`; set it to False for earlier coupon periods. This ensures the ISDA §4.16(h) February month-end exception is applied to the actual end boundary and avoids confusing the maturity date with the following calendar day.
+For `THIRTY_E_360_ISDA`, pass the period's `accrual_end_date` as `end` and the bond's contractual `maturity_date` as `termination_date`. The engine applies the February month-end exception only when `end == termination_date`; day-31 adjustments always apply. This avoids confusing the maturity date with the following calendar day.
 
 ```python
-is_termination_date = (
-    bond.day_count == THIRTY_E_360_ISDA
-    and contractual_period.accrual_end_date == bond.maturity_date
-)
 year_fraction = year_fraction_30e_360_isda(
     contractual_period.accrual_start_date,
     contractual_period.accrual_end_date,
-    is_termination_date=is_termination_date,
+    termination_date=bond.maturity_date,
 )
 ```
+
+The production day-count API returns `Decimal` values. Keep the year fraction as Decimal when multiplying coupon rates and face values; convert only at external interfaces that explicitly require a floating-point value.
 
 ### 2.1.2 ACT/ACT ICMA Nominal Reference-Period Construction
 
