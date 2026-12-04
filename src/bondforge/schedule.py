@@ -303,14 +303,20 @@ def generate_coupon_schedule(
             nxt = _add_months(current, months, end_of_month_rule)
             if nxt <= current:
                 raise ValueError("coupon date generation did not advance")
-            if nxt >= final_anchor:
+            if nxt > final_anchor:
+                if last_coupon_date is not None:
+                    raise ValueError(
+                        "first_coupon_date and last_coupon_date must align to coupon frequency"
+                    )
+                break
+            if nxt == final_anchor:
                 break
             boundaries.append(nxt)
             current = nxt
-        if last_coupon_date is not None and last_coupon_date not in boundaries:
+        if last_coupon_date is not None:
             boundaries.append(last_coupon_date)
         boundaries.append(maturity_date)
-    elif selected_mode is GenerationMode.BACKWARD and last_coupon_date is not None:
+    elif last_coupon_date is not None:
         descending = [maturity_date, last_coupon_date]
         current = last_coupon_date
         while current > issue_date:
