@@ -43,7 +43,7 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Area | Current state | Evidence and limitation |
 |---|---|---|
 | Eight v1.2.1 specification documents | **SPECIFIED** | Documents define instrument, convention, schedule, pricing, analytics, API, invariant, and market-data contracts. |
-| BF-01–BF-11 specification remediations | **SPECIFIED** | The specification changes and their targeted checks are recorded in the corresponding pull requests. |
+| BF-01–BF-13 remediation PRs | **SPECIFIED** | The specification changes and their targeted checks are recorded in the corresponding pull requests. |
 | Targeted PR-level static assertions | **STATIC_CHECKED** | Individual remediation PRs report scoped static assertions. These are not a single end-to-end test run and do not establish runtime correctness. |
 | Day-count validation harness | **CONFIGURED_NOT_EXECUTED** | The harness contains 66 numeric formula/reference cases and rejection/status regressions. The script has not yet been run for acceptance. |
 | Stable regression inventory | **CONFIGURED_NOT_EXECUTED** | 80 stable regression IDs are present. Identifier presence and static grouping checks do not mean the cases have executed. |
@@ -80,7 +80,7 @@ The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven 
 
 ## 5. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-11 specification/tooling hardening work are recorded in the repository. That does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. That does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete. That does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
 
 Accordingly:
 - Do not label Phase 1 Complete while required runtime/reference execution remains pending.
@@ -114,4 +114,4 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 
-The next specification-hardening item is BF-13 cross-document consistency. After the specification sequence, runtime implementation and executable validation remain necessary before the project can claim full validation.
+The BF-01–BF-13 remediation sequence is recorded as merged. The next stage is runtime implementation and executable validation; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
