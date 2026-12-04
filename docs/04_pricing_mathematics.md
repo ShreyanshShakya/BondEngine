@@ -34,7 +34,7 @@ CURRENCY_DECIMALS = {"USD": 2, "EUR": 2, "GBP": 2, "JPY": 0}
 # Yield-solver tolerances and deterministic search limits
 YIELD_ABSOLUTE_TOLERANCE = 1e-10       # Yield-space absolute tolerance
 YIELD_RELATIVE_TOLERANCE = 1e-12       # Yield-space relative tolerance
-MAX_SOLVER_ITERATIONS = 100            # Shared Newton + Brent + bisection budget
+MAX_SOLVER_ITERATIONS = 100            # Default shared Newton + Brent + bisection budget
 MAX_NEWTON_STEPS = 20
 MAX_BRACKET_EXPANSIONS = 20
 PERIODIC_YIELD_LOWER_EPSILON = 1e-10   # Operational lower bound: -m + epsilon
