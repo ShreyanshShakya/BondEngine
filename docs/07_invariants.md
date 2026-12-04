@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01–BF-11 specification and validation-harness changes recorded; day-count and QuantLib execution pending; algorithm and implementation-level regression suites not yet implemented. See [validation status](09_validation_status.md).  
+**Status:** BF-01–BF-13 remediation changes recorded; day-count and QuantLib execution pending; algorithm and implementation-level regression suites not yet implemented. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -95,14 +95,14 @@ def batch_parity_equal(p1: Decimal, p2: Decimal) -> bool:
            diff / max(abs(p1), abs(p2)) < BATCH_PARITY_REL_TOL
 ```
 
-### 2.4 Determinism
+### 2.5 Determinism
 
 - **Identical inputs + identical environment** → **bitwise identical outputs**
 - Environment includes: Python version, NumPy version, OS, hardware (for float64)
 - **No non-deterministic operations**: no random seeds, no thread-dependent ordering, no hash randomization effects
 - Set `PYTHONHASHSEED=0` for multiprocessing reproducibility
 
-### 2.5 Rounding Sequence for Price Consistency (INV-02)
+### 2.6 Rounding Sequence for Price Consistency (INV-02)
 
 **To maintain `P_dirty = P_clean + AI` exactly in reported values:**
 
@@ -124,7 +124,7 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str) 
 
 **Why this order:** Dirty price is the fundamental present value. Accrued interest is a separate calculation. Clean price is derived. Rounding the two independent quantities and deriving the third guarantees the accounting identity holds in reported values.
 
-### 2.6 Currency Precision Registry Properties (INV-27)
+### 2.7 Currency Precision Registry Properties (INV-27)
 
 ```python
 def test_currency_codes_are_trimmed_and_normalized():
@@ -414,7 +414,7 @@ def test_act_act_icma_against_daywise_reference_oracle(
 
 `icma_accrual_strategy` must generate regular periods and short/long first and final stubs, including leap-year February and end-of-month schedules. Separate negative tests must reject reversed dates, unsupported frequencies, empty reference lists for non-zero accrual, overlapping periods, and incomplete coverage.
 
-### 4.5 Solver Properties
+### 4.6 Solver Properties
 
 ```python
 @given(bond_strategy, yield_strategy, settlement_strategy)
@@ -493,7 +493,7 @@ def test_max_iteration_returns_best_estimate_without_claiming_convergence():
 
 These tests cover the deterministic bracket schedule, external versus internal starting-estimate handling, bounded iteration accounting, and truthful terminal statuses. A non-converged best estimate is diagnostic only and must not be consumed as a solved YTM.
 
-### 4.5 Batch/Parallel Properties
+### 4.7 Batch/Parallel Properties
 
 ```python
 @given(list_of_bonds_strategy, yield_strategy, settlement_strategy)
@@ -511,7 +511,7 @@ def test_parallel_sequential_parity(bond, yield_rate, settlement):
     assert batch_parity_equal(parallel_result.clean_price, seq_result.clean_price)
 ```
 
-### 4.6 Curve Discount-Factor Origin Normalization
+### 4.8 Curve Discount-Factor Origin Normalization
 
 The following tests make the curve valuation-date origin explicit and exercise the non-zero settlement denominator.
 
@@ -560,7 +560,7 @@ def test_curve_based_equals_yield_based_flat(bond, flat_yield, settlement):
     assert prices_equal(curve_result.accrued_interest, yield_result.accrued_interest)
 ```
 
-### 4.7 Negative-Rate Curve Admissibility
+### 4.9 Negative-Rate Curve Admissibility
 
 These specification tests separate basic numerical validity from optional curve-shape policy.
 
@@ -619,7 +619,7 @@ def test_non_increasing_df_rule_is_opt_in():
 The linear-DF property is restricted to interpolation inside a bracketed pillar interval. It does not authorize extrapolation. The periodic-rate boundary tests enforce the strict inequality `rate > -m`; the same compounding-domain and finite-positive-DF checks apply to every evaluated curve value.
 
 
-### 4.8 Algorithm-Level Verification Matrix
+### 4.10 Algorithm-Level Verification Matrix
 
 The tests in this section are specification-level acceptance contracts for algorithms described in documents 02–08. They supplement the individual invariants and acceptance tables; they do not replace QuantLib reference validation in §5.
 
@@ -674,7 +674,7 @@ Use a discount-factor curve with implicit origin `(t=0, DF=1.00)` and market nod
 
 **Spline testability limitation:** document 08 states that `CUBIC_SPLINE` is C² continuous but does not state spline boundary conditions or knot-derivative construction. Until those choices are specified, acceptance may assert C² continuity, finite/positive in-domain DFs and compounding-domain compliance, but must not claim exact QuantLib or exact interior numeric parity for the spline algorithm. Record the unresolved boundary-condition choice as a specification gap rather than choosing one implicitly in a test.
 
-### 4.9 Property-Based Data Generation and Independent Oracle Rules
+### 4.11 Property-Based Data Generation and Independent Oracle Rules
 
 All property-based strategy names used in this document (including `bond_strategy`, `date_pair_strategy`, `yield_strategy`, `settlement_strategy`, `calendar_strategy`, `icma_accrual_strategy`, `curve_strategy`, `flat_curve_strategy` and `list_of_bonds_strategy`) are normative test-fixture contracts. Test implementations must make their generated domains explicit as follows:
 
@@ -701,7 +701,7 @@ Use Hypothesis with a reproducible profile equivalent to `@settings(max_examples
 5. Day-count oracles retain the independent day-enumeration/reference-period approaches already specified in §§4.4–4.5. QuantLib output is a separate reference result, not a substitute for a BondForge formula oracle.
 6. A parity test may compare two production execution paths, but it cannot be the only correctness test for either path. At least one independent expected-value or invariant test is also required for each path.
 
-### 4.10 Algorithm-Test Result and Evidence Requirements
+### 4.12 Algorithm-Test Result and Evidence Requirements
 
 For each `ALG-01` through `ALG-08`, the test report must record: algorithm ID and specification revision; deterministic fixture IDs; property-test example count/profile; oracle source or derivation; numeric tolerance or exact-comparison rule; pass/fail counts; skipped or unsupported cases; and retained regression cases.
 
@@ -713,7 +713,7 @@ For each `ALG-01` through `ALG-08`, the test report must record: algorithm ID an
 
 ---
 
-### 4.11 Regression Coverage and Defect-Fix Retention
+### 4.13 Regression Coverage and Defect-Fix Retention
 
 Regression coverage is cumulative. A correction is not considered protected merely because its original targeted check passed once. The defect that motivated each BF-01 through BF-10 remediation must remain represented by a stable test case with an independently reviewable expected result.
 
