@@ -16,7 +16,7 @@ P_dirty(y) - P_market = 0
 ```
 Where `P_market` is the observed dirty price (clean + accrued).
 
-### 1.2 Algorithm: Safeguarded Newton-Raphson with Bisection Fallback
+### 1.2 Solver Contract: Bounded Safeguarded Newton-Raphson with Brent-Dekker and Bisection
 
 ```python
 def solve_yield(
@@ -32,9 +32,26 @@ def solve_yield(
 ) -> YieldResult:
 ```
 
-#### 1.2.1 Initial Guess
+#### 1.2.1 Input and Search-Domain Contract
 
-If not provided, use **approximate yield formula**:
+- `market_dirty_price` must be finite and strictly positive.
+- `settlement_date` must be strictly before maturity. At maturity there is no remaining time value from which to identify a yield.
+- The pricing function uses the same eligible future cash flows and day-count fractions as yield-based bond pricing.
+- The supported mathematical domain for periodic compounding is `y > -m`, where `m ∈ {1, 2, 4, 12}`. For continuous compounding it is all real `y`.
+- The solver uses the following finite operational search bounds to avoid unbounded search and to define a reproducible failure boundary. These are search limits, not a change to the mathematical compounding domain.
+
+| Compounding | Mathematical domain | Operational search interval |
+|---|---|---|
+| Periodic, frequency `m` | `y > -m` | `[-m + 1e-10, 10.0]` |
+| Continuous | `y ∈ ℝ` | `[-10.0, 10.0]` |
+
+An externally supplied `initial_guess` must be finite and lie inside the operational search interval. Reject an out-of-range caller-supplied guess; do not silently clamp it. If the solver generates its own approximate starting guess, replace a non-finite generated value with `0.0` and clamp a finite value to the operational interval.
+
+A root outside the operational interval is not returned as a valid solution. If no sign-changing bracket exists within that interval, return `BRACKET_FAILED`.
+
+#### 1.2.2 Initial Guess
+
+If the caller does not supply an initial guess, use the approximate yield formula:
 
 ```
 y₀ ≈ (C + (F - P) / T) / ((F + P) / 2)
@@ -46,115 +63,148 @@ Where:
 - `P` = Market dirty price
 - `T` = Approximate years to maturity (Actual/365 from settlement to maturity)
 
-**For zero-coupon bonds:** `y₀ = (F/P)^(1/T) - 1` (annual compounding equivalent)
+For zero-coupon bonds, use `y₀ = (F/P)^(1/T) - 1` as an annual-compounding-equivalent starting estimate. This is only a starting estimate; all subsequent pricing evaluations use the requested compounding convention.
 
-**Domain validation:** Reject externally supplied initial guesses outside valid yield domain (`y ≤ -m` for periodic compounding). Generate valid internal guesses automatically.
+#### 1.2.3 Deterministic Bracket Search
 
-#### 1.2.2 Newton-Raphson Iteration (Corrected Derivative)
+Let `L` and `U` be the operational lower and upper search bounds and let `c` be the validated or internally bounded starting estimate.
+
+```python
+def find_bracket(c, L, U, f):
+    radius = max(0.01, 0.10 * abs(c))
+
+    for _ in range(20):  # MAX_BRACKET_EXPANSIONS
+        y_low = max(L, c - radius)
+        y_high = min(U, c + radius)
+
+        if not y_low < y_high:
+            break
+
+        f_low = f(y_low)
+        f_high = f(y_high)
+
+        if not is_finite(f_low) or not is_finite(f_high):
+            raise DomainError("Non-finite pricing function at bracket endpoint")
+
+        if f_low == 0.0:
+            return ExactRoot(y_low)
+        if f_high == 0.0:
+            return ExactRoot(y_high)
+        if (f_low < 0.0 < f_high) or (f_high < 0.0 < f_low):
+            return (y_low, y_high)
+
+        if y_low == L and y_high == U:
+            break
+
+        radius *= 2.0
+
+    raise BracketFailedError("No sign-changing bracket within search bounds")
+```
+
+where `f(y) = P_dirty(y) - P_market`.
+
+The first interval is centered on `c`. Each failed attempt doubles the radius symmetrically around the same center and clips the endpoints to `[L, U]`. This schedule handles positive, negative, and zero starting estimates without sign-dependent expansion logic. A bracket is accepted only when its endpoints have opposite signs; exact endpoint roots are checked before the sign test. Bracket expansion is limited to 20 attempts and is not counted in the solver's `iterations` field.
+
+#### 1.2.4 Safeguarded Newton-Raphson
+
+After a sign-changing bracket is found:
 
 ```
-y_{n+1} = y_n - f(y_n) / f'(y_n)
+y_next = y_current - f(y_current) / f'(y_current)
+```
 
 Where:
-f(y) = P_dirty(y) - P_market
-f'(y) = -Modified_Duration(y) × P_dirty(y)          [Periodic compounding]
-f'(y) = -Macaulay_Duration(y) × P_dirty(y)          [Continuous compounding]
+
+```
+f'(y) = -Modified_Duration(y) × P_dirty(y)    [Periodic compounding]
+f'(y) = -Macaulay_Duration(y) × P_dirty(y)    [Continuous compounding]
 ```
 
-**Derivation for periodic compounding:**
+The derivative definitions and derivation are given below. A Newton candidate is accepted only when all of the following hold:
+
+1. The derivative and candidate are finite, and `|f'(y)| ≥ 1e-14`.
+2. The candidate lies strictly inside the current bracket and inside the operational search interval.
+3. The candidate reduces the absolute price residual.
+
+Update the sign-changing bracket after every accepted candidate. Perform at most 20 Newton iterations. If a candidate fails any safeguard, or the Newton-step limit is reached without convergence, switch to the bracketed fallback; never evaluate an out-of-domain candidate and never clamp an iteration generated by Newton-Raphson.
+
+**Derivative for periodic compounding:**
+
 ```
 P = Σ CF_i × (1 + y/m)^(-m × t_i)
-dP/dy = Σ CF_i × (-m × t_i) × (1 + y/m)^(-m × t_i - 1) × (1/m)
-      = -Σ CF_i × t_i × (1 + y/m)^(-m × t_i) / (1 + y/m)
-      = -P × Σ [t_i × PV(CF_i) / P] / (1 + y/m)
+dP/dy = -Σ CF_i × t_i × (1 + y/m)^(-m × t_i)
       = -P × MacD / (1 + y/m)
       = -P × ModD
 ```
 
-**For continuous compounding:**
+**Derivative for continuous compounding:**
+
 ```
 P = Σ CF_i × exp(-y × t_i)
 dP/dy = -Σ CF_i × t_i × exp(-y × t_i)
       = -P × MacD
 ```
 
-**Critical:** The derivative does NOT include an extra `(1 + y/m)` denominator. The v1.1 specification had `f'(y) = -ModD × P / (1 + y/m)` which was incorrect.
+The periodic derivative is `-P × ModD`; do not divide it by `(1 + y/m)` a second time.
 
-#### 1.2.3 Safeguards
+#### 1.2.5 Brent-Dekker and Bisection Fallback
 
-| Safeguard | Threshold | Action |
-|-----------|-----------|--------|
-| Derivative near zero | `|f'(y)| < 1e-14` | Switch to bisection |
-| Iteration diverges | `|y_{n+1} - y_n|` increasing | Bracket and bisect |
-| Yield outside domain | `y ≤ -m` (periodic) | Clamp to `(-m + ε, max_yield)` |
-| Max iterations reached | `n ≥ max_iter` | Return best estimate + `MAX_ITER` status |
+- Use Brent-Dekker on the current sign-changing bracket when safeguarded Newton-Raphson cannot provide a safe improving step.
+- Preserve the bracket on every iteration.
+- If a Brent interpolation proposal is non-finite or falls outside the current open bracket, use the bracket midpoint for that iteration (bisection).
+- If a midpoint evaluation is non-finite, return `DOMAIN_ERROR`; do not clamp, substitute, or silently repair the value.
+- The maximum iteration count is shared across Newton, Brent-Dekker, and bisection. Fallback iterations do not receive a new budget.
 
-#### 1.2.4 Bracketed Fallback (Bisection)
+#### 1.2.6 Convergence and Tolerances
+
+The request's `abs_tolerance` and `rel_tolerance` are yield-space tolerances. At candidate yield `y`:
 
 ```
-1. Find bracket [y_low, y_high] where f(y_low) × f(y_high) < 0
-   - Start from initial guess ± 1%
-   - Expand exponentially toward domain boundaries until sign change or domain boundary
-   - Maximum 20 bracket expansion attempts
-2. Bisection until |y_high - y_low| < abs_tol
+yield_tolerance = abs_tolerance + rel_tolerance × abs(y)
+price_tolerance = max(
+    PRICE_ABSOLUTE_TOLERANCE,
+    PRICE_RELATIVE_TOLERANCE × abs(market_dirty_price)
+)
 ```
 
-**Exact Bracketing Algorithm:**
+A candidate is `CONVERGED` only when:
 
-```python
-def find_bracket(y_center, compounding, lower_bound, upper_bound):
-    if y_center > 0:
-        y_low = max(y_center * 0.9, lower_bound)
-        y_high = min(y_center * 1.1, upper_bound)
-    elif y_center < 0:
-        y_low = max(y_center * 1.1, lower_bound)   # More negative
-        y_high = min(y_center * 0.9, upper_bound)   # Less negative
-    else:
-        y_low, y_high = lower_bound * 0.1, upper_bound * 0.1
-    
-    # Check exact endpoints
-    f_low, f_high = f(y_low), f(y_high)
-    if f_low == 0: return y_low
-    if f_high == 0: return y_high
-    
-    max_expansions = 20
-    for _ in range(max_expansions):
-        if f_low * f_high < 0:
-            return y_low, y_high
-        if abs(f_low) < abs(f_high):
-            y_high = min(y_high * 2, upper_bound)
-        else:
-            y_low = max(y_low / 2, lower_bound)
-        f_low, f_high = f(y_low), f(y_high)
-    
-    raise BracketFailedError("Could not bracket root within domain")
-```
+- `abs(P_dirty(y) - P_market) <= price_tolerance`; and
+- either the finite Newton correction `abs(f(y) / f'(y)) <= yield_tolerance`, or the current bracket half-width is no greater than `yield_tolerance`.
 
-**Critical Rules:**
-- Always ensure `y_low < y_high`
-- Handle positive/negative/zero initial guesses correctly
-- Check exact endpoint roots before expansion
-- Expand toward bounds systematically
-- Maximum 20 bracket expansion attempts
-- Raise `BracketFailedError` if no sign-changing bracket exists
+An exactly evaluated root (`f(y) == 0.0`) is immediately converged. A small price residual alone is not sufficient when the derivative is near zero and the yield error cannot be bounded.
+
+The default values are `abs_tolerance=1e-10`, `rel_tolerance=1e-12`, and `max_iterations=100`. Valid request ranges are `0 < abs_tolerance <= 1e-6`, `0 < rel_tolerance <= 1e-8`, and `10 <= max_iterations <= 1000`. All tolerance values must be finite.
+
+#### 1.2.7 Iteration and Failure Semantics
+
+- `iterations` counts candidate solver iterations after bracketing; it includes Newton, Brent-Dekker, and bisection steps, but excludes the bounded bracket-expansion attempts.
+- Track the finite candidate with the smallest absolute price residual. Return that best candidate on iteration exhaustion with `converged=False` and status `MAX_ITER`.
+- Return `BRACKET_FAILED` when no sign-changing bracket is found within the operational bounds after at most 20 expansions.
+- Return `DOMAIN_ERROR` when the pricing function or required numerical quantity is non-finite at an evaluated in-domain point.
+- Return `CONVERGED` only under the convergence criteria above.
+- Never report `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED` as a converged result.
+
+For conventional bonds with strictly positive eligible cash flows, dirty price is strictly decreasing in yield and a root, when it lies in the operational interval, is unique. With signed cash flows, multiple or absent roots are possible; the deterministic bracket search returns the first sign-changing interval encountered around the starting estimate and does not claim global uniqueness.
 
 ### 1.3 Negative Yield Support
 
-- **Valid domain:** `y > -m` for periodic compounding (where `m` = compounding frequency)
-- **Continuous:** `y ∈ ℝ` (no lower bound)
-- **Solver behavior:** Reject invalid externally supplied guesses; bracket search respects domain bounds
+- Negative yields are supported whenever they lie inside the compounding's mathematical domain and operational search interval.
+- Periodic compounding requires `y > -m`; the search lower bound is `-m + 1e-10`.
+- Continuous compounding has no mathematical lower bound; the operational search interval is `[-10, 10]`.
+- Reject caller-supplied initial guesses outside the operational interval. Only internally generated starting estimates may be bounded automatically.
 
 ### 1.4 Output
 
 ```python
 @dataclass
 class YieldResult:
-    yield_rate: Decimal           # Annual yield (decimal)
+    yield_rate: Decimal           # Best estimate; not a root unless converged=True
     compounding: CompoundingFrequency
-    iterations: int
+    iterations: int               # Newton + Brent-Dekker + bisection candidate steps
     converged: bool
-    final_residual: float         # |P_calc - P_market|
-    status: SolverStatus          # CONVERGED, MAX_ITER, DOMAIN_ERROR, BRACKET_FAILED
+    final_residual: float          # Absolute |P_calc - P_market|
+    status: SolverStatus           # CONVERGED, MAX_ITER, DOMAIN_ERROR, BRACKET_FAILED
 ```
 
 ---
