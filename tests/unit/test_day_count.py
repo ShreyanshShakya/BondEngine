@@ -6,7 +6,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from bondforge.day_count import (
     year_fraction,
@@ -93,7 +94,12 @@ class TestActActIcma:
     @pytest.mark.parametrize("frequency", [0, 3, 6, 52, True])
     def test_rejects_unsupported_frequency(self, frequency: int) -> None:
         with pytest.raises(ValueError, match="frequency"):
-            year_fraction_act_act_icma(d("2025-01-01"), d("2025-02-01"), [(d("2025-01-01"), d("2025-07-01"))], frequency)
+            year_fraction_act_act_icma(
+                d("2025-01-01"),
+                d("2025-02-01"),
+                [(d("2025-01-01"), d("2025-07-01"))],
+                frequency,
+            )
 
     def test_rejects_missing_reference_periods(self) -> None:
         with pytest.raises(ValueError, match="requires nominal reference periods"):
@@ -107,13 +113,17 @@ class TestActActIcma:
             [(d("2025-01-01"), d("2025-01-15")), (d("2025-01-16"), d("2025-03-01"))],
         ],
     )
-    def test_rejects_overlapping_out_of_order_or_gapped_periods(self, periods: list[tuple[date, date]]) -> None:
+    def test_rejects_overlapping_out_of_order_or_gapped_periods(
+        self, periods: list[tuple[date, date]]
+    ) -> None:
         with pytest.raises(ValueError):
             year_fraction_act_act_icma(d("2025-01-01"), d("2025-03-01"), periods, 2)
 
     def test_rejects_incomplete_coverage(self) -> None:
         with pytest.raises(ValueError, match="cover accrual end"):
-            year_fraction_act_act_icma(d("2025-01-01"), d("2025-03-01"), [(d("2025-01-01"), d("2025-02-01"))], 2)
+            year_fraction_act_act_icma(
+                d("2025-01-01"), d("2025-03-01"), [(d("2025-01-01"), d("2025-02-01"))], 2
+            )
 
 
 class TestThirty360US:
@@ -162,23 +172,31 @@ class TestThirtyE360ISDA:
             ("2025-01-31", "2025-01-31", "2025-01-31", 0),
         ],
     )
-    def test_isda_2006_section_4_16h_cases(self, start: str, end: str, termination: str, numerator: int) -> None:
+    def test_isda_2006_section_4_16h_cases(
+        self, start: str, end: str, termination: str, numerator: int
+    ) -> None:
         assert year_fraction_30e_360_isda(
             d(start), d(end), termination_date=d(termination)
         ) == Decimal(numerator) / 360
 
     def test_requires_contractual_termination_date(self) -> None:
         with pytest.raises(ValueError, match="termination_date"):
-            year_fraction(d("2025-01-31"), d("2025-02-28"), DayCountConvention.THIRTY_E_360_ISDA)
+            year_fraction(
+                d("2025-01-31"), d("2025-02-28"), DayCountConvention.THIRTY_E_360_ISDA
+            )
 
     def test_rejects_termination_date_before_period_end(self) -> None:
         with pytest.raises(ValueError, match="on or after"):
-            year_fraction_30e_360_isda(d("2025-01-01"), d("2025-02-01"), termination_date=d("2025-01-31"))
+            year_fraction_30e_360_isda(
+                d("2025-01-01"), d("2025-02-01"), termination_date=d("2025-01-31")
+            )
 
 
 class TestDispatcherAndValidation:
     @pytest.mark.parametrize("convention", list(DayCountConvention))
-    def test_equal_dates_return_zero_for_every_convention(self, convention: DayCountConvention) -> None:
+    def test_equal_dates_return_zero_for_every_convention(
+        self, convention: DayCountConvention
+    ) -> None:
         same = d("2025-01-31")
         kwargs: dict[str, object] = {}
         if convention is DayCountConvention.ACT_ACT_ICMA:
@@ -191,9 +209,20 @@ class TestDispatcherAndValidation:
     def test_rejects_reversed_dates(self, convention: DayCountConvention) -> None:
         with pytest.raises(ValueError, match="less than or equal"):
             if convention is DayCountConvention.ACT_ACT_ICMA:
-                year_fraction(d("2025-02-01"), d("2025-01-01"), convention, reference_periods=[(d("2025-01-01"), d("2025-07-01"))], frequency=2)
+                year_fraction(
+                    d("2025-02-01"),
+                    d("2025-01-01"),
+                    convention,
+                    reference_periods=[(d("2025-01-01"), d("2025-07-01"))],
+                    frequency=2,
+                )
             elif convention is DayCountConvention.THIRTY_E_360_ISDA:
-                year_fraction(d("2025-02-01"), d("2025-01-01"), convention, termination_date=d("2025-12-31"))
+                year_fraction(
+                    d("2025-02-01"),
+                    d("2025-01-01"),
+                    convention,
+                    termination_date=d("2025-12-31"),
+                )
             else:
                 year_fraction(d("2025-02-01"), d("2025-01-01"), convention)
 
@@ -235,7 +264,9 @@ def test_act_act_isda_matches_independent_day_enumeration(start: date, days: int
     first_days=st.integers(min_value=1, max_value=180),
     second_days=st.integers(min_value=1, max_value=180),
 )
-def test_icma_matches_independent_daywise_reference_oracle(start: date, first_days: int, second_days: int) -> None:
+def test_icma_matches_independent_daywise_reference_oracle(
+    start: date, first_days: int, second_days: int
+) -> None:
     middle = start + timedelta(days=first_days)
     end = middle + timedelta(days=second_days)
     references = [(start, middle), (middle, end)]
