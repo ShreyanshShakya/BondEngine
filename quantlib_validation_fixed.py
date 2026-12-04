@@ -475,6 +475,14 @@ def run_validation():
 
                 print(f"{status} | {convention_name:25s} | {d1} -> {d2} | {description}")
                 print(f"         Expected: {expected_value:.10f} | Got: {yf:.10f} | Diff: {diff:.2e}")
+                if convention_name == 'ACT_ACT_ICMA':
+                    print(
+                        f"         Nominal reference period: {extra_params[0]} -> {extra_params[1]} "
+                        f"| Coupon frequency: {extra_params[2]}"
+                    )
+                elif convention_name == 'THIRTY_E_360_ISDA_QL':
+                    print(f"         Contractual Termination Date: {extra_params}")
+                print(f"         Tolerance: {tolerance:.2e}")
 
             print()
 
