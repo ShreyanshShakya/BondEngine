@@ -107,7 +107,7 @@ class GenerationMode(str, Enum):
     FORWARD = "FORWARD"
 ```
 
-### 2.8 Ex-Coupon Convention
+### 2.9 Ex-Coupon Convention
 
 ```python
 class ExCouponConvention(str, Enum):
@@ -116,7 +116,7 @@ class ExCouponConvention(str, Enum):
     MARKET_SPECIFIC = "MARKET_SPECIFIC"
 ```
 
-### 2.9 Solver Status
+### 2.10 Solver Status
 
 ```python
 class SolverStatus(str, Enum):
@@ -131,7 +131,7 @@ class SolverStatus(str, Enum):
 - `DOMAIN_ERROR`: the pricing function is non-finite at an evaluated in-domain yield; a non-finite Newton derivative alone triggers Brent-Dekker fallback.
 - `BRACKET_FAILED`: no sign-changing bracket was found inside the operational search interval after at most 20 expansions.
 
-### 2.10 Pricing Status
+### 2.11 Pricing Status
 
 ```python
 class PricingStatus(str, Enum):
@@ -141,7 +141,7 @@ class PricingStatus(str, Enum):
     SOLVER_FAILED = "SOLVER_FAILED"
 ```
 
-### 2.10 Pricing Mode
+### 2.12 Pricing Mode
 
 ```python
 class PricingMode(str, Enum):
@@ -149,7 +149,7 @@ class PricingMode(str, Enum):
     CURVE_BASED = "CURVE_BASED"
 ```
 
-### 2.11 Interpolation Method
+### 2.13 Interpolation Method
 
 ```python
 class InterpolationMethod(str, Enum):
@@ -160,7 +160,7 @@ class InterpolationMethod(str, Enum):
     FLAT_FORWARD = "FLAT_FORWARD"
 ```
 
-### 2.12 Curve Type
+### 2.14 Curve Type
 
 ```python
 class CurveType(str, Enum):
@@ -370,15 +370,440 @@ class CurveNodeInput(BaseModel):
 ```python
 class DiscountCurveInput(BaseModel):
     curve_id: str = Field(..., min_length=1, max_length=64)
-    currency: str = Field(..., pattern=r'^[A-Z]{3}$')
+    currency: str = Field(..., pattern=r'^[A-Za-z]{3}
+```
+
+### 4.3 Yield Curve Input
+
+```python
+class YieldCurveInput(BaseModel):
+    curve_id: str = Field(..., min_length=1, max_length=64)
+    currency: str = Field(..., pattern=r'^[A-Za-z]{3}$')
     valuation_date: date
+    # Yield curves are zero-rate or par-rate inputs; both require compounding.
     curve_type: CurveType = CurveType.ZERO_RATES
     nodes: List[CurveNodeInput] = Field(..., min_length=2)
     interpolation: InterpolationMethod = InterpolationMethod.LINEAR_ZERO
     day_count: DayCountConvention
-    compounding: Optional[CompoundingFrequency] = None  # Required for ZERO_RATES/PAR_RATES
+    compounding: CompoundingFrequency
     source: Optional[str] = None
     timestamp: Optional[datetime] = None
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value):
+        return normalize_currency_code(value)
+
+    @model_validator(mode="after")
+    def validate_currency_and_curve_type(self):
+        DEFAULT_CURRENCY_REGISTRY.get(self.currency)
+        if self.curve_type not in {CurveType.ZERO_RATES, CurveType.PAR_RATES}:
+            raise ValueError("YieldCurveInput supports only ZERO_RATES and PAR_RATES")
+        return self
+```
+
+### 4.4 Market Data Input
+
+```python
+class MarketDataInput(BaseModel):
+    as_of_date: date
+    currency: str = Field(..., pattern=r'^[A-Za-z]{3}$')
+    discount_curve: DiscountCurveInput
+    yield_curves: Dict[str, YieldCurveInput] = Field(default_factory=dict)
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value):
+        return normalize_currency_code(value)
+
+    @model_validator(mode="after")
+    def validate_currency_support(self):
+        DEFAULT_CURRENCY_REGISTRY.get(self.currency)
+        if self.discount_curve.currency != self.currency:
+            raise ValueError("Market-data currency must match the discount-curve currency")
+        for curve_name, curve in self.yield_curves.items():
+            if curve.currency != self.currency:
+                raise ValueError(f"Market-data currency must match yield curve {curve_name}")
+        return self
+```
+
+### 4.5 Curve Pricing Request
+
+```python
+class CurvePricingRequest(BaseModel):
+    bond: BondInput
+    settlement_date: date
+    discount_curve_id: str
+    ex_coupon_days: Optional[int] = Field(None, ge=0, le=30)
+    pricing_mode: PricingMode = PricingMode.CURVE_BASED
+```
+
+---
+
+After resolving `discount_curve_id` from the curve registry, the pricing service must compare the normalized `bond.currency` with the resolved curve currency. If they differ, reject the request with `CURVE_CURRENCY_MISMATCH`; the Pydantic request model cannot perform this registry-dependent check by itself.
+
+## 5. Response Models
+
+### 5.1 Cash Flow Detail
+
+```python
+class CashFlow(BaseModel):
+    period: int
+    payment_date: date              # Adjusted payment date
+    accrual_start_date: date        # Contractual
+    accrual_end_date: date          # Contractual
+    coupon_amount: str              # Decimal string
+    principal_amount: str           # Decimal string (0 except maturity)
+    total_amount: str               # Decimal string
+    year_fraction: float            # For audit
+    discount_factor: float          # For audit
+    present_value: str              # Decimal string
+    coupon_excluded: bool = False   # True if ex-coupon excluded this coupon
+```
+
+### 5.2 Pricing Result
+
+```python
+class PricingResult(BaseModel):
+    bond_id: str
+    clean_price: str
+    dirty_price: str
+    accrued_interest: str
+    yield_to_maturity: str
+    macaulay_duration: float
+    modified_duration: float
+    convexity: float
+    dv01: str
+    cash_flows: List[CashFlow]
+    pricing_method: str = "YIELD_DISCOUNTING"
+    day_count: DayCountConvention
+    compounding: CompoundingFrequency
+    business_day_convention: BusinessDayConvention
+    calendar: CalendarCode
+    settlement_date: date
+    status: PricingStatus
+    error_message: Optional[str] = None
+    warnings: List[str] = Field(default_factory=list)
+```
+
+### 5.3 Analytics Result
+
+```python
+class AnalyticsResult(BaseModel):
+    bond_id: str
+    yield_to_maturity: str
+    macaulay_duration: float
+    modified_duration: float
+    convexity: float
+    dv01: str
+    price_sensitivity: Optional[SensitivityResult] = None
+    demand_elasticity: Optional[ElasticityResult] = None
+    status: PricingStatus
+    error_message: Optional[str] = None
+```
+
+### 5.4 Sensitivity Result
+
+```python
+class SensitivityResult(BaseModel):
+    base_price: str
+    scenarios: Dict[str, ScenarioResult]
+    
+class ScenarioResult(BaseModel):
+    price: str
+    price_change: str
+    yield_shift_bps: int
+```
+
+### 5.5 Elasticity Result (Corrected: No Optimal Price)
+
+```python
+class ElasticityResult(BaseModel):
+    reference_price: str
+    reference_quantity: str
+    elasticity: str
+    current_price: str
+    implied_quantity: str
+    revenue_at_current: str
+    # No optimal_price or optimal_revenue - constant elasticity has no interior maximum
+```
+
+### 5.6 Yield Solver Result
+
+```python
+class YieldSolverResult(BaseModel):
+    bond_id: str
+    yield_rate: str            # Best estimate; only a root when converged=True
+    compounding: CompoundingFrequency
+    iterations: int            # Newton + Brent-Dekker + bisection candidate steps
+    converged: bool
+    final_residual: float      # Absolute |P_calc - P_market|
+    solver_status: SolverStatus
+    error_message: Optional[str] = None
+```
+
+The solver core returns this result for every terminal status. `error_message` is empty for `CONVERGED` and populated for every non-converged terminal status. At the HTTP boundary, return the result normally for `CONVERGED`. For `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED`, return HTTP 422 with `SOLVER_DID_NOT_CONVERGE`; put the serialized `YieldSolverResult` (including status, best estimate, iteration count, and residual) in `ErrorResponse.error.details`.
+
+### 5.7 Curve Validation Result
+
+```python
+class CurveValidationResult(BaseModel):
+    curve_id: str
+    valid: bool
+    errors: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
+    node_count: int
+    tenor_range: str  # e.g., "1M - 30Y"
+```
+
+### 5.8 Curve Pricing Response
+
+```python
+class CurvePricingResponse(BaseModel):
+    bond_id: str
+    clean_price: str
+    dirty_price: str
+    accrued_interest: str
+    discount_curve_id: str
+    cash_flows: List[CashFlow]
+    settlement_date: date
+    status: PricingStatus
+    error_message: Optional[str] = None
+    warnings: List[str] = Field(default_factory=list)
+```
+
+### 5.9 Batch Response
+
+```python
+class BatchPricingResponse(BaseModel):
+    results: List[PricingResult]
+    summary: BatchSummary
+
+class BatchSummary(BaseModel):
+    total: int
+    succeeded: int
+    failed: int
+    validation_errors: int
+    calculation_errors: int
+```
+
+### 5.10 Error Response
+
+```python
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: Optional[Dict[str, Any]] = None
+    request_id: Optional[str] = None
+```
+
+### 5.11 Error Codes
+
+| Code | HTTP Status | Description |
+|------|-------------|-------------|
+| `VALIDATION_ERROR` | 400 | Input validation failed |
+| `INVALID_DATE` | 400 | Date parsing or logic error |
+| `INVALID_CURRENCY` | 400 | Currency code is not exactly three ASCII letters |
+| `UNSUPPORTED_CURRENCY` | 400 | Currency code has no entry in the loaded precision registry |
+| `INVALID_YIELD` | 400 | Yield or caller-supplied initial guess outside the supported domain/search interval |
+| `MATURITY_BEFORE_SETTLEMENT` | 400 | Settlement after maturity |
+| `YIELD_UNDEFINED_AT_MATURITY` | 400 | Yield solving requested on or after maturity |
+| `SETTLEMENT_BEFORE_ISSUE` | 400 | Settlement before issue date |
+| `UNSUPPORTED_CONVENTION` | 400 | Unknown enum value |
+| `SOLVER_DID_NOT_CONVERGE` | 422 | Yield solver failed |
+| `CALCULATION_ERROR` | 500 | Internal calculation failure |
+| `CALENDAR_NOT_FOUND` | 404 | Calendar code not registered |
+| `CURVE_NOT_FOUND` | 404 | Discount curve ID not found |
+| `CURVE_VALIDATION_ERROR` | 400 | Curve validation failed |
+| `CURVE_CURRENCY_MISMATCH` | 400 | Bond currency differs from the resolved discount-curve currency |
+| `MISSING_CURVE_ID` | 400 | discount_curve_id required for CURVE_BASED |
+
+---
+
+## 6. Example Requests/Responses
+
+### 6.1 Pricing Request (Yield-Based)
+
+```json
+{
+  "bond": {
+    "bond_id": "US_TREASURY_2031",
+    "instrument_type": "FIXED_RATE",
+    "face_value": "1000.00",
+    "coupon_rate": "0.08",
+    "issue_date": "2026-01-15",
+    "maturity_date": "2031-01-15",
+    "coupon_frequency": 2,
+    "day_count": "ACT_ACT_ISDA",
+    "business_day_convention": "MODIFIED_FOLLOWING",
+    "calendar": "US",
+    "currency": "USD"
+  },
+  "settlement_date": "2026-03-15",
+  "yield_rate": "0.075",
+  "compounding": "SEMIANNUAL"
+}
+```
+
+### 6.2 Pricing Request (Curve-Based)
+
+```json
+{
+  "bond": {
+    "bond_id": "US_TREASURY_2031",
+    "instrument_type": "FIXED_RATE",
+    "face_value": "1000.00",
+    "coupon_rate": "0.08",
+    "issue_date": "2026-01-15",
+    "maturity_date": "2031-01-15",
+    "coupon_frequency": 2,
+    "day_count": "ACT_ACT_ISDA",
+    "business_day_convention": "MODIFIED_FOLLOWING",
+    "calendar": "US",
+    "currency": "USD"
+  },
+  "settlement_date": "2026-03-15",
+  "yield_rate": "0.075",
+  "compounding": "SEMIANNUAL",
+  "pricing_mode": "CURVE_BASED",
+  "discount_curve_id": "USD_OIS_2026-03-15"
+}
+```
+
+### 6.3 Discount Curve Input
+
+```json
+{
+  "curve_id": "USD_OIS_2026-03-15",
+  "currency": "USD",
+  "valuation_date": "2026-03-15",
+  "curve_type": "ZERO_RATES",
+  "nodes": [
+    {"tenor": "1M", "value": "0.045"},
+    {"tenor": "3M", "value": "0.046"},
+    {"tenor": "6M", "value": "0.047"},
+    {"tenor": "1Y", "value": "0.048"},
+    {"tenor": "2Y", "value": "0.049"},
+    {"tenor": "5Y", "value": "0.050"},
+    {"tenor": "10Y", "value": "0.051"},
+    {"tenor": "30Y", "value": "0.052"}
+  ],
+  "interpolation": "LINEAR_ZERO",
+  "day_count": "ACT_360",
+  "compounding": "SEMIANNUAL"
+}
+```
+
+### 6.4 Pricing Response
+
+```json
+{
+  "bond_id": "US_TREASURY_2031",
+  "clean_price": "1025.42",
+  "dirty_price": "1032.09",
+  "accrued_interest": "6.67",
+  "yield_to_maturity": "0.075",
+  "macaulay_duration": 4.12,
+  "modified_duration": 3.97,
+  "convexity": 19.82,
+  "dv01": "0.41",
+  "cash_flows": [
+    {
+      "period": 1,
+      "payment_date": "2026-07-15",
+      "accrual_start_date": "2026-01-15",
+      "accrual_end_date": "2026-07-15",
+      "coupon_amount": "40.00",
+      "principal_amount": "0.00",
+      "total_amount": "40.00",
+      "year_fraction": 0.4986,
+      "discount_factor": 0.9632,
+      "present_value": "38.53",
+      "coupon_excluded": false
+    }
+  ],
+  "pricing_method": "YIELD_DISCOUNTING",
+  "day_count": "ACT_ACT_ISDA",
+  "compounding": "SEMIANNUAL",
+  "business_day_convention": "MODIFIED_FOLLOWING",
+  "calendar": "US",
+  "settlement_date": "2026-03-15",
+  "status": "SUCCESS"
+}
+```
+
+### 6.5 Validation Error Response
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid bond parameters",
+    "details": {
+      "field_errors": [
+        {"field": "coupon_rate", "message": "Fixed-rate bond must have coupon_rate > 0"},
+        {"field": "maturity_date", "message": "Maturity date must be after issue date"}
+      ]
+    },
+    "request_id": "req_abc123"
+  }
+}
+```
+
+---
+
+## 7. Acceptance Criteria
+
+| ID | Requirement | Test |
+|----|-------------|------|
+| SCHEMA-01 | All enums reject unknown values | 400 with VALIDATION_ERROR |
+| SCHEMA-02 | Decimal fields accept string format | "1000.00" parsed correctly |
+| SCHEMA-03 | Negative yields accepted for valid domain | -0.005 works with semi-annual |
+| SCHEMA-04 | Yield domain validation rejects y ≤ -m | -0.51 with semi-annual → 400 |
+| SCHEMA-05 | Settlement after maturity rejected | 400 MATURITY_BEFORE_SETTLEMENT |
+| SCHEMA-06 | Settlement before issue rejected | 400 SETTLEMENT_BEFORE_ISSUE |
+| SCHEMA-07 | Batch request size limited | >10000 → 400 |
+| SCHEMA-08 | Response includes convention traceability | All convention fields present |
+| SCHEMA-09 | Cash flows include contractual + adjusted dates | Both date types in each CF |
+| SCHEMA-10 | Error responses follow standard format | ErrorResponse schema |
+| SCHEMA-11 | Pydantic v2 validation used | No custom validators for basic types |
+| SCHEMA-12 | Mutable defaults use default_factory | warnings: List[str] = Field(default_factory=list) |
+| SCHEMA-13 | COMPOUNDING_PERIODS mapping used in validation | Yield domain check uses mapping |
+| SCHEMA-14 | Elasticity result omits optimal_price | No optimal_price field in response |
+| SCHEMA-15 | Curve-based pricing requires discount_curve_id | 400 MISSING_CURVE_ID |
+| SCHEMA-16 | Market data schemas validate curve nodes and curve-type requirements | Min 2 nodes, valid tenors, ordered; compounding required only for rate-based curve types |
+| SCHEMA-17 | Currency precision in output rounding | Registry-derived: USD → 2, JPY → 0, KWD → 3 decimals |
+| SCHEMA-18 | Bond and all curve/market-data currency inputs normalize consistently | `" usd "` becomes `"USD"` before registry lookup for bonds, discount curves, yield curves and market-data envelope |
+| SCHEMA-19 | Unsupported currency rejected without fallback | Unregistered valid-format code → 400 UNSUPPORTED_CURRENCY |
+| SCHEMA-20 | Currency override configuration is validated at startup | Invalid/unreadable JSON or invalid exponent fails startup; no silent fallback |)
+    valuation_date: date
+    # Supported here: ZERO_RATES, DISCOUNT_FACTORS and FORWARD_RATES.
+    curve_type: CurveType = CurveType.ZERO_RATES
+    nodes: List[CurveNodeInput] = Field(..., min_length=2)
+    interpolation: InterpolationMethod = InterpolationMethod.LINEAR_ZERO
+    day_count: DayCountConvention
+    compounding: Optional[CompoundingFrequency] = None  # Required for ZERO_RATES/FORWARD_RATES; omitted for DISCOUNT_FACTORS
+    source: Optional[str] = None
+    timestamp: Optional[datetime] = None
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def normalize_currency_code(cls, value):
+        return normalize_currency_code(value)
+
+    @model_validator(mode="after")
+    def validate_currency_and_curve_type(self):
+        DEFAULT_CURRENCY_REGISTRY.get(self.currency)
+        if self.curve_type == CurveType.PAR_RATES:
+            raise ValueError("PAR_RATES must be supplied through YieldCurveInput")
+        if self.curve_type in {CurveType.ZERO_RATES, CurveType.FORWARD_RATES} and self.compounding is None:
+            raise ValueError("compounding is required for rate-based discount curves")
+        if self.curve_type == CurveType.DISCOUNT_FACTORS and self.compounding is not None:
+            raise ValueError("compounding must be omitted for discount-factor curves")
+        return self
 ```
 
 ### 4.3 Yield Curve Input
@@ -430,9 +855,9 @@ class CurvePricingRequest(BaseModel):
 
 ---
 
-## 4. Response Models
+## 5. Response Models
 
-### 4.1 Cash Flow Detail
+### 5.1 Cash Flow Detail
 
 ```python
 class CashFlow(BaseModel):
@@ -449,7 +874,7 @@ class CashFlow(BaseModel):
     coupon_excluded: bool = False   # True if ex-coupon excluded this coupon
 ```
 
-### 4.2 Pricing Result
+### 5.2 Pricing Result
 
 ```python
 class PricingResult(BaseModel):
@@ -474,7 +899,7 @@ class PricingResult(BaseModel):
     warnings: List[str] = Field(default_factory=list)
 ```
 
-### 4.3 Analytics Result
+### 5.3 Analytics Result
 
 ```python
 class AnalyticsResult(BaseModel):
@@ -490,7 +915,7 @@ class AnalyticsResult(BaseModel):
     error_message: Optional[str] = None
 ```
 
-### 4.3 Sensitivity Result
+### 5.4 Sensitivity Result
 
 ```python
 class SensitivityResult(BaseModel):
@@ -503,7 +928,7 @@ class ScenarioResult(BaseModel):
     yield_shift_bps: int
 ```
 
-### 4.4 Elasticity Result (Corrected: No Optimal Price)
+### 5.5 Elasticity Result (Corrected: No Optimal Price)
 
 ```python
 class ElasticityResult(BaseModel):
@@ -516,7 +941,7 @@ class ElasticityResult(BaseModel):
     # No optimal_price or optimal_revenue - constant elasticity has no interior maximum
 ```
 
-### 4.4 Yield Solver Result
+### 5.6 Yield Solver Result
 
 ```python
 class YieldSolverResult(BaseModel):
@@ -532,7 +957,7 @@ class YieldSolverResult(BaseModel):
 
 The solver core returns this result for every terminal status. `error_message` is empty for `CONVERGED` and populated for every non-converged terminal status. At the HTTP boundary, return the result normally for `CONVERGED`. For `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED`, return HTTP 422 with `SOLVER_DID_NOT_CONVERGE`; put the serialized `YieldSolverResult` (including status, best estimate, iteration count, and residual) in `ErrorResponse.error.details`.
 
-### 4.5 Curve Validation Result
+### 5.7 Curve Validation Result
 
 ```python
 class CurveValidationResult(BaseModel):
@@ -544,7 +969,7 @@ class CurveValidationResult(BaseModel):
     tenor_range: str  # e.g., "1M - 30Y"
 ```
 
-### 4.6 Curve Pricing Response
+### 5.8 Curve Pricing Response
 
 ```python
 class CurvePricingResponse(BaseModel):
@@ -560,7 +985,7 @@ class CurvePricingResponse(BaseModel):
     warnings: List[str] = Field(default_factory=list)
 ```
 
-### 4.7 Batch Response
+### 5.9 Batch Response
 
 ```python
 class BatchPricingResponse(BaseModel):
@@ -575,7 +1000,7 @@ class BatchSummary(BaseModel):
     calculation_errors: int
 ```
 
-### 4.8 Error Response
+### 5.10 Error Response
 
 ```python
 class ErrorResponse(BaseModel):
@@ -588,7 +1013,7 @@ class ErrorDetail(BaseModel):
     request_id: Optional[str] = None
 ```
 
-### 4.9 Error Codes
+### 5.11 Error Codes
 
 | Code | HTTP Status | Description |
 |------|-------------|-------------|
@@ -610,9 +1035,9 @@ class ErrorDetail(BaseModel):
 
 ---
 
-## 5. Example Requests/Responses
+## 6. Example Requests/Responses
 
-### 5.1 Pricing Request (Yield-Based)
+### 6.1 Pricing Request (Yield-Based)
 
 ```json
 {
@@ -635,7 +1060,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.2 Pricing Request (Curve-Based)
+### 6.2 Pricing Request (Curve-Based)
 
 ```json
 {
@@ -660,7 +1085,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.3 Discount Curve Input
+### 6.3 Discount Curve Input
 
 ```json
 {
@@ -684,7 +1109,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.4 Pricing Response
+### 6.4 Pricing Response
 
 ```json
 {
@@ -722,7 +1147,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.5 Validation Error Response
+### 6.5 Validation Error Response
 
 ```json
 {
@@ -742,7 +1167,7 @@ class ErrorDetail(BaseModel):
 
 ---
 
-## 6. Acceptance Criteria
+## 7. Acceptance Criteria
 
 | ID | Requirement | Test |
 |----|-------------|------|
