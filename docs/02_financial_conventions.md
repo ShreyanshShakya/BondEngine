@@ -152,6 +152,7 @@ function year_fraction_act_act_icma(accrual_start, accrual_end, reference_period
 | Long first | [2002-08-15, 2003-07-15) | 2 | [2002-07-15, 2003-01-15), [2003-01-15, 2003-07-15) | 153 / (184 × 2) + 181 / (181 × 2) | 0.9157608696 |
 | Short final | [2000-01-30, 2000-06-30) | 2 | [2000-01-30, 2000-07-30) | 152 / (182 × 2) | 0.4175824176 |
 | Long final | [2025-01-15, 2025-05-15) | 4 | [2025-01-15, 2025-04-15), [2025-04-15, 2025-07-15) | 90 / (90 × 4) + 30 / (91 × 4) | 0.3324175824 |
+| Short first, EOM / leap year | [2024-01-31, 2024-04-30) | 2 | [2023-10-31, 2024-04-30) | 90 / (182 × 2) | 0.2472527473 |
 
 **Boundary and validation rules:**
 - Equal accrual dates return zero; reversed accrual dates raise `ValueError`.
