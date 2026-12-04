@@ -74,6 +74,8 @@ class DiscountCurve:
     discount_factors: List[float]  # DF at each pillar
     zero_rates: List[float]        # Zero rates at each pillar (if available)
     forward_rates: List[float]     # Forward rates between pillars
+    first_pillar_time: float       # First positive market-node time from valuation_date
+    max_pillar_time: float         # Last market-node time from valuation_date
     
     def discount_factor(self, t: float) -> float:
         """Return DF from valuation_date to curve time t.
