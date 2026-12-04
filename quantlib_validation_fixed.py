@@ -1,9 +1,11 @@
 #!/usr/bin/env python
 """
-BondForge Day-Count Validation (BF-08 acceptance-gated)
+BondForge Day-Count Validation (BF-10 QuantLib reference-gated)
 Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
 Fixed issues:
 - Validation exit status is fail-closed: REF, PENDING, and NOT_SUPPORTED cannot produce exit code 0
+- QuantLib 1.44 is the pinned reference runtime for acceptance-grade results
+- 30E/360 ISDA uses QuantLib's ISDA convention with the contractual termination date, not Italian
 - PASS requires an executed comparison against a finite numeric expected value
 - 30E/360 ISDA: Custom implementation per ISDA 4.16(h) (QuantLib Italian lacks termination exception)
 - Termination date flags now properly handled
@@ -39,6 +41,7 @@ PENDING = "PENDING"
 NOT_SUPPORTED = "NOT_SUPPORTED"
 
 EXPECTED_STATUSES = (PASS, REF, PENDING, NOT_SUPPORTED)
+REFERENCE_QUANTLIB_VERSION = "1.44"
 
 
 def finite_expected_value(value):
@@ -268,7 +271,14 @@ def run_validation():
     print("=" * 80)
     print(f"QuantLib Version: {ql.__version__}")
     print()
-    
+
+    if str(ql.__version__) != REFERENCE_QUANTLIB_VERSION:
+        print(
+            f"FAIL | REFERENCE_ENV | Expected QuantLib {REFERENCE_QUANTLIB_VERSION}, "
+            f"got {ql.__version__}; use the pinned reference version for acceptance"
+        )
+        return False
+
     passed = 0
     failed = 0
     ref_count = 0
@@ -278,12 +288,14 @@ def run_validation():
     # Test cases with explicit status expectations
     # Format: (convention, d1, d2, expected, description, expected_status, extra_params)
     TEST_CASES = [
-        # ACT/ACT ISDA - QuantLib reference
-        ('ACT_ACT_ISDA', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year (QL ref)", 'REF', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2025, 1, 1), 1.0, "Leap year (366/366) (QL ref)", 'REF', []),
-        ('ACT_ACT_ISDA', date(2024, 2, 28), date(2025, 2, 28), None, "Crosses Feb 29 (QL ref)", 'REF', []),
-        ('ACT_ACT_ISDA', date(2024, 12, 31), date(2025, 1, 1), None, "Year boundary (QL ref)", 'REF', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap (QL ref)", 'REF', []),
+        # ACT/ACT ISDA - QuantLib 1.44 independent reference comparisons
+        ('ACT_ACT_ISDA', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2025, 1, 1), 1.0, "Leap year (366/366)", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 2, 28), date(2025, 2, 28), 308/366 + 58/365, "Crosses Feb 29", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 12, 31), date(2025, 1, 1), 1/366, "Year boundary", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 2), 1/366, "Single day in leap year", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', []),
         
         # ACT/ACT ISDA - BondForge implementation (per ISDA definition)
         ('ACT_ACT_ISDA_BF', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', []),
@@ -353,9 +365,16 @@ def run_validation():
         ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusted to 30 even when termination flag is true", 'PASS', True),
         ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval returns zero", 'PASS', []),
         
-        # QuantLib Italian partial reference only (does not implement the ISDA termination exception)
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), None, "QuantLib Italian partial comparison: D1=31->30; D2 Feb-end->30", 'REF', False),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), None, "QuantLib Italian same-date reference (zero period)", 'REF', True),
+        # QuantLib 30E/360 ISDA reference comparisons. The final extra_params
+        # value is the contractual Termination Date passed to the QL constructor.
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final February month-end; D1=31->30 and D2 Feb-end->30", 'PASS', date(2025, 6, 30)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final February month-end; D2 is Termination Date", 'PASS', date(2025, 2, 28)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final February month-end; D2 Feb-end->30", 'PASS', date(2025, 6, 30)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final February month-end; D2 termination remains 28", 'PASS', date(2025, 2, 28)),
+        ('THIRTY_E_360_ISDA_QL', date(2024, 2, 1), date(2024, 2, 29), 28/360, "Leap-year final February month-end; D2 termination remains 29", 'PASS', date(2024, 2, 29)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1 February month-end->30 and D2 day31->30", 'PASS', date(2025, 12, 31)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusts even when it is Termination Date", 'PASS', date(2025, 3, 31)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval", 'PASS', date(2025, 1, 31)),
     ]
     
     passed = 0
@@ -429,8 +448,11 @@ def run_validation():
                 is_term = extra_params if isinstance(extra_params, bool) else (extra_params[0] if extra_params else False)
                 yf = year_fraction_30e_360_isda_bondforge(d1, d2, is_term)
             elif convention_name == 'THIRTY_E_360_ISDA_QL':
-                # QuantLib Italian (no termination exception)
-                yf = ql.Thirty360(ql.Thirty360.Italian).yearFraction(ql.Date(d1.day, d1.month, d1.year), ql.Date(d2.day, d2.month, d2.year))
+                # Use the dedicated QuantLib ISDA day counter. Its constructor
+                # receives the actual contractual termination date for the bond.
+                termination_date = to_ql_date(extra_params)
+                ql_dc = ql.Thirty360(ql.Thirty360.ISDA, termination_date)
+                yf = ql_dc.yearFraction(ql_d1, ql_d2)
             else:
                 ql_dc = CONVENTION_MAP[convention_name]
                 yf = ql_dc.yearFraction(ql.Date(d1.day, d1.month, d1.year), ql.Date(d2.day, d2.month, d2.year))
