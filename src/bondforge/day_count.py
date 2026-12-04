@@ -136,11 +136,7 @@ def year_fraction_30_360_us(start: date, end: date) -> Decimal:
     if _is_last_day_of_february(end) and _is_last_day_of_february(start):
         d2 = 30
 
-    numerator = (
-        (end.year - start.year) * 360
-        + (end.month - start.month) * 30
-        + (d2 - d1)
-    )
+    numerator = (end.year - start.year) * 360 + (end.month - start.month) * 30 + (d2 - d1)
     return _fraction(numerator, 360)
 
 
@@ -238,4 +234,3 @@ def year_fraction(
             raise ValueError("30E/360 ISDA requires the contractual termination_date")
         return year_fraction_30e_360_isda(start, end, termination_date=termination_date)
     raise ValueError(f"Unsupported day-count convention: {convention!r}")
-
