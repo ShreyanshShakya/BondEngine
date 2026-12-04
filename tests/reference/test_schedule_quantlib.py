@@ -21,11 +21,7 @@ ql = pytest.importorskip("QuantLib")
 )
 def test_regular_schedule_dates_match_quantlib(issue, maturity, frequency, mode) -> None:
     ql_frequency = ql.Period(12 // frequency, ql.Months)
-    ql_mode = (
-        ql.DateGeneration.Backward
-        if mode is GenerationMode.BACKWARD
-        else ql.DateGeneration.Forward
-    )
+    ql_mode = ql.DateGeneration.Backward if mode is GenerationMode.BACKWARD else ql.DateGeneration.Forward
     ql_schedule = ql.Schedule(
         ql.Date(issue.day, issue.month, issue.year),
         ql.Date(maturity.day, maturity.month, maturity.year),
