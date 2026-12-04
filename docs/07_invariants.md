@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01 and BF-03 QuantLib Reference Execution Pending; BF-02 and BF-03 Specification Remediation Applied; BF-04 Specification Remediation Applied  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-05 Specification Remediation Applied  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -36,6 +36,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-22 | **30E/360 ISDA Termination Exception** | D2 is adjusted for February month-end only when it is not the Termination Date; D1 and D2 day-31 rules always apply | Exact |
 | INV-23 | **ACT/ACT ICMA Quasi-Period Decomposition** | Year fraction equals the sum of each half-open accrual segment divided by its full nominal reference-period days and coupon frequency | Exact |
 | INV-24 | **Curve Discount-Factor Origin Normalization** | Every curve-based cash flow is discounted by `DF_V(T) / DF_V(S)`, with `V ≤ S ≤ T` and finite positive `DF_V(S)` | Exact |
+| INV-25 | **Negative-Rate Curve Admissibility** | Basic validation accepts finite admissible negative rates and finite positive DFs including `DF > 1`; rate-compounding domains and evaluated-DF positivity remain mandatory; DF monotonicity is opt-in | Exact |
 
 ---
 
@@ -409,6 +410,64 @@ def test_curve_based_equals_yield_based_flat(bond, flat_yield, settlement):
     assert prices_equal(curve_result.accrued_interest, yield_result.accrued_interest)
 ```
 
+### 4.7 Negative-Rate Curve Admissibility
+
+These specification tests separate basic numerical validity from optional curve-shape policy.
+
+```python
+def test_negative_continuous_zero_rate_can_generate_df_above_one():
+    # Continuous zero rate of -1% over one year.
+    df_1y = math.exp(-(-0.01) * 1.0)
+    assert math.isfinite(df_1y)
+    assert df_1y > 1.0
+
+
+def periodic_rate_is_admissible(rate, m):
+    return math.isfinite(rate) and rate > -m
+
+
+def test_periodic_negative_rate_obeys_compounding_domain():
+    m = 2
+    assert periodic_rate_is_admissible(-0.005, m)
+    assert not periodic_rate_is_admissible(-m, m)
+    assert not periodic_rate_is_admissible(-2.01, m)
+
+
+def test_linear_df_interpolation_preserves_positive_endpoints():
+    endpoint_pairs = [
+        (0.98, 1.02),            # interval crosses DF = 1
+        (1.010050167, 1.02020134),  # both endpoints reflect negative rates
+        (0.50, 0.90),
+    ]
+    for df_i, df_j in endpoint_pairs:
+        assert math.isfinite(df_i) and df_i > 0.0
+        assert math.isfinite(df_j) and df_j > 0.0
+        for weight in (0.0, 0.25, 0.5, 0.75, 1.0):
+            df_t = (1.0 - weight) * df_i + weight * df_j
+            assert math.isfinite(df_t)
+            assert df_t > 0.0
+
+
+def test_increasing_discount_factors_pass_basic_validation():
+    # DFs above one and increasing across pillars are valid when negative
+    # rates/forwards are allowed and all other basic checks pass.
+    curve = make_discount_factor_curve([(1.0, 1.01), (2.0, 1.02)])
+    basic_result = validate_curve(curve)
+    assert basic_result.valid
+
+
+def test_non_increasing_df_rule_is_opt_in():
+    curve = make_discount_factor_curve([(1.0, 1.01), (2.0, 1.02)])
+    # The separate shape-policy diagnostic fails for this increasing-DF pair.
+    policy_result = check_curve_shape(
+        curve,
+        policy="NON_NEGATIVE_INTERVAL_FORWARDS",
+    )
+    assert not policy_result.passed
+```
+
+The linear-DF property is restricted to interpolation inside a bracketed pillar interval. It does not authorize extrapolation. The periodic-rate boundary tests enforce the strict inequality `rate > -m`; the same compounding-domain and finite-positive-DF checks apply to every evaluated curve value.
+
 ---
 
 ## 5. Reference Validation (QuantLib)
@@ -526,6 +585,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-22: 30E/360 ISDA D1/D2 adjustments and Termination Date exception
 - [ ] INV-23: ACT/ACT ICMA quasi-period decomposition and half-open endpoint coverage
 - [ ] INV-24: Curve discount factors normalized from valuation date to settlement date
+- [ ] INV-25: Negative-rate curve admissibility, compounding-domain checks, and opt-in monotonicity policy
 
 ### 7.4 Reference Validation
 

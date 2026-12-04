@@ -1,7 +1,7 @@
 # BondForge – Market Data Engine Specification
 
 **Version:** 1.2.1  
-**Status:** BF-04 Curve Time-Origin and Settlement Normalization Specified; Validation Pending  
+**Status:** BF-04 Curve Time-Origin and Settlement Normalization; BF-05 Negative-Rate Curve Admissibility Specified; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -168,7 +168,7 @@ Direct use of supplied discount factors. No conversion needed.
 | Unique tenors | `DUPLICATE_TENOR` | No duplicate tenor strings |
 | Ordered pillars | `UNORDERED_PILLARS` | Pillars must be strictly increasing |
 | Positive tenors | `NON_POSITIVE_TENOR` | All tenors > 0 |
-| Valid values | `INVALID_VALUE` | Finite, reasonable values |
+| Valid values | `INVALID_VALUE` | Finite numeric inputs; applicable rate bounds are checked under financial validation |
 | Currency match | `CURRENCY_MISMATCH` | All curves same currency |
 | Valuation date | `STALE_VALUATION` | Curve date ≤ settlement date |
 
@@ -179,38 +179,52 @@ Direct use of supplied discount factors. No conversion needed.
 | Positive DFs | `NON_POSITIVE_DF` | All discount factors > 0 |
 | Finite DFs | `NON_FINITE_DF` | All DFs must be finite |
 | Strictly increasing time | `UNORDERED_PILLARS` | Pillar times strictly increasing |
-| Valid values | `INVALID_VALUE` | Finite, reasonable values |
+| Valid values | `INVALID_VALUE` | Finite values; rate inputs must satisfy the selected compounding domain |
 | Minimum pillars | `INSUFFICIENT_NODES` | At least 2 nodes required |
 | Currency match | `CURRENCY_MISMATCH` | All curves same currency |
 | Valuation date | `STALE_VALUATION` | Curve date ≤ settlement date |
 | Valid compounding | `INVALID_COMPOUNDING` | Required for rate-based curves |
 | Interpolation support | `UNSUPPORTED_INTERPOLATION` | Method supported for curve type |
 
-**Negative rate handling:** Curves with negative rates are NOT rejected by the basic validation. The following bounds apply per compounding convention:
+**Basic admissibility for negative rates and discount factors:**
 
-| Compounding | Zero Rate Bound | Forward Rate Bound |
-|-------------|-----------------|-------------------|
-| Continuous | `r > -∞` | `f > -∞` |
-| Periodic (m) | `r > -m` | `f > -m` |
-| Simple | `r > -1/t` | `f > -1/τ` |
+Negative zero rates and negative forward rates are supported. They are not rejected merely because their sign is negative. Basic curve validity is determined by structural checks, finite input values, the selected compounding-domain constraints, and strictly positive finite discount factors.
 
-**Interpolation Method Requirements for Negative Rates:**
+- For continuous compounding, finite negative zero and forward rates are mathematically admissible. The generated discount factors must still be finite and strictly positive.
+- For periodic compounding with frequency `m`, each zero rate or applicable forward rate must satisfy `rate > -m`, so the compounding base `1 + rate/m` remains strictly positive.
+- For simple compounding, a zero rate at time `t > 0` must satisfy `r > -1/t`; a forward rate over an accrual interval of length `τ > 0` must satisfy `f > -1/τ`.
+- For direct `DISCOUNT_FACTORS` curves, every supplied DF must be finite and strictly positive. A DF greater than 1.0 is valid and can represent negative implied rates. There is no basic upper bound of 1.0.
+- Every interpolated/evaluated DF must also be finite and strictly positive. Values that underflow to zero, overflow to infinity, or become non-finite are rejected.
+
+Basic validation does **not** require discount factors to be non-increasing. An increasing DF sequence is not, by itself, an invalid curve when negative interval forwards are allowed.
+
+**Interpolation method behavior for negative rates:**
 
 | Method | Negative Rate Support | Requirements |
 |--------|----------------------|--------------|
-| `LINEAR_ZERO` | ✅ Full | Zero rates interpolated linearly; DFs computed from rates; requires `r > -m` for periodic |
-| `LOG_LINEAR_DF` | ✅ Preferred | Log-linear on DFs; naturally preserves DF > 0; works for all negative rates |
-| `LINEAR_DF` | ❌ **Prohibited** | Can produce DF ≤ 0 for steep negative curves; **rejection required, no clamping** |
-| `FLAT_FORWARD` | ✅ Full | Forward rates held constant; preserves sign; works if forward > -m |
-| `CUBIC_SPLINE` | ⚠️ Caution | May overshoot; requires validation that all DFs > 0 in interval |
+| `LINEAR_ZERO` | ✅ Supported | Interpolates zero rates linearly. Negative rates are valid when they satisfy the selected compounding domain; the interpolated rate is then converted to a DF. |
+| `LOG_LINEAR_DF` | ✅ Supported | Requires finite, strictly positive DF nodes. Log-linear interpolation preserves positivity and supports DFs greater than 1.0. |
+| `LINEAR_DF` | ✅ Supported | Requires finite, strictly positive endpoint DFs. Within a pillar interval, linear interpolation is a convex combination of its endpoints and therefore remains strictly positive, including when one or both endpoints exceed 1.0. |
+| `FLAT_FORWARD` | ✅ Supported | Negative forwards are valid when they satisfy the selected compounding domain; a negative forward can produce an increasing DF. |
+| `CUBIC_SPLINE` | ⚠️ Use with validation | Spline overshoot can move an interpolated zero rate outside its compounding domain. Validate the interpolated rate against that domain and require the resulting DF to remain finite and strictly positive. |
 
-**Critical Rule:** Invalid interpolated discount factors (DF ≤ 0, NaN, infinite) **must be rejected with `INTERPOLATION_FAILURE`**. Clamping or silent correction is not permitted.
+**Why `LINEAR_DF` preserves positivity:** For `t ∈ [t_i, t_{i+1}]`, let `λ = (t - t_i)/(t_{i+1} - t_i)`, so `0 ≤ λ ≤ 1`. Then:
 
-**Arbitrage Validation (Optional/Configurable):**
-- For positive-rate curves: DFs must be non-increasing (DF(t_i) ≥ DF(t_j) for t_i < t_j)
-- For negative-rate curves: No monotonicity requirement
-- Forward rates must satisfy convention-specific bounds (e.g., f > -m for periodic)
-- Document limitations of each interpolation method under negative-rate conditions
+```
+DF(t) = (1 - λ) × DF_i + λ × DF_{i+1}
+```
+
+If both endpoint DFs are strictly positive, this convex combination is strictly positive. The conclusion is unchanged when either endpoint is greater than 1.0. This guarantee applies within the interpolation interval; extrapolation remains prohibited by §4.2.
+
+**Critical Rule:** Any invalid evaluated discount factor (`DF ≤ 0`, NaN, or infinite) **must be rejected with `INTERPOLATION_FAILURE`**. Clamping or silent correction is not permitted. This numerical-validity rule is separate from curve-shape or monotonicity diagnostics.
+
+**Optional curve-shape diagnostics (not part of basic admissibility):**
+
+- A non-increasing-DF check may be enabled as an explicit policy when the caller requires non-negative interval forwards.
+- Do not infer that policy solely from the sign of quoted zero-rate nodes; evaluate the relevant interval DF/forward shape.
+- Under the default negative-rate-supporting policy, increasing DFs are allowed and must not cause basic validation to fail.
+- If a caller explicitly selects a strict non-negative-forward/monotonicity policy, report that policy result separately from basic curve validity.
+- Convention-specific compounding-domain checks remain mandatory regardless of whether optional shape diagnostics are enabled.
 
 ### 4.3 Validation Result
 
@@ -224,6 +238,8 @@ class CurveValidationResult:
     node_count: int
     tenor_range: str  # e.g., "1M - 30Y"
 ```
+
+`valid` and `errors` represent structural and basic financial admissibility. Optional curve-shape diagnostics belong in `warnings` or a separate policy result; an increasing DF sequence must not set basic `valid=False` solely because it reflects admissible negative forwards.
 
 ---
 
@@ -465,12 +481,14 @@ For each interpolation method:
 | MKT-03 | Interpolation methods produce expected DFs | QuantLib cross-validation |
 | MKT-04 | Extrapolation raises explicit error | Test beyond max pillar |
 | MKT-05 | Curve validation rejects invalid curves | All error codes triggered |
-| MKT-06 | Negative rate curves accepted | Arbitrage check passes |
+| MKT-06 | Negative-rate curves and DFs greater than 1.0 are accepted when compounding and positivity constraints are satisfied | Negative zero-rate and increasing-DF cases pass basic validation; no default monotonicity rejection |
 | MKT-07 | Curve-based pricing = yield-based (flat curve) | Equivalence test |
 | MKT-08 | Cash flow eligibility identical across modes | Ex-coupon test |
 | MKT-09 | Curve registry supports CRUD operations | Add, get, remove, list |
 | MKT-10 | Curve traceability in pricing response | discount_curve_id present |
 | MKT-11 | Curve discount factors are normalized from valuation date to settlement date | Non-zero settlement-origin test plus `S=V`, `T=S`, and pre-valuation rejection boundaries |
+| MKT-12 | Linear DF interpolation preserves positive values within a pillar interval | Positive finite endpoints produce positive finite interpolated values, including endpoints above 1.0 |
+| MKT-13 | DF monotonicity is an opt-in shape policy, not a default validity rule | An increasing-DF curve passes basic validation; strict monotonicity is checked only when explicitly requested |
 
 ---
 
