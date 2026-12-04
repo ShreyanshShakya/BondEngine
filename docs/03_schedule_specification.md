@@ -1,7 +1,7 @@
 # BondForge – Coupon Schedule Generation Specification
 
 **Version:** 1.2.1  
-**Status:** Reference Validated (Review 5.1 Corrected)  
+**Status:** BF-02 Schedule Semantics and BF-03 ICMA Reference-Period Construction Updated; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -49,7 +49,7 @@ class ContractualCouponPeriod:
     is_stub: bool                        # True if first/last irregular
     stub_type: Optional[StubType]        # SHORT_FIRST, LONG_FIRST, etc.
     year_fraction: float                 # Precomputed using day_count
-    reference_period: Optional[Tuple[date, date]]  # For ACT/ACT ICMA
+    reference_periods: List[Tuple[date, date]]     # Complete nominal periods for ACT/ACT ICMA; empty otherwise
 ```
 
 ### 2.1.1 Accrual Interval and Termination-Date Semantics
@@ -70,6 +70,49 @@ year_fraction = year_fraction_30e_360_isda(
     is_termination_date=is_termination_date,
 )
 ```
+
+### 2.1.2 ACT/ACT ICMA Nominal Reference-Period Construction
+
+`reference_periods` contains every complete nominal determination period that intersects the contractual accrual interval. The periods are unadjusted, ordered, non-overlapping, contiguous across the accrual interval, and may extend beyond the actual coupon stub.
+
+```python
+def build_icma_reference_periods(period, period_index, period_count, frequency, end_of_month_rule):
+    months = 12 // frequency
+    refs = []
+
+    if not period.is_stub:
+        return [(period.accrual_start_date, period.accrual_end_date)]
+
+    # First stub (or a bond with a single accrual period):
+    # build backwards from the first coupon / accrual end.
+    if period_index == 0:
+        quasi_end = period.accrual_end_date
+        while quasi_end > period.accrual_start_date:
+            quasi_start = add_months_unadjusted(
+                quasi_end, -months, end_of_month_rule
+            )
+            refs.append((quasi_start, quasi_end))
+            quasi_end = quasi_start
+        return list(reversed(refs))
+
+    # Final stub: build forwards from the final stub's accrual start.
+    if period_index == period_count - 1:
+        quasi_start = period.accrual_start_date
+        while quasi_start < period.accrual_end_date:
+            quasi_end = add_months_unadjusted(
+                quasi_start, months, end_of_month_rule
+            )
+            refs.append((quasi_start, quasi_end))
+            quasi_start = quasi_end
+        return refs
+
+    raise ValueError("Irregular ACT/ACT ICMA period must be first or final")
+
+```
+
+`add_months_unadjusted` must apply the same contractual month-end rule used by the schedule generator. Do not apply holiday calendars or business-day adjustments when constructing nominal reference periods. Store full nominal periods: for example, a short first stub ending 2025-04-15 at semi-annual frequency uses the reference period 2024-10-15 to 2025-04-15, even if the actual accrual begins on 2025-01-15.
+
+A first stub is anchored backwards from its first coupon date. A final stub is anchored forwards from its accrual start date. If the bond has a single short accrual period, use the first-period/backward rule. The generated list must satisfy the coverage and continuity checks in §1.2 of `02_financial_conventions.md`.
 
 ### 2.2 Adjusted Payment Period
 
@@ -185,7 +228,7 @@ Output: List of contractual coupon periods (ascending by accrual_start)
 
 4. Reverse periods list to ascending order by accrual_start
 5. Set unadjusted_payment_date = accrual_end_date for each period
-6. Identify reference period for ACT/ACT ICMA (period N-1 if N>1, else period 1)
+6. For ACT/ACT ICMA, assign the complete nominal reference-period list to each contractual period using §2.1.2. The first stub is anchored backwards from its first coupon date; the final stub is anchored forwards from its accrual start.
 7. Return periods
 ```
 
@@ -242,7 +285,7 @@ Output: List of contractual coupon periods (ascending)
      periods.append(Period(current_end, next_end, next_end))
      current_end = next_end
 
-5. Identify reference period for ACT/ACT ICMA (period 1)
+5. For ACT/ACT ICMA, assign the complete nominal reference-period list to each contractual period using §2.1.2. The first stub is anchored backwards from its first coupon date; the final stub is anchored forwards from its accrual start.
 6. Return periods
 ```
 
