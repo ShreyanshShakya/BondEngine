@@ -168,9 +168,7 @@ class TestCurrencyDocumentValidation:
         with pytest.raises(CurrencyPrecisionConfigError):
             CurrencyPrecisionRegistry(
                 bundled_json=baseline_document(),
-                override_json=override_document(
-                    {"XTS": {"minor_units": minor_units}}
-                ),
+                override_json=override_document({"XTS": {"minor_units": minor_units}}),
             )
 
     @pytest.mark.parametrize("code", ["usd", "US", "US1", "ＵＳＤ", " XTS"])
@@ -201,9 +199,7 @@ class TestCurrencyDocumentValidation:
         with pytest.raises(CurrencyPrecisionConfigError):
             CurrencyPrecisionRegistry(
                 bundled_json=baseline_document(),
-                override_json=override_document(
-                    {"XTS": {"minor_units": 2, "description": "test"}}
-                ),
+                override_json=override_document({"XTS": {"minor_units": 2, "description": "test"}}),
             )
 
 
@@ -272,9 +268,7 @@ class TestMonetaryRounding:
             ("-1.005", "USD", "-1.01"),
         ],
     )
-    def test_round_half_up(
-        self, amount: str, currency: str, expected: str
-    ) -> None:
+    def test_round_half_up(self, amount: str, currency: str, expected: str) -> None:
         assert round_monetary(Decimal(amount), currency) == Decimal(expected)
 
     def test_uses_injected_registry(self) -> None:
