@@ -1,7 +1,7 @@
 # BondForge – Coupon Schedule Generation Specification
 
 **Version:** 1.2.1  
-**Status:** Schedule semantics and BF-02/BF-03 ICMA reference-period corrections specified; schedule-generation runtime tests and QuantLib schedule comparison pending. See [validation status](09_validation_status.md).  
+**Status:** Runtime schedule and calendar primitives implemented in PR #19; 199 base tests and 244 tests with QuantLib 1.44 passed, including three direct QuantLib schedule date comparisons. Built-in official holiday datasets remain caller-supplied. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
