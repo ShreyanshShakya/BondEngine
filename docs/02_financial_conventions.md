@@ -170,17 +170,23 @@ year_fraction = actual_days(d1, d2) / 360.0
 year_fraction = actual_days(d1, d2) / 365.0
 ```
 
-#### 30/360 US (NASD)
+#### 30/360 US (QuantLib USA)
 ```
 D1 = min(D1, 30)
 If M1 == 2 and is_last_day_of_feb(d1):
     D1 = 30
 If D2 == 31 and D1 == 30:
     D2 = 30
+If M2 == 2 and is_last_day_of_feb(d2) and M1 == 2 and is_last_day_of_feb(d1):
+    D2 = 30
 year_fraction = ((Y2 - Y1) * 360 + (M2 - M1) * 30 + (D2 - D1)) / 360.0
 ```
 
-**Note:** The February month-end rule applies only to the start date (D1). There is no February month-end adjustment for the end date (D2). This matches the ISDA 2006 Section 4.16(f) definition of 30/360 and QuantLib's Thirty360.USA convention.
+**Convention mapping:** `THIRTY_360_US` maps to QuantLib's `ql.Thirty360(ql.Thirty360.USA)` (Convention 0).
+
+**February month-end behavior:** D1 is adjusted to 30 whenever it is the last day of February. D2 is adjusted to 30 for February month-end only when D1 is also the last day of February. The D2 February rule is therefore conditional on both dates being February month-end; it is not a general end-date adjustment.
+
+This is the QuantLib USA convention. Do not treat it as interchangeable with ISDA 2006 Section 4.16(f), QuantLib `Thirty360.NASD` (Convention 8), or `Thirty360.BondBasis` (Convention 1).
 #### 30E/360 (European)
 ```
 D1 = min(D1, 30)
