@@ -175,15 +175,14 @@ class TestThirtyE360ISDA:
     def test_isda_2006_section_4_16h_cases(
         self, start: str, end: str, termination: str, numerator: int
     ) -> None:
-        assert year_fraction_30e_360_isda(
-            d(start), d(end), termination_date=d(termination)
-        ) == Decimal(numerator) / 360
+        assert (
+            year_fraction_30e_360_isda(d(start), d(end), termination_date=d(termination))
+            == Decimal(numerator) / 360
+        )
 
     def test_requires_contractual_termination_date(self) -> None:
         with pytest.raises(ValueError, match="termination_date"):
-            year_fraction(
-                d("2025-01-31"), d("2025-02-28"), DayCountConvention.THIRTY_E_360_ISDA
-            )
+            year_fraction(d("2025-01-31"), d("2025-02-28"), DayCountConvention.THIRTY_E_360_ISDA)
 
     def test_rejects_termination_date_before_period_end(self) -> None:
         with pytest.raises(ValueError, match="on or after"):
@@ -277,4 +276,3 @@ def test_icma_matches_independent_daywise_reference_oracle(
         for count, (ref_start, ref_end) in zip(counts, references, strict=True)
     )
     assert actual == oracle
-
