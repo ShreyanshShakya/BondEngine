@@ -734,7 +734,6 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-25: Negative-rate curve admissibility, compounding-domain checks, and opt-in monotonicity policy
 - [ ] INV-26: Yield solver domain, deterministic bracket, shared iteration budget, and terminal-status integrity
 - [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
-- [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
 
 ### 7.4 Reference Validation
 
