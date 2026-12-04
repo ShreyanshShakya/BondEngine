@@ -28,4 +28,4 @@ The package exports Bond, PricingResult, and price_bond. A caller constructs a v
 
 ## Validation requirements
 
-CI must execute the base unit suite, strict type checking, lint/format checks, distribution build and wheel verification. QuantLib comparisons should independently verify representative fixed-rate and zero-coupon price cases where convention mappings are exact. No broader pricing-parity claim is made from the day-count or schedule validation suites.
+Validation completed in PR #20 CI: 216 base tests passed (3 optional QuantLib reference modules skipped); 263 tests passed with QuantLib 1.44. Two direct QuantLib dirty-price comparisons passed for a regular fixed-rate ACT/ACT ICMA bond and a zero-coupon ACT/365 Fixed bond. The 86-case day-count harness also passed. Ruff lint/format, strict Mypy (12 source files), dependency consistency, distribution build, wheel inspection, and clean-install import passed. Broader pricing-parity across all conventions, stubs, ex-coupon markets, and payment calendars remains pending.
