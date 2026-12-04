@@ -1,7 +1,7 @@
 # BondForge – Pricing Mathematics Specification
 
 **Version:** 1.2.1  
-**Status:** BF-04 Curve Discount-Factor Normalization; BF-07 Currency Precision Registry Specified; Validation Pending  
+**Status:** BF-04 Curve Discount-Factor Normalization; BF-06 Yield Solver Contract Specified; BF-07 Currency Precision Registry Specified; Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -53,7 +53,7 @@ BATCH_PARITY_REL_TOL = 1e-12
 
 ### 1.3 Canonical Currency Precision Registry
 
-There is exactly one currency-to-minor-unit lookup mechanism in v1.2.1: `CurrencyPrecisionRegistry`. All bond pricing, accrued-interest, cash-flow and market-data monetary rounding uses this registry. A second hard-coded mapping such as `CURRENCY_DECIMALS` is prohibited.
+There is exactly one currency-to-minor-unit lookup mechanism in v1.2.1: `CurrencyPrecisionRegistry`. The baseline and overlay loaders each return a mapping of normalized three-letter currency code to integer minor-unit exponent. All bond pricing, accrued-interest, cash-flow and market-data monetary rounding uses this registry. A second hard-coded mapping such as `CURRENCY_DECIMALS` is prohibited.
 
 **Default data source and packaged resource:**
 
@@ -184,7 +184,7 @@ def round_monetary(
     return amount.quantize(quantizer, rounding=ROUND_HALF_UP)
 ```
 
-The registry is passed consistently to `round_monetary`, price finalization, accrued-interest rounding, cash-flow presentation and other monetary-output formatting. An unknown code must never silently use two decimal places.
+The registry is constructed once during application startup and exposed as the immutable `DEFAULT_CURRENCY_REGISTRY` snapshot injected into request validation and pricing services. A module-level helper `normalize_currency_code(value)` delegates to that snapshot's `normalize_code(value)` method. The registry is passed consistently to `round_monetary`, price finalization, accrued-interest rounding, cash-flow presentation and other monetary-output formatting. An unknown code must never silently use two decimal places.
 
 ### 1.4 Rounding Sequence for Price Consistency (Critical)
 
