@@ -4,11 +4,11 @@ from datetime import date
 
 import pytest
 
-ql = pytest.importorskip("QuantLib")
-
 from bondforge.calendars import standard_calendar
 from bondforge.enums import DayCountConvention, GenerationMode
 from bondforge.schedule import generate_coupon_schedule
+
+ql = pytest.importorskip("QuantLib")
 
 
 @pytest.mark.parametrize(
@@ -21,11 +21,15 @@ from bondforge.schedule import generate_coupon_schedule
 )
 def test_regular_schedule_dates_match_quantlib(issue, maturity, frequency, mode) -> None:
     ql_frequency = ql.Period(12 // frequency, ql.Months)
-    ql_mode = ql.DateGeneration.Backward if mode is GenerationMode.BACKWARD else ql.DateGeneration.Forward
+    ql_mode = (
+        ql.DateGeneration.Backward
+        if mode is GenerationMode.BACKWARD
+        else ql.DateGeneration.Forward
+    )
     ql_schedule = ql.Schedule(
         ql.Date(issue.day, issue.month, issue.year),
         ql.Date(maturity.day, maturity.month, maturity.year),
-        ql.Period(ql_frequency),
+        ql_frequency,
         ql.NullCalendar(),
         ql.Unadjusted,
         ql.Unadjusted,
