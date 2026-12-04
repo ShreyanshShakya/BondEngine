@@ -35,7 +35,7 @@ At the status date, the repository contains the README, eight normative specific
 - pyproject.toml – PEP 621 package metadata and bundled currency-resource inclusion
 
 The repository does not yet contain:
-- Bond/instrument, pricing, analytics, curve, or API runtime modules.
+- Curve construction/interpolation, yield solver, analytics, and API runtime modules.
 - Bundled official US/UK/TARGET holiday data. Calendar instances require caller-supplied authoritative holiday dates.
 - The full pricing-reference, curve, solver, analytics, API, and algorithm-family property-based test suites.
 
@@ -226,7 +226,8 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Day-count validation harness:** 86/86 passed against QuantLib 1.44, including 72/72 numeric cases and 39/39 QuantLib-mapped numeric comparisons in [PR #18 day-count CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228).  
 **Currency precision registry:** implemented, CI-verified, and merged in PR #17.  
 **Production day-count engine:** seven conventions implemented and CI-verified in PR #18; 42 direct QuantLib comparisons and Hypothesis properties for ACT/ACT ISDA and ACT/ACT ICMA passed.  
-**Coupon schedules and configurable calendar primitives:** implemented in PR #19; 199 base tests and 244 QuantLib-enabled tests passed. Official holiday datasets are not bundled.
+**Coupon schedules and configurable calendar primitives:** implemented and merged in PR #19; 199 base tests and 244 QuantLib-enabled tests passed. Official holiday datasets are not bundled.  
+**Yield-based cash-flow pricing:** implemented in PR #20; 216 base tests and 263 QuantLib-enabled tests passed. Two direct QuantLib dirty-price references (fixed-rate and zero-coupon) passed in [PR #20 validation CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47404177059).
 **Yield-based pricing and accrued interest:** implemented and CI-verified in PR #20. **Curves, yield solver, analytics, and API:** not implemented.  
 **Production readiness:** not established.
 
