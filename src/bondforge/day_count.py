@@ -148,11 +148,7 @@ def year_fraction_30e_360(start: date, end: date) -> Decimal:
 
     d1 = min(start.day, 30)
     d2 = min(end.day, 30)
-    numerator = (
-        (end.year - start.year) * 360
-        + (end.month - start.month) * 30
-        + (d2 - d1)
-    )
+    numerator = (end.year - start.year) * 360 + (end.month - start.month) * 30 + (d2 - d1)
     return _fraction(numerator, 360)
 
 
@@ -184,11 +180,7 @@ def year_fraction_30e_360_isda(
     elif _is_last_day_of_february(end) and end != termination_date:
         d2 = 30
 
-    numerator = (
-        (end.year - start.year) * 360
-        + (end.month - start.month) * 30
-        + (d2 - d1)
-    )
+    numerator = (end.year - start.year) * 360 + (end.month - start.month) * 30 + (d2 - d1)
     return _fraction(numerator, 360)
 
 
