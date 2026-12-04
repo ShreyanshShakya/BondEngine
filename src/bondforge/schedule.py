@@ -249,8 +249,8 @@ def generate_coupon_schedule(
 
     rate = Decimal(str(coupon_rate))
     face = Decimal(str(face_value))
-    if not rate.is_finite() or rate < 0:
-        raise ValueError("coupon_rate must be finite and non-negative")
+    if not rate.is_finite() or rate <= 0:
+        raise ValueError("coupon_rate must be finite and positive")
     if not face.is_finite() or face <= 0:
         raise ValueError("face_value must be finite and positive")
 
@@ -293,10 +293,37 @@ def generate_coupon_schedule(
         raise ValueError("first_coupon_date must be before last_coupon_date")
 
     months = 12 // frequency
-    boundaries = _regular_dates(
-        issue_date, maturity_date, months, selected_mode, end_of_month_rule
-    )
-    # Explicit contractual coupon dates are authoritative interior boundaries.
+    if selected_mode is GenerationMode.FORWARD and first_coupon_date is not None:
+        boundaries = [issue_date, first_coupon_date]
+        current = first_coupon_date
+        while current < maturity_date:
+            nxt = _add_months(current, months, end_of_month_rule)
+            if nxt <= current:
+                raise ValueError("coupon date generation did not advance")
+            if nxt >= maturity_date:
+                break
+            boundaries.append(nxt)
+            current = nxt
+        boundaries.append(maturity_date)
+    elif selected_mode is GenerationMode.BACKWARD and last_coupon_date is not None:
+        descending = [maturity_date, last_coupon_date]
+        current = last_coupon_date
+        while current > issue_date:
+            previous = _add_months(current, -months, end_of_month_rule)
+            if previous >= current:
+                raise ValueError("coupon date generation did not move backwards")
+            if previous <= issue_date:
+                break
+            descending.append(previous)
+            current = previous
+        descending.append(issue_date)
+        boundaries = list(reversed(descending))
+    else:
+        boundaries = _regular_dates(
+            issue_date, maturity_date, months, selected_mode, end_of_month_rule
+        )
+    # Explicit dates override the generated boundary grid without changing
+    # contractual accrual dates or silently duplicating coupon dates.
     for explicit_date in (first_coupon_date, last_coupon_date):
         if explicit_date is not None and explicit_date not in boundaries:
             boundaries.append(explicit_date)
