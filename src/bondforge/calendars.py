@@ -7,9 +7,9 @@ to Saturday/Sunday weekends.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Iterable
 
 from .enums import BusinessDayConvention, CalendarCode
 
