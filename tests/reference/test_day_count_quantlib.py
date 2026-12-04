@@ -6,10 +6,15 @@ from datetime import date
 
 import pytest
 
-ql = pytest.importorskip("QuantLib", reason="QuantLib reference extra is not installed")
-
 from bondforge.day_count import year_fraction
 from bondforge.enums import DayCountConvention
+
+from importlib import import_module
+
+try:
+    ql = import_module("QuantLib")
+except ImportError:
+    pytest.skip("QuantLib reference extra is not installed", allow_module_level=True)
 
 
 def qdate(value: date):
