@@ -16,6 +16,11 @@ class RuntimeSettings:
     environment: str = "development"
     log_level: str = "INFO"
 
+    def __post_init__(self) -> None:
+        """Normalize and validate settings at construction time."""
+        object.__setattr__(self, "environment", _validate_environment(self.environment))
+        object.__setattr__(self, "log_level", _validate_log_level(self.log_level))
+
 
 def _normalize_env(value: str) -> str:
     """Normalize environment value."""
