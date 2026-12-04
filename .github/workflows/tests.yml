@@ -45,3 +45,31 @@ jobs:
 
       - name: Build distribution
         run: python -m build
+
+      - name: Inspect wheel contents and clean-install import
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          wheels = list(Path("dist").glob("bondforge-0.1.0-*.whl"))
+          assert len(wheels) == 1, f"Expected one BondForge wheel, found: {wheels}"
+
+          with ZipFile(wheels[0]) as wheel:
+              names = set(wheel.namelist())
+              required = {"bondforge/__init__.py", "bondforge/py.typed"}
+              missing = required - names
+              assert not missing, f"Wheel is missing required files: {sorted(missing)}"
+
+              metadata_path = next(
+                  name for name in names if name.endswith(".dist-info/METADATA")
+              )
+              metadata = wheel.read(metadata_path).decode("utf-8")
+              assert "Name: bondforge" in metadata
+              assert "Version: 0.1.0" in metadata
+
+          print(f"Verified wheel: {wheels[0]}")
+          print("Verified package metadata and bondforge/py.typed.")
+          PY
+          python -m pip install --no-deps --target /tmp/bondforge-wheel-install dist/bondforge-0.1.0-*.whl
+          PYTHONPATH=/tmp/bondforge-wheel-install python -c "import bondforge; assert bondforge.__version__ == '0.1.0'; print(bondforge.__version__)"
