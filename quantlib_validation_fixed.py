@@ -259,6 +259,18 @@ def run_acceptance_exit_contract_regression_tests():
     return passed, failed, [case[0] for case in cases]
 
 
+def run_act_act_isda_negative_tests():
+    """Retain BF-01 invalid-interval rejection as a named regression case."""
+    case_id = "BF01-ACTACTISDA-INVALID-001"
+    try:
+        year_fraction_act_act_isda_bondforge(date(2025, 2, 1), date(2025, 1, 1))
+        print(f"FAIL | {case_id} | Reversed accrual dates | Expected ValueError but no exception was raised")
+        return 0, 1, [case_id]
+    except ValueError:
+        print(f"PASS | {case_id} | Reversed accrual dates | ValueError raised as specified")
+        return 1, 0, [case_id]
+
+
 def run_act_act_icma_negative_tests():
     """Exercise rejection behavior not expressible as numeric TEST_CASES rows."""
     failures = 0
@@ -556,7 +568,14 @@ def run_validation():
             print(f"         Exception: {e}")
             print()
     
-    # BF-03 invalid-input contract checks
+    # BF-01 / BF-03 invalid-input contract regression checks
+    isda_negative_passed, isda_negative_failed, isda_negative_case_ids = run_act_act_isda_negative_tests()
+    passed += isda_negative_passed
+    failed += isda_negative_failed
+    for case_id in isda_negative_case_ids:
+        group = case_id.split("-", 1)[0]
+        regression_counts[group] = regression_counts.get(group, 0) + 1
+
     icma_negative_passed, icma_negative_failed, icma_negative_case_ids = run_act_act_icma_negative_tests()
     passed += icma_negative_passed
     failed += icma_negative_failed
