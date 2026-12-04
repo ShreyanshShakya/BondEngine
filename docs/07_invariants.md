@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01 Algorithm Corrected; Independent Reference Validation Pending  
+**Status:** BF-01 Reference Validation Pending; BF-02 and BF-03 Specification Remediation Applied  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -27,13 +27,14 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-13 | **No Pre-Settlement CFs** | No cash flow before settlement is included | Exact |
 | INV-14 | **Contractual Dates Immutable** | Contractual accrual dates unchanged by business-day adjustment | Exact |
 | INV-15 | **ACT/ACT ISDA Decomposition** | Year fraction equals sum of annual segments | Exact |
-| INV-16 | **ACT/ACT ICMA Reference** | Uses valid nominal reference periods | Exact |
+| INV-16 | **ACT/ACT ICMA Reference** | Every day in the half-open accrual interval is covered exactly once by a complete nominal reference period; each segment uses its own reference-period day count and coupon frequency | Exact |
 | INV-17 | **Schedule Non-Overlap** | Schedule periods do not overlap | Strict |
 | INV-18 | **Maturity Once** | Schedule maturity occurs exactly once | Exact |
 | INV-19 | **Curve Nodes Valid** | Curve nodes are valid and ordered | Exact |
 | INV-20 | **Pricing Mode Consistency** | Yield-based and curve-based pricing use consistent eligible CFs | Within parity tolerances |
 | INV-21 | **Analytical Derivative** | Analytical derivative agrees with numerical differentiation | `|diff| < 1e-8` |
 | INV-22 | **30E/360 ISDA Termination Exception** | D2 is adjusted for February month-end only when it is not the Termination Date; D1 and D2 day-31 rules always apply | Exact |
+| INV-23 | **ACT/ACT ICMA Quasi-Period Decomposition** | Year fraction equals the sum of each half-open accrual segment divided by its full nominal reference-period days and coupon frequency | Exact |
 
 ---
 
@@ -137,7 +138,12 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str =
 
 | Case | Expected Behavior |
 |------|-------------------|
-| ACT/ACT ICMA without reference period | Validation error |
+| ACT/ACT ICMA non-zero accrual without reference periods | Validation error |
+| ACT/ACT ICMA equal accrual dates | Year fraction = 0 |
+| ACT/ACT ICMA regular coupon period | Year fraction = 1 / coupon frequency |
+| ACT/ACT ICMA short/long first or final stub | Split across complete nominal periods; each period uses its own day-count denominator |
+| ACT/ACT ICMA reference periods overlap, are out of order, or leave a gap | Validation error |
+| ACT/ACT ICMA endpoint counting | Use half-open intervals and date differences; never add 1 to either day count |
 | 30/360 US Feb 28 → Feb 28 (non-leap) | 30 days |
 | 30/360 US Feb 29 (leap) | Treated as 30 |
 | Modified Following crosses month-end | Rolls to preceding business day |
@@ -272,6 +278,43 @@ def test_act_act_isda_against_day_enumeration_oracle(d1, d2):
 
     assert abs(yf - oracle_yf) < 1e-12
 ```
+
+### 4.5 ACT/ACT ICMA Quasi-Period Property
+
+The test oracle enumerates each calendar date in `[accrual_start, accrual_end)`, maps it to exactly one nominal reference period, and counts dates by reference period. It does not use the production segment-intersection calculation.
+
+```python
+@given(icma_accrual_strategy)
+def test_act_act_icma_against_daywise_reference_oracle(
+    accrual_start, accrual_end, reference_periods, frequency
+):
+    assume(accrual_start <= accrual_end)
+    assume(frequency in {1, 2, 4, 12})
+
+    actual = year_fraction_act_act_icma(
+        accrual_start, accrual_end, reference_periods, frequency
+    )
+
+    day_counts = {idx: 0 for idx in range(len(reference_periods))}
+    for ordinal in range(accrual_start.toordinal(), accrual_end.toordinal()):
+        day = date.fromordinal(ordinal)
+        matches = [
+            idx for idx, (ref_start, ref_end) in enumerate(reference_periods)
+            if ref_start <= day < ref_end
+        ]
+        assert len(matches) == 1
+        day_counts[matches[0]] += 1
+
+    oracle = sum(
+        count / ((ref_end - ref_start).days * frequency)
+        for idx, (ref_start, ref_end) in enumerate(reference_periods)
+        for count in [day_counts[idx]]
+    )
+    assert abs(actual - oracle) < 1e-12
+
+```
+
+`icma_accrual_strategy` must generate regular periods and short/long first and final stubs, including leap-year February and end-of-month schedules. Separate negative tests must reject reversed dates, unsupported frequencies, empty reference lists for non-zero accrual, overlapping periods, and incomplete coverage.
 
 ### 4.5 Solver Properties
 
@@ -446,6 +489,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-20: Pricing mode consistency
 - [ ] INV-21: Analytical derivative correctness
 - [ ] INV-22: 30E/360 ISDA D1/D2 adjustments and Termination Date exception
+- [ ] INV-23: ACT/ACT ICMA quasi-period decomposition and half-open endpoint coverage
 
 ### 7.4 Reference Validation
 
