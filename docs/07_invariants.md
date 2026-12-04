@@ -176,9 +176,9 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str =
 | Internally generated initial guess outside operational bounds | Bound to nearest operational endpoint; non-finite estimate falls back to 0.0 |
 | Market dirty price is non-positive or non-finite | Request validation error |
 | Settlement date is on or after maturity | Request validation error; YTM is undefined with no remaining time |
-| Non-finite objective or required numerical quantity at an evaluated in-domain yield | DOMAIN_ERROR; do not clamp or substitute |
+| Non-finite pricing-function evaluation at a bracket endpoint or fallback candidate | DOMAIN_ERROR; a non-finite Newton derivative instead activates Brent-Dekker |
 | Max solver iterations reached | Return best finite estimate and residual with MAX_ITER; converged = false |
-| Convergence | Price residual and yield-error criteria must both pass |
+| Convergence | Price residual and bracket half-width criteria must both pass |
 
 ---
 
