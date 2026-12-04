@@ -33,9 +33,9 @@ The Market Data Engine provides structured yield curve and discount factor curve
 
 ---
 
-## 2. Curve Data Model
+## 3. Curve Data Model
 
-### 2.1 Curve Identity
+### 3.1 Curve Identity
 
 ```python
 @dataclass
@@ -53,7 +53,7 @@ class CurveIdentity:
 
 `CurveIdentity.currency` is normalized and validated with the shared `CurrencyPrecisionRegistry` in `04_pricing_mathematics.md` §1.3. By default it must be a current ISO 4217 currency code; a non-ISO/private-use code is permitted only when explicitly supplied by the startup JSON overlay. The stored code is uppercase and must match the bond currency after normalization. Curve currency must not use a separate hard-coded precision map.
 
-### 2.2 Curve Nodes
+### 3.2 Curve Nodes
 
 ```python
 @dataclass
@@ -65,7 +65,7 @@ class CurveNode:
     time_to_pillar: float      # Year fraction from valuation_date using curve.day_count
 ```
 
-### 2.3 Complete Curve
+### 3.3 Complete Curve
 
 ```python
 @dataclass
@@ -84,7 +84,7 @@ class DiscountCurve:
 
         The valuation-date origin is implicit with DF(0) = 1. The short
         interval to the first positive market pillar uses the explicit
-        short-end boundary rule in §2.3. No extrapolation beyond max_pillar.
+        short-end boundary rule in §3.3. No extrapolation beyond max_pillar.
         """
         if t < 0:
             raise ValueError("Negative time to pillar")
@@ -120,14 +120,14 @@ Every curve is defined with the origin point `(valuation_date, t=0, DF=1.0)`. It
 **Short-end boundary rule for `0 < t < first market pillar`:**
 - `LINEAR_DF` and `LOG_LINEAR_DF`: interpolate from the implicit `(0, 1.0)` origin point to the first market discount-factor node using the selected DF interpolation.
 - `LINEAR_ZERO` and `CUBIC_SPLINE`: hold the first quoted zero rate flat from `t=0` through the first pillar, then calculate `DF(t)` using the curve compounding convention. The zero rate itself is undefined at `t=0`; only `DF(0)=1` is defined.
-- `FLAT_FORWARD`: use the initial forward rate implied by the origin DF of `1.0` and the first market DF node, held constant from `t=0` to that first pillar. For first-pillar time `t_1` and DF `DF_1`, compute `f_0 = -ln(DF_1)/t_1` for continuous compounding, or `f_0 = m × (DF_1^(-1/(m×t_1)) - 1)` for periodic compounding. Then calculate the short-end DF using the corresponding flat-forward formula in §4.3.
+- `FLAT_FORWARD`: use the initial forward rate implied by the origin DF of `1.0` and the first market DF node, held constant from `t=0` to that first pillar. For first-pillar time `t_1` and DF `DF_1`, compute `f_0 = -ln(DF_1)/t_1` for continuous compounding, or `f_0 = m × (DF_1^(-1/(m×t_1)) - 1)` for periodic compounding. Then calculate the short-end DF using the corresponding flat-forward formula in §6.3.
 - All short-end results must remain finite and strictly positive. Invalid values raise `INTERPOLATION_FAILURE`; no clamping is permitted.
 
 ---
 
-## 3. Curve Building
+## 4. Curve Building
 
-### 3.1 Zero Rate Curve → Discount Factors
+### 4.1 Zero Rate Curve → Discount Factors
 
 For periodic compounding:
 ```
@@ -141,11 +141,11 @@ DF(t) = exp(-r × t)
 
 Where `r` is the zero rate from the curve node.
 
-### 3.2 Discount Factor Curve
+### 4.2 Discount Factor Curve
 
 Direct use of supplied discount factors. No conversion needed.
 
-### 3.3 Node Processing Pipeline
+### 4.3 Node Processing Pipeline
 
 ```
 1. Normalize curve currency to uppercase and resolve its minor-unit entry through the shared currency precision registry.
@@ -161,9 +161,9 @@ Direct use of supplied discount factors. No conversion needed.
 
 ---
 
-## 4. Curve Validation
+## 5. Curve Validation
 
-### 4.1 Structural Validation
+### 5.1 Structural Validation
 
 | Check | Error Code | Description |
 |-------|------------|-------------|
@@ -175,7 +175,7 @@ Direct use of supplied discount factors. No conversion needed.
 | Currency match | `CURRENCY_MISMATCH` | All curves same currency |
 | Valuation date | `STALE_VALUATION` | Curve date ≤ settlement date |
 
-### 4.2 Financial Validation
+### 5.2 Financial Validation
 
 | Check | Error Code | Description |
 |-------|------------|-------------|
@@ -217,7 +217,7 @@ Basic validation does **not** require discount factors to be non-increasing. An 
 DF(t) = (1 - λ) × DF_i + λ × DF_{i+1}
 ```
 
-If both endpoint DFs are strictly positive, this convex combination is strictly positive. The conclusion is unchanged when either endpoint is greater than 1.0. This guarantee applies within the interpolation interval; extrapolation remains prohibited by §4.2.
+If both endpoint DFs are strictly positive, this convex combination is strictly positive. The conclusion is unchanged when either endpoint is greater than 1.0. This guarantee applies within the interpolation interval; extrapolation remains prohibited by §6.2.
 
 **Critical Rule:** Any invalid evaluated discount factor (`DF ≤ 0`, NaN, or infinite) **must be rejected with `INTERPOLATION_FAILURE`**. Clamping or silent correction is not permitted. This numerical-validity rule is separate from curve-shape or monotonicity diagnostics.
 
@@ -229,7 +229,7 @@ If both endpoint DFs are strictly positive, this convex combination is strictly 
 - If a caller explicitly selects a strict non-negative-forward/monotonicity policy, report that policy result separately from basic curve validity.
 - Convention-specific compounding-domain checks remain mandatory regardless of whether optional shape diagnostics are enabled.
 
-### 4.3 Validation Result
+### 5.3 Validation Result
 
 ```python
 @dataclass
@@ -246,9 +246,9 @@ class CurveValidationResult:
 
 ---
 
-## 4. Interpolation Methods
+## 6. Interpolation Methods
 
-### 4.1 Supported Methods
+### 6.1 Supported Methods
 
 | Method | Code | Applicable To | Description |
 |--------|------|---------------|-------------|
@@ -258,9 +258,9 @@ class CurveValidationResult:
 | Cubic Spline | `CUBIC_SPLINE` | Zero rates | C² continuous on zero rates |
 | Flat Forward | `FLAT_FORWARD` | Forward rates | Piecewise constant forwards |
 
-### 4.2 Extrapolation Behavior
+### 6.2 Extrapolation Behavior
 
-**No silent extrapolation.** The supported interpolation domain starts at the implicit valuation-date anchor and ends at the last market pillar. Queries after the maximum market pillar raise an error. Positive times before the first quoted pillar use the short-end boundary rule in §2.3.
+**No silent extrapolation.** The supported interpolation domain starts at the implicit valuation-date anchor and ends at the last market pillar. Queries after the maximum market pillar raise an error. Positive times before the first quoted pillar use the short-end boundary rule in §3.3.
 
 ```python
 def discount_factor(self, t: float) -> float:
@@ -279,7 +279,7 @@ def discount_factor(self, t: float) -> float:
     return df
 ```
 
-### 4.3 Interpolation Formulas
+### 6.3 Interpolation Formulas
 
 #### Linear Zero (on zero rates)
 ```
@@ -308,9 +308,9 @@ DF(t) = DF_i × exp(-f_i×(t-t_i))         [continuous]
 
 ---
 
-## 5. Curve Registry
+## 7. Curve Registry
 
-### 5.1 In-Memory Registry
+### 7.1 In-Memory Registry
 
 ```python
 class CurveRegistry:
@@ -334,7 +334,7 @@ class CurveRegistry:
         return [c.identity for c in self._curves.values()]
 ```
 
-### 5.2 Persistence (Future)
+### 7.2 Persistence (Future)
 
 - Redis/DB backend for production
 - Versioned curve storage
@@ -342,9 +342,9 @@ class CurveRegistry:
 
 ---
 
-## 6. Pricing Integration
+## 8. Pricing Integration
 
-### 6.1 Curve-Based Pricing Mode
+### 8.1 Curve-Based Pricing Mode
 
 When `pricing_mode = CURVE_BASED`:
 
@@ -394,7 +394,7 @@ This ensures that both the payment date and settlement date are measured from th
 - Payment on settlement date (`T=S`): `DF_S(S)=DF_V(S)/DF_V(S)=1.00`.
 
 
-### 6.2 Consistency Requirements
+### 8.2 Consistency Requirements
 
 | Aspect | Requirement |
 |--------|-------------|
@@ -406,7 +406,7 @@ This ensures that both the payment date and settlement date are measured from th
 
 **Pre-valuation Settlement Policy:** Settlement dates before the curve valuation date are **rejected** with a `ValueError("Settlement date before curve valuation date not supported")`. This is a runtime check after resolving the curve from the registry; the request schema alone does not know the selected curve's valuation date.
 
-### 6.3 Flat Curve Equivalence
+### 8.3 Flat Curve Equivalence
 
 A flat zero-rate curve at yield `y` must produce **identical** results to yield-based pricing at yield `y` (within numerical tolerance).
 
@@ -431,7 +431,7 @@ def test_flat_curve_equivalence(bond, settlement):
 
 ---
 
-## 7. API Schemas
+## 9. API Schemas
 
 See `06_api_schema.md` for complete Pydantic models:
 - `DiscountCurveInput` / `YieldCurveInput`
@@ -442,9 +442,9 @@ See `06_api_schema.md` for complete Pydantic models:
 
 ---
 
-## 7. Reference Validation (QuantLib)
+## 10. Reference Validation (QuantLib)
 
-### 7.1 Curve Construction Mapping
+### 10.1 Curve Construction Mapping
 
 | BondForge | QuantLib |
 |-----------|----------|
@@ -453,14 +453,14 @@ See `06_api_schema.md` for complete Pydantic models:
 | `FLAT_FORWARD` | `ForwardCurve(..., FlatForward())` |
 | `CUBIC_SPLINE` | `ZeroCurve(..., Cubic())` |
 
-### 7.2 Validation Test Cases
+### 10.2 Validation Test Cases
 
 For each interpolation method:
 1. Build curve in BondForge and QuantLib with same nodes
 2. Query DF at multiple time points (including between nodes)
 3. Compare within tolerance: `|DF_bondforge - DF_quantlib| < 1e-10`
 
-### 7.3 Edge Cases
+### 10.3 Edge Cases
 
 - Query at valuation date: returns the implicit origin value `DF(0)=1`.
 - Query between valuation date and first positive-tenor market pillar: interpolate from the implicit origin anchor.
@@ -475,7 +475,7 @@ For each interpolation method:
 
 ---
 
-## 8. Acceptance Criteria
+## 11. Acceptance Criteria
 
 | ID | Requirement | Test |
 |----|-------------|------|
@@ -497,7 +497,7 @@ For each interpolation method:
 
 ---
 
-## 9. Implementation Architecture
+## 12. Implementation Architecture
 
 ```text
 src/bondforge/

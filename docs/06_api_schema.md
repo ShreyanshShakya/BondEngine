@@ -107,7 +107,7 @@ class GenerationMode(str, Enum):
     FORWARD = "FORWARD"
 ```
 
-### 2.8 Ex-Coupon Convention
+### 2.9 Ex-Coupon Convention
 
 ```python
 class ExCouponConvention(str, Enum):
@@ -116,7 +116,7 @@ class ExCouponConvention(str, Enum):
     MARKET_SPECIFIC = "MARKET_SPECIFIC"
 ```
 
-### 2.9 Solver Status
+### 2.10 Solver Status
 
 ```python
 class SolverStatus(str, Enum):
@@ -131,7 +131,7 @@ class SolverStatus(str, Enum):
 - `DOMAIN_ERROR`: the pricing function is non-finite at an evaluated in-domain yield; a non-finite Newton derivative alone triggers Brent-Dekker fallback.
 - `BRACKET_FAILED`: no sign-changing bracket was found inside the operational search interval after at most 20 expansions.
 
-### 2.10 Pricing Status
+### 2.11 Pricing Status
 
 ```python
 class PricingStatus(str, Enum):
@@ -141,7 +141,7 @@ class PricingStatus(str, Enum):
     SOLVER_FAILED = "SOLVER_FAILED"
 ```
 
-### 2.10 Pricing Mode
+### 2.12 Pricing Mode
 
 ```python
 class PricingMode(str, Enum):
@@ -149,7 +149,7 @@ class PricingMode(str, Enum):
     CURVE_BASED = "CURVE_BASED"
 ```
 
-### 2.11 Interpolation Method
+### 2.13 Interpolation Method
 
 ```python
 class InterpolationMethod(str, Enum):
@@ -160,7 +160,7 @@ class InterpolationMethod(str, Enum):
     FLAT_FORWARD = "FLAT_FORWARD"
 ```
 
-### 2.12 Curve Type
+### 2.14 Curve Type
 
 ```python
 class CurveType(str, Enum):
@@ -430,9 +430,9 @@ class CurvePricingRequest(BaseModel):
 
 ---
 
-## 4. Response Models
+## 5. Response Models
 
-### 4.1 Cash Flow Detail
+### 5.1 Cash Flow Detail
 
 ```python
 class CashFlow(BaseModel):
@@ -449,7 +449,7 @@ class CashFlow(BaseModel):
     coupon_excluded: bool = False   # True if ex-coupon excluded this coupon
 ```
 
-### 4.2 Pricing Result
+### 5.2 Pricing Result
 
 ```python
 class PricingResult(BaseModel):
@@ -474,7 +474,7 @@ class PricingResult(BaseModel):
     warnings: List[str] = Field(default_factory=list)
 ```
 
-### 4.3 Analytics Result
+### 5.3 Analytics Result
 
 ```python
 class AnalyticsResult(BaseModel):
@@ -490,7 +490,7 @@ class AnalyticsResult(BaseModel):
     error_message: Optional[str] = None
 ```
 
-### 4.3 Sensitivity Result
+### 5.4 Sensitivity Result
 
 ```python
 class SensitivityResult(BaseModel):
@@ -503,7 +503,7 @@ class ScenarioResult(BaseModel):
     yield_shift_bps: int
 ```
 
-### 4.4 Elasticity Result (Corrected: No Optimal Price)
+### 5.5 Elasticity Result (Corrected: No Optimal Price)
 
 ```python
 class ElasticityResult(BaseModel):
@@ -516,7 +516,7 @@ class ElasticityResult(BaseModel):
     # No optimal_price or optimal_revenue - constant elasticity has no interior maximum
 ```
 
-### 4.4 Yield Solver Result
+### 5.6 Yield Solver Result
 
 ```python
 class YieldSolverResult(BaseModel):
@@ -532,7 +532,7 @@ class YieldSolverResult(BaseModel):
 
 The solver core returns this result for every terminal status. `error_message` is empty for `CONVERGED` and populated for every non-converged terminal status. At the HTTP boundary, return the result normally for `CONVERGED`. For `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED`, return HTTP 422 with `SOLVER_DID_NOT_CONVERGE`; put the serialized `YieldSolverResult` (including status, best estimate, iteration count, and residual) in `ErrorResponse.error.details`.
 
-### 4.5 Curve Validation Result
+### 5.7 Curve Validation Result
 
 ```python
 class CurveValidationResult(BaseModel):
@@ -544,7 +544,7 @@ class CurveValidationResult(BaseModel):
     tenor_range: str  # e.g., "1M - 30Y"
 ```
 
-### 4.6 Curve Pricing Response
+### 5.8 Curve Pricing Response
 
 ```python
 class CurvePricingResponse(BaseModel):
@@ -560,7 +560,7 @@ class CurvePricingResponse(BaseModel):
     warnings: List[str] = Field(default_factory=list)
 ```
 
-### 4.7 Batch Response
+### 5.9 Batch Response
 
 ```python
 class BatchPricingResponse(BaseModel):
@@ -575,7 +575,7 @@ class BatchSummary(BaseModel):
     calculation_errors: int
 ```
 
-### 4.8 Error Response
+### 5.10 Error Response
 
 ```python
 class ErrorResponse(BaseModel):
@@ -588,7 +588,7 @@ class ErrorDetail(BaseModel):
     request_id: Optional[str] = None
 ```
 
-### 4.9 Error Codes
+### 5.11 Error Codes
 
 | Code | HTTP Status | Description |
 |------|-------------|-------------|
@@ -610,9 +610,9 @@ class ErrorDetail(BaseModel):
 
 ---
 
-## 5. Example Requests/Responses
+## 6. Example Requests/Responses
 
-### 5.1 Pricing Request (Yield-Based)
+### 6.1 Pricing Request (Yield-Based)
 
 ```json
 {
@@ -635,7 +635,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.2 Pricing Request (Curve-Based)
+### 6.2 Pricing Request (Curve-Based)
 
 ```json
 {
@@ -660,7 +660,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.3 Discount Curve Input
+### 6.3 Discount Curve Input
 
 ```json
 {
@@ -684,7 +684,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.4 Pricing Response
+### 6.4 Pricing Response
 
 ```json
 {
@@ -722,7 +722,7 @@ class ErrorDetail(BaseModel):
 }
 ```
 
-### 5.5 Validation Error Response
+### 6.5 Validation Error Response
 
 ```json
 {
@@ -742,7 +742,7 @@ class ErrorDetail(BaseModel):
 
 ---
 
-## 6. Acceptance Criteria
+## 7. Acceptance Criteria
 
 | ID | Requirement | Test |
 |----|-------------|------|
@@ -752,17 +752,17 @@ class ErrorDetail(BaseModel):
 | SCHEMA-04 | Yield domain validation rejects y ≤ -m | -0.51 with semi-annual → 400 |
 | SCHEMA-05 | Settlement after maturity rejected | 400 MATURITY_BEFORE_SETTLEMENT |
 | SCHEMA-06 | Settlement before issue rejected | 400 SETTLEMENT_BEFORE_ISSUE |
-| SCHEMA-06 | Batch request size limited | >10000 → 400 |
-| SCHEMA-07 | Response includes convention traceability | All convention fields present |
-| SCHEMA-08 | Cash flows include contractual + adjusted dates | Both date types in each CF |
-| SCHEMA-09 | Error responses follow standard format | ErrorResponse schema |
-| SCHEMA-10 | Pydantic v2 validation used | No custom validators for basic types |
-| SCHEMA-11 | Mutable defaults use default_factory | warnings: List[str] = Field(default_factory=list) |
-| SCHEMA-12 | COMPOUNDING_PERIODS mapping used in validation | Yield domain check uses mapping |
-| SCHEMA-13 | Elasticity result omits optimal_price | No optimal_price field in response |
-| SCHEMA-13 | Curve-based pricing requires discount_curve_id | 400 MISSING_CURVE_ID |
-| SCHEMA-14 | Market data schemas validate curve nodes | Min 2 nodes, valid tenors, ordered |
-| SCHEMA-15 | Currency precision in output rounding | Registry-derived: USD → 2, JPY → 0, KWD → 3 decimals |
-| SCHEMA-16 | Bond and market-data currency inputs normalize consistently | `" usd "` becomes `"USD"` before registry lookup |
-| SCHEMA-17 | Unsupported currency rejected without fallback | Unregistered valid-format code → 400 UNSUPPORTED_CURRENCY |
-| SCHEMA-18 | Currency override configuration is validated at startup | Invalid/unreadable JSON or invalid exponent fails startup; no silent fallback |
+| SCHEMA-07 | Batch request size limited | >10000 → 400 |
+| SCHEMA-08 | Response includes convention traceability | All convention fields present |
+| SCHEMA-09 | Cash flows include contractual + adjusted dates | Both date types in each CF |
+| SCHEMA-10 | Error responses follow standard format | ErrorResponse schema |
+| SCHEMA-11 | Pydantic v2 validation used | No custom validators for basic types |
+| SCHEMA-12 | Mutable defaults use default_factory | warnings: List[str] = Field(default_factory=list) |
+| SCHEMA-13 | COMPOUNDING_PERIODS mapping used in validation | Yield domain check uses mapping |
+| SCHEMA-14 | Elasticity result omits optimal_price | No optimal_price field in response |
+| SCHEMA-15 | Curve-based pricing requires discount_curve_id | 400 MISSING_CURVE_ID |
+| SCHEMA-16 | Market data schemas validate curve nodes | Min 2 nodes, valid tenors, ordered |
+| SCHEMA-17 | Currency precision in output rounding | Registry-derived: USD → 2, JPY → 0, KWD → 3 decimals |
+| SCHEMA-18 | Bond and market-data currency inputs normalize consistently | `" usd "` becomes `"USD"` before registry lookup |
+| SCHEMA-19 | Unsupported currency rejected without fallback | Unregistered valid-format code → 400 UNSUPPORTED_CURRENCY |
+| SCHEMA-20 | Currency override configuration is validated at startup | Invalid/unreadable JSON or invalid exponent fails startup; no silent fallback |

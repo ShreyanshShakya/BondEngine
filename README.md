@@ -6,7 +6,7 @@
 [![QuantLib](https://img.shields.io/badge/QuantLib-Execution%20Pending-orange.svg)]()
 
 > **Status:** Specification baseline delivered (v1.2.1); runtime and independent-reference validation remain pending.  
-> **Next:** Complete BF-13 cross-document consistency, then implement and execute the pricing engine and runtime test suites.  
+> **Next:** Complete the remaining documentation consistency cleanup, then begin the runtime package foundation.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
