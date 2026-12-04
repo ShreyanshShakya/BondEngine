@@ -674,19 +674,19 @@ Use a discount-factor curve with implicit origin `(t=0, DF=1.00)` and market nod
 
 ### 4.9 Property-Based Data Generation and Independent Oracle Rules
 
-All property-based strategy names used in this document (including `bond_strategy`, `date_pair_strategy`, `yield_strategy`, `settlement_strategy`, `icma_accrual_strategy`, `flat_curve_strategy` and `list_of_bonds_strategy`) are normative test-fixture contracts. Test implementations must make their generated domains explicit as follows:
+All property-based strategy names used in this document (including `bond_strategy`, `date_pair_strategy`, `yield_strategy`, `settlement_strategy`, `calendar_strategy`, `icma_accrual_strategy`, `curve_strategy`, `flat_curve_strategy` and `list_of_bonds_strategy`) are normative test-fixture contracts. Test implementations must make their generated domains explicit as follows:
 
 | Strategy | Required generated domain and constraints |
 |----------|--------------------------------------------|
 | `calendar_strategy` | Weekend-day set is explicit and not all seven days; holiday set contains only valid dates in the test date range; include empty-holiday, single weekday-holiday and consecutive-holiday calendars. |
 | `curve_strategy` | Curve valuation date lies in the date-test range; at least two positive, strictly increasing pillar times; node values satisfy the curve type and compounding domain; include DF curves with values both below and above one and negative-rate cases. |
 | `date_pair_strategy` | Two ordered dates in `[2000-01-01, 2040-12-31]`; include equal and non-equal pairs. Day-count enumeration cases are limited to intervals of at most 3,660 days. |
-| `bond_strategy` | Valid fixed-rate or zero-coupon bonds; positive finite face value; coupon rate positive for fixed-rate bonds and zero only for zero-coupon instruments; frequency in `{1, 2, 4, 12}`; issue before maturity; maturity no more than 30 years after issue. |
+| `bond_strategy` | Issue date in the date-test range; maturity after issue and no more than 30 years later; face value in `[1, 1,000,000]` at the configured currency minor-unit precision; fixed coupon rate in `[0.0001, 0.25]` and zero rate only for zero-coupon instruments; frequency in `{1, 2, 4, 12}`; include `BACKWARD` and `FORWARD`, both EOM settings, and valid first/last coupon-date combinations. |
 | `settlement_strategy` | Settlement in the closed interval from issue date through the day before maturity; include explicit coupon-date, ex-coupon-date and payment-date boundary fixtures. |
-| `yield_strategy` | Finite yields inside the selected compounding's mathematical domain and operational bounds. Generated periodic yields include negative, zero and positive values while avoiding numerically explosive proximity to `-m`; separate fixed fixtures test lower-bound rejection. Continuous yields include negative, zero and positive values. |
+| `yield_strategy` | Generated periodic yields lie in `[-0.5 × m, 2.0]` and therefore inside the operational domain for every supported `m`; include negative, zero and positive values. Continuous yields lie in `[-2.0, 2.0]`. Separate fixed fixtures cover the exact operational lower/upper boundaries, just-outside values and numerically sensitive proximity to `-m`. |
 | `icma_accrual_strategy` | Ordered, contiguous, non-overlapping complete nominal reference periods; accrual endpoints contained in their union; frequencies in `{1, 2, 4, 12}`; regular periods and short/long first and final stubs with February and end-of-month cases. Generate invalid reference lists separately for rejection properties. |
-| `flat_curve_strategy` | Finite node times strictly above zero and strictly increasing; rates satisfy the selected compounding domain; generated DFs are finite and strictly positive; include negative-rate cases and DFs greater than one. |
-| `list_of_bonds_strategy` | Non-empty lists of valid bonds, including repeated and distinct instruments; each element is independently valid so batch parity and input-isolation properties can be evaluated. |
+| `flat_curve_strategy` | At least two positive, strictly increasing node times no greater than 30 years; one flat finite zero rate within the selected compounding domain; generated DFs are finite and strictly positive; include negative-rate cases with DFs greater than one. |
+| `list_of_bonds_strategy` | Lists of 1–25 valid bonds, including repeated and distinct instruments; each element is independently valid so batch parity and input-isolation properties can be evaluated. |
 
 Use Hypothesis with a reproducible profile equivalent to `@settings(max_examples=500, derandomize=True, deadline=None)` for algorithm property tests. The exact number may be raised for broader date or curve domains, but must not be silently reduced below 500 for this baseline profile. Retain each failing generated example as a named deterministic regression fixture after triage.
 
