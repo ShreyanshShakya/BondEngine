@@ -167,6 +167,12 @@ def load_default_currency_registry(override_path=None) -> CurrencyPrecisionRegis
         bundled_json=package_resource("currency_precision.json"),
         override_json=override_json,
     )
+
+# Construct once in the application startup lifecycle, never per request.
+DEFAULT_CURRENCY_REGISTRY = load_default_currency_registry()
+
+def normalize_currency_code(value: str) -> str:
+    return DEFAULT_CURRENCY_REGISTRY.normalize_code(value)
 ```
 
 **Monetary rounding:**
