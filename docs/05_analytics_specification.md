@@ -393,11 +393,11 @@ All analytics must use the **same cash-flow model** as pricing:
 
 | ID | Requirement | Test |
 |----|-------------|------|
-| ANA-01 | Newton-Raphson converges for standard bonds | < 10 iterations, residual < 1e-10 |
-| ANA-02 | Newton-Raphson uses correct derivative | `f'(y) = -ModD × P` (periodic), `-MacD × P` (continuous) |
+| ANA-01 | Safeguarded Newton-Raphson converges for standard bonds | Fewer than 10 Newton iterations for the standard reference set when safeguarded Newton is applicable; both convergence criteria pass |
+| ANA-02 | Newton-Raphson uses the correct derivative | `f'(y) = -ModD × P` (periodic), `-MacD × P` (continuous) |
 | ANA-03 | Derivative verified against numerical differentiation | `|analytical - numerical| < 1e-8` |
-| ANA-04 | Bisection fallback activates on divergence | Non-convergent case switches method |
-| ANA-05 | Negative yields supported | y = -0.5% priced correctly |
+| ANA-04 | Bracketed fallback is robust | Newton safeguard failure activates Brent-Dekker; unsafe Brent step uses bisection |
+| ANA-05 | Negative yields supported | Valid negative periodic and continuous yields inside the operational search interval are recovered |
 | ANA-06 | Macaulay duration = maturity for zero-coupon | Exact equality |
 | ANA-06 | ModD = MacD / (1 + y/m) | Formula holds within float64 eps |
 | ANA-07 | Convexity positive for standard bonds | Convexity > 0 |
@@ -405,6 +405,10 @@ All analytics must use the **same cash-flow model** as pricing:
 | ANA-08 | Price sensitivity matches analytical duration | ΔP ≈ -ModD × Δy for small shifts |
 | ANA-08 | Elasticity model: Q decreases as P increases (ε < 0) | Monotonicity check |
 | ANA-09 | No optimal price claimed for constant elasticity | Revenue increases as P → 0 for ε < -1 |
-| ANA-09 | Solver status codes distinguish convergence modes | CONVERGED vs MAX_ITER vs DOMAIN_ERROR |
+| ANA-09 | Solver status codes distinguish terminal outcomes | CONVERGED, MAX_ITER, DOMAIN_ERROR, and BRACKET_FAILED |
 | ANA-10 | Analytics share pricing cash-flow model | Ex-coupon treatment identical |
 | ANA-10 | QuantLib duration/convexity comparison passes | Within tolerance |
+| ANA-11 | Bracket expansion is deterministic | Positive, zero, and negative seeds produce the same ordered bracket on repeated runs; at most 20 expansions |
+| ANA-12 | External and internal starting estimates are treated differently | External out-of-range guess rejected; generated estimate bounded to the operational interval |
+| ANA-13 | Solver convergence uses both price and yield tolerances | Price residual and yield correction/bracket-width tests both pass |
+| ANA-14 | Iteration budget is shared by all solver methods | Newton + Brent-Dekker + bisection iterations never exceed `max_iterations`; exhaustion returns MAX_ITER without convergence |
