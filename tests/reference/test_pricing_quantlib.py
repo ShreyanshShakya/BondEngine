@@ -82,9 +82,7 @@ def test_zero_coupon_dirty_price_matches_quantlib():
         calendar="CUSTOM",
         currency="USD",
     )
-    result = price_bond(
-        bond, settlement, "0.04", CompoundingFrequency.ANNUAL, calendar=CALENDAR
-    )
+    result = price_bond(bond, settlement, "0.04", CompoundingFrequency.ANNUAL, calendar=CALENDAR)
 
     ql_issue = ql.Date(issue.day, issue.month, issue.year)
     ql_maturity = ql.Date(maturity.day, maturity.month, maturity.year)
