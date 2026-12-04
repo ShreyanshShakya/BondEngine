@@ -246,26 +246,27 @@ def test_ex_coupon_excludes_coupon_not_principal(bond, settlement):
 
 ### 4.4 ACT/ACT ISDA Decomposition Property
 
+The oracle below enumerates each calendar day in the half-open interval `[d1, d2)` and groups those days by calendar year. It deliberately does not reproduce the production algorithm's year-boundary segmentation, so an endpoint error in that algorithm is less likely to be duplicated by the test.
+
 ```python
 @given(date_pair_strategy)
-def test_act_act_isda_decomposition(d1, d2):
+def test_act_act_isda_against_day_enumeration_oracle(d1, d2):
     assume(d1 <= d2)
+    assume((d2 - d1).days <= 3660)  # Bound enumeration to ten years.
+
     yf = year_fraction_act_act_isda(d1, d2)
-    
-    # Manual decomposition should match using half-open [start, end) intervals
-    manual_yf = 0.0
-    for year in range(d1.year, d2.year + 1):
-        year_start = date(year, 1, 1)
-        year_end_exclusive = date(year + 1, 1, 1)
-        seg_start = max(d1, year_start)
-        seg_end = min(d2, year_end_exclusive)
-        if seg_start < seg_end:
-            # Independent half-open count [seg_start, seg_end): end is excluded.
-            actual = (seg_end - seg_start).days
-            denom = 366 if is_leap_year(year) else 365
-            manual_yf += actual / denom
-    
-    assert abs(yf - manual_yf) < 1e-12
+
+    days_by_year = {}
+    for ordinal in range(d1.toordinal(), d2.toordinal()):
+        calendar_day = date.fromordinal(ordinal)
+        days_by_year[calendar_day.year] = days_by_year.get(calendar_day.year, 0) + 1
+
+    oracle_yf = 0.0
+    for year, actual_days in days_by_year.items():
+        denominator = 366 if is_leap_year(year) else 365
+        oracle_yf += actual_days / denominator
+
+    assert abs(yf - oracle_yf) < 1e-12
 ```
 
 ### 4.5 Solver Properties
