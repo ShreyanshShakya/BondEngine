@@ -1,6 +1,6 @@
 """Currency metadata and monetary precision utilities."""
 
-from bondforge.currencies.registry import (
+from .registry import (
     DEFAULT_CURRENCY_REGISTRY,
     CurrencyPrecisionRegistry,
     load_default_currency_registry,
