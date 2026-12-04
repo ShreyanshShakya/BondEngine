@@ -802,7 +802,7 @@ Consequently, a run containing reference-only output is partial, not successful.
 - For ACT/ACT ICMA, irregular coupons use full, unadjusted nominal reference-period dates. Long first and final stubs must exercise all quasi-periods; a single actual stub period must not be substituted as its own nominal reference period.
 - Keep formula-oracle results and QuantLib results as separate evidence. A formula oracle passing does not establish independent-library parity; a QuantLib comparison passing does not remove the need for the formula-oracle and property tests in §4.
 - A result with status `REF`, `PENDING` or `NOT_SUPPORTED` is incomplete and cannot satisfy this section. The BF-08 fail-closed exit contract in §5.5 applies.
-- The current repository validator covers day-count references. It does not yet execute full bond-price, yield-solver, duration/convexity, curve-interpolation or end-to-end pricing comparisons; those rows in §5.1 remain future implementation/reference-suite work and must not be reported as executed.
+- The current repository validator covers curated deterministic day-count reference fixtures and ACT/ACT ICMA invalid-input contract checks. It does not yet implement the §5.3 target of at least 1,000 randomized reference cases per full matrix combination, nor does it execute full bond-price, yield-solver, duration/convexity, curve-interpolation or end-to-end pricing comparisons. Those coverage items remain pending and must not be reported as executed.
 
 ## 6. Performance Benchmarks (Non-Functional)
 
