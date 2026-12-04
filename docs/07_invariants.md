@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01 and BF-03 QuantLib Reference Execution Pending; BF-02 and BF-03 Specification Remediation Applied  
+**Status:** BF-01 and BF-03 QuantLib Reference Execution Pending; BF-02 and BF-03 Specification Remediation Applied; BF-04 Specification Remediation Applied  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -35,6 +35,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-21 | **Analytical Derivative** | Analytical derivative agrees with numerical differentiation | `|diff| < 1e-8` |
 | INV-22 | **30E/360 ISDA Termination Exception** | D2 is adjusted for February month-end only when it is not the Termination Date; D1 and D2 day-31 rules always apply | Exact |
 | INV-23 | **ACT/ACT ICMA Quasi-Period Decomposition** | Year fraction equals the sum of each half-open accrual segment divided by its full nominal reference-period days and coupon frequency | Exact |
+| INV-24 | **Curve Discount-Factor Origin Normalization** | Every curve-based cash flow is discounted by `DF_V(T) / DF_V(S)`, with `V ≤ S ≤ T` and finite positive `DF_V(S)` | Exact |
 
 ---
 
@@ -359,16 +360,50 @@ def test_parallel_sequential_parity(bond, yield_rate, settlement):
     assert batch_parity_equal(parallel_result.clean_price, seq_result.clean_price)
 ```
 
-### 4.6 Curve Pricing Consistency
+### 4.6 Curve Discount-Factor Origin Normalization
+
+The following tests make the curve valuation-date origin explicit and exercise the non-zero settlement denominator.
 
 ```python
+def test_curve_relative_discount_factor_examples():
+    # Discount-factor curve anchored at valuation date V.
+    df_v = {0.0: 1.00, 1.0: 0.96, 2.0: 0.90}
+
+    def df_from_settlement(t_s, t_t):
+        assert t_s >= 0.0
+        assert t_t >= t_s
+        denominator = df_v[t_s]
+        assert math.isfinite(denominator) and denominator > 0.0
+        return df_v[t_t] / denominator
+
+    # Settlement one year after V, payment two years after V.
+    assert abs(df_from_settlement(1.0, 2.0) - 0.9375) < 1e-12
+    # Settlement at V: DF_V(V) is the implicit 1.0 origin anchor.
+    assert abs(df_from_settlement(0.0, 1.0) - 0.96) < 1e-12
+    # Payment date equal to settlement date.
+    assert abs(df_from_settlement(1.0, 1.0) - 1.0) < 1e-12
+
+
+def test_curve_pricing_rejects_pre_valuation_settlement(curve, settlement):
+    assume(settlement < curve.valuation_date)
+    with pytest.raises(ValueError, match="before curve valuation date"):
+        price_curve(bond, settlement, curve)
+
+
 @given(bond_strategy, flat_curve_strategy, settlement_strategy)
 def test_curve_based_equals_yield_based_flat(bond, flat_yield, settlement):
-    """Curve-based pricing with flat curve at yield y should equal yield-based pricing."""
-    curve = build_flat_curve(flat_yield, bond.day_count, bond.compounding)
+    """Flat curve equivalence must include settlement after curve valuation date."""
+    curve = build_flat_curve(
+        flat_yield,
+        valuation_date=settlement - timedelta(days=30),
+        day_count=bond.day_count,
+        compounding=bond.compounding,
+    )
+    assume(settlement >= curve.valuation_date)
+
     curve_result = price_curve(bond, settlement, curve)
     yield_result = price_yield(bond, settlement, flat_yield)
-    
+
     assert prices_equal(curve_result.clean_price, yield_result.clean_price)
     assert prices_equal(curve_result.dirty_price, yield_result.dirty_price)
     assert prices_equal(curve_result.accrued_interest, yield_result.accrued_interest)
@@ -490,6 +525,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-21: Analytical derivative correctness
 - [ ] INV-22: 30E/360 ISDA D1/D2 adjustments and Termination Date exception
 - [ ] INV-23: ACT/ACT ICMA quasi-period decomposition and half-open endpoint coverage
+- [ ] INV-24: Curve discount factors normalized from valuation date to settlement date
 
 ### 7.4 Reference Validation
 
