@@ -78,7 +78,7 @@ def test_zero_coupon_dirty_price_matches_quantlib():
         maturity_date=maturity,
         coupon_frequency=1,
         day_count="ACT_365_FIXED",
-        business_day_convention="UNADJUSTED",
+        business_day_convention="FOLLOWING",
         calendar="CUSTOM",
         currency="USD",
     )
