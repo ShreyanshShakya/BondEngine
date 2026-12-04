@@ -5,8 +5,8 @@
 [![Phase](https://img.shields.io/badge/Phase-2C%20Coupon%20Schedule%20Engine-brightgreen.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phase 2A currency registry and Phase 2B production day-count engine are merged. Phase 2C coupon schedule/calendar runtime is implemented in PR #19 and undergoing CI validation. Holiday dates are caller-supplied; official US/UK/TARGET holiday datasets are not bundled. Pricing, curves, analytics, and API runtime remain pending.  
-> **Next:** Complete Phase 2C validation, then proceed to Phase 2D — Cash-flow and pricing engine.  
+> **Status:** Phase 2A currency registry and Phase 2B production day-count engine are merged. Phase 2C coupon schedule/calendar runtime is implemented in PR #19; CI passed with 199 base tests and 244 tests under QuantLib 1.44. Holiday dates are caller-supplied; official US/UK/TARGET holiday datasets are not bundled. Pricing, curves, analytics, and API runtime remain pending.  
+> **Next:** Phase 2D — Cash-flow and pricing engine.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
@@ -121,7 +121,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; [CI run #8 passed](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) |
 | **2A** | Currency Precision Registry | ISO currency precision registry, JSON override and Decimal rounding | Implemented and merged in PR #17 |
 | **2B** | Production Day-Count Engine | Seven day-count conventions with Decimal results and QuantLib reference validation | Implemented and merged in PR #18 |
-| **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented in PR #19; CI validation pending. Official holiday datasets remain caller-supplied. |
+| **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented in PR #19; CI passed (199 base tests, 244 with QuantLib 1.44). Official holiday datasets remain caller-supplied. |
 | **4** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Planned |
 | **5** | Market Data and Curves | Curve models, node validation, interpolation and settlement-date discount-factor normalization | Planned |
 | **6** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Planned |
