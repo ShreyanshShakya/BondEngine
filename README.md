@@ -3,10 +3,10 @@
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Phase](https://img.shields.io/badge/Phase-1%20Foundation%20Implemented-orange.svg)]()
-[![QuantLib](https://img.shields.io/badge/QuantLib-Execution%20Pending-orange.svg)]()
+[![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Package foundation implemented and CI-verified (v0.1.0); financial engine runtime and independent-reference validation remain pending.  
-> **Next:** Phase 2 — Currency Precision Registry and Day-Count Engine.  
+> **Status:** Package foundation implemented; 86/86 day-count validation cases passed against QuantLib 1.44; Phase 2A currency precision registry implemented and CI-verified in PR #17; production financial-engine runtime remains pending.  
+> **Next:** After PR #17 merges, Phase 2B — Production Day-Count Engine.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
@@ -15,7 +15,7 @@
 
 BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The pricing-engine runtime, API service, and production application modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
-**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. Reference fixtures and property-based test contracts are documented, but configured cases are not treated as executed evidence; see the [validation status register](docs/09_validation_status.md).
+**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix has been executed successfully; other specified algorithm-family and end-to-end acceptance suites remain pending. See the [validation status register](docs/09_validation_status.md).
 
 ---
 
@@ -31,7 +31,7 @@ Existing bond pricing libraries suffer from:
 BondForge is designed to address these through:
 1. **Specification-first development** – Financial definitions and acceptance requirements precede runtime implementation
 2. **Convention traceability** – Normative contracts require results to identify the conventions used
-3. **Independent reference validation** – QuantLib comparisons are specified; configured day-count comparisons remain unexecuted
+3. **Independent reference validation** – all 39 configured QuantLib-mapped day-count numeric comparisons passed against QuantLib 1.44; broader pricing, curve, and yield comparisons remain pending
 4. **Property-based invariants** – Reproducible property-test contracts are defined; the runtime suites remain to be implemented
 5. **Hybrid precision model** – Decimal at boundaries, float64 for computation is the specified numerical policy
 
@@ -119,7 +119,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | Phase | Milestone | Main deliverables | Status |
 |-------|-----------|------------------|--------|
 | **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; [CI run #8 passed](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) |
-| **2** | Currency Precision Registry and Day-Count Engine | ISO currency precision registry, JSON override and all seven day-count conventions | Next |
+| **2** | Currency Precision Registry and Day-Count Engine | ISO currency precision registry, JSON override and all seven day-count conventions | Currency registry implemented and CI-verified in PR #17; production day-count engine next |
 | **3** | Calendars and Schedule Engine | US, UK, TARGET and custom calendars; business-day adjustment; forward/backward schedules, stubs, EOM and ex-coupon dates | Planned |
 | **4** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Planned |
 | **5** | Market Data and Curves | Curve models, node validation, interpolation and settlement-date discount-factor normalization | Planned |

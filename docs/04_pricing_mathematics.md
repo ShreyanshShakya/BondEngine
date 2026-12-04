@@ -1,7 +1,7 @@
 # BondForge – Pricing Mathematics Specification
 
 **Version:** 1.2.1  
-**Status:** Pricing and curve-origin specifications updated; BF-06 yield-solver and BF-07 currency-registry contracts specified; pricing, curve, and registry runtime validation pending. See [validation status](09_validation_status.md).  
+**Status:** Pricing and curve-origin specifications updated; BF-06 yield-solver contract specified; BF-07 currency precision registry implemented and CI-verified in PR #17; pricing, curve, and yield-solver runtime validation pending. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---

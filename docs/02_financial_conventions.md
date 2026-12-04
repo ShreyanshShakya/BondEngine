@@ -1,7 +1,7 @@
 # BondForge – Financial Conventions Specification
 
 **Version:** 1.2.1  
-**Status:** BF-01–BF-05 convention remediations specified; QuantLib 1.44 day-count reference execution completed; BF-07 registry runtime validation pending. See [validation status](09_validation_status.md).  
+**Status:** BF-01–BF-05 convention remediations specified; all 86 day-count regression cases passed against QuantLib 1.44; BF-07 currency precision registry implemented and CI-verified in PR #17. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
