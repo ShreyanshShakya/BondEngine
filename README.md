@@ -333,4 +333,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Package foundation implemented. Financial engine runtime and independent reference validation pending.*
+*BondForge – Built on specification. Yield-based fixed-rate and zero-coupon pricing runtime implemented; curves, yield solving, analytics, API, and broader end-to-end validation remain pending.*
