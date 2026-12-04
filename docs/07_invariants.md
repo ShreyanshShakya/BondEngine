@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01–BF-13 remediation changes recorded; day-count and QuantLib execution pending; algorithm and implementation-level regression suites not yet implemented. See [validation status](09_validation_status.md).  
+**Status:** Seven production day-count conventions implemented and verified by 207 tests, including Hypothesis properties and 42 direct QuantLib 1.44 comparisons. Schedule, pricing, curve, analytics, and broader algorithm-family property suites remain pending. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
