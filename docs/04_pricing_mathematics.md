@@ -546,12 +546,12 @@ def price_bonds_batch(
 | PRICE-07 | Ex-coupon excludes coupon from CFs | Eligible CFs skip ex-coupon period |
 | PRICE-08 | Ex-coupon does NOT exclude principal | Final principal always eligible |
 | PRICE-09 | ACT/ACT ICMA uses reference period | Coupon period year fraction in denominator |
-| PRICE-09 | Output rounding: currency-defined decimals | USD: 102.456789 → 102.46 |
-| PRICE-10 | Negative yield support (y > -m) | y = -0.005 with semi-annual works |
-| PRICE-10 | Yield domain validation | y ≤ -m rejected with clear error |
-| PRICE-11 | Deterministic repeated execution | Bitwise identical outputs |
-| PRICE-12 | Parallel = sequential | Within batch parity tolerances |
-| PRICE-13 | Curve-based = yield-based (flat curve) | Same results when curve is flat |
-| PRICE-14 | QuantLib price comparison passes | All conventions within tolerance |
-| PRICE-15 | Curve discount factors are normalized from valuation date to settlement date | Explicit non-zero settlement-origin denominator test; `S=V` and `T=S` boundary tests |
-| PRICE-16 | All reported monetary values use the shared currency precision registry | USD/KWD/JPY half-up rounding, case normalization and unknown-code rejection |
+| PRICE-10 | Output rounding: currency-defined decimals | USD: 102.456789 → 102.46 |
+| PRICE-11 | Negative yield support (y > -m) | y = -0.005 with semi-annual works |
+| PRICE-12 | Yield domain validation | y ≤ -m rejected with clear error |
+| PRICE-13 | Deterministic repeated execution | Bitwise identical outputs |
+| PRICE-14 | Parallel = sequential | Within batch parity tolerances |
+| PRICE-15 | Curve-based = yield-based (flat curve) | Same results when curve is flat |
+| PRICE-16 | QuantLib price comparison passes | All conventions within tolerance |
+| PRICE-17 | Curve discount factors are normalized from valuation date to settlement date | Explicit non-zero settlement-origin denominator test; `S=V` and `T=S` boundary tests |
+| PRICE-18 | All reported monetary values use the shared currency precision registry | USD/KWD/JPY half-up rounding, case normalization and unknown-code rejection |
