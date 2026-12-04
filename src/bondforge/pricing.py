@@ -65,7 +65,11 @@ def _year_fraction_for_cashflow(
         # Gather the complete unadjusted nominal periods across the whole
         # schedule so settlement can precede a later coupon's accrual start.
         refs = sorted(
-            {reference for period in schedule.contractual_periods for reference in period.reference_periods}
+            {
+                reference
+                for period in schedule.contractual_periods
+                for reference in period.reference_periods
+            }
         )
         if not refs:
             raise CalculationError("ACT/ACT ICMA schedule has no nominal reference periods")
@@ -254,7 +258,8 @@ def price_bond(
         raise TypeError("calendar must be a HolidayCalendar")
     if calendar.code != bond.calendar:
         raise BondValidationError(
-            f"calendar code {calendar.code.value} does not match bond calendar {bond.calendar.value}"
+            "calendar code "
+            f"{calendar.code.value} does not match bond calendar {bond.calendar.value}"
         )
 
     y_decimal = _as_decimal(yield_rate, "yield_rate")
