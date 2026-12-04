@@ -120,7 +120,7 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str) 
 
 **Why this order:** Dirty price is the fundamental present value. Accrued interest is a separate calculation. Clean price is derived. Rounding the two independent quantities and deriving the third guarantees the accounting identity holds in reported values.
 
-### 2.5 Currency Precision Registry Properties (INV-27)
+### 2.6 Currency Precision Registry Properties (INV-27)
 
 ```python
 def test_currency_codes_are_trimmed_and_normalized():
@@ -141,6 +141,12 @@ def test_zero_minor_units_is_not_treated_as_missing():
     registry = load_default_currency_registry()
     assert registry.get("JPY") == 0
     assert round_monetary(Decimal("123.99"), "JPY", registry) == Decimal("124")
+
+
+def test_invalid_currency_code_format_is_rejected():
+    registry = load_default_currency_registry()
+    with pytest.raises(InvalidCurrencyError):
+        registry.get("US")
 
 
 def test_unknown_currency_is_rejected_without_two_decimal_fallback():
@@ -727,6 +733,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-24: Curve discount factors normalized from valuation date to settlement date
 - [ ] INV-25: Negative-rate curve admissibility, compounding-domain checks, and opt-in monotonicity policy
 - [ ] INV-26: Yield solver domain, deterministic bracket, shared iteration budget, and terminal-status integrity
+- [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
 - [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
 
 ### 7.4 Reference Validation
