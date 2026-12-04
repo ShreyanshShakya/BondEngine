@@ -304,7 +304,6 @@ def generate_coupon_schedule(
     if first_coupon_date is not None:
         # Explicit first coupon anchors the regular grid that follows it.
         boundaries = [issue_date, first_coupon_date]
-        current = first_coupon_date
         final_anchor = last_coupon_date or maturity_date
         step = 1
         while True:
@@ -352,8 +351,12 @@ def generate_coupon_schedule(
     for index, (start, end) in enumerate(raw_periods):
         first = index == 0
         last = index == len(raw_periods) - 1
-        grid_anchor = first_coupon_date or last_coupon_date or (
-            maturity_date if selected_mode is GenerationMode.BACKWARD else issue_date
+        grid_anchor = (
+            maturity_date
+            if len(raw_periods) == 1
+            else first_coupon_date
+            or last_coupon_date
+            or (maturity_date if selected_mode is GenerationMode.BACKWARD else issue_date)
         )
         stub_type = _classify_stub(
             start,
@@ -366,8 +369,12 @@ def generate_coupon_schedule(
         )
         refs: tuple[tuple[date, date], ...] = ()
         if selected_day_count is DayCountConvention.ACT_ACT_ICMA:
-            refs = _reference_periods(
-                start, end, index, len(raw_periods), months, end_of_month_rule
+            refs = (
+                ((start, end),)
+                if stub_type is None
+                else _reference_periods(
+                    start, end, index, len(raw_periods), months, end_of_month_rule
+                )
             )
         fraction = year_fraction(
             start,
