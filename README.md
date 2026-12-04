@@ -217,7 +217,7 @@ mypy --strict src/bondforge
 python -m build
 ```
 
-> **Important:** The package foundation is established but the actual financial engine (pricing, schedules, curves, analytics) is **not implemented**. The commands above validate the infrastructure only.
+> **Important:** The package foundation, day-count engine, and coupon schedule/calendar runtime are implemented. The complete bond pricing engine is not yet implemented: instrument models, accrued interest, pricing, curves, analytics, and API integration remain pending.
 
 ---
 
