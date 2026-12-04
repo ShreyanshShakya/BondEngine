@@ -339,7 +339,7 @@ P_clean = P_dirty - AI
 For yield-based pricing:
 
 ```
-P = Face_Value × DF_yield(S, T)
+P = Face_Value × DF_yield(year_fraction(S, T, bond.day_count))
 ```
 
 For curve-based pricing, where the curve is anchored at valuation date `V`:
