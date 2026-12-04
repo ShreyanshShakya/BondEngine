@@ -8,7 +8,7 @@ to Saturday/Sunday weekends.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Iterable
 
 from .enums import BusinessDayConvention, CalendarCode
@@ -28,7 +28,7 @@ class HolidayCalendar:
             object.__setattr__(self, "code", CalendarCode(self.code))
         if any(type(day) is not int or day < 0 or day > 6 for day in self.weekend_days):
             raise ValueError("weekend_days must contain weekday numbers from 0 to 6")
-        if any(not isinstance(day, date) for day in self.holidays):
+        if any(not isinstance(day, date) or isinstance(day, datetime) for day in self.holidays):
             raise TypeError("holidays must contain datetime.date values")
 
     def is_business_day(self, value: date) -> bool:
@@ -63,8 +63,8 @@ class HolidayCalendar:
 
 
 def _validate_date(value: date) -> None:
-    if not isinstance(value, date):
-        raise TypeError("value must be datetime.date")
+    if not isinstance(value, date) or isinstance(value, datetime):
+        raise TypeError("value must be datetime.date, not datetime")
 
 
 def standard_calendar(
