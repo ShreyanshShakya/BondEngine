@@ -13,13 +13,13 @@ class InstrumentType(str, Enum):
 class DayCountConvention(str, Enum):
     """Supported day-count conventions."""
 
-    ACT_ACT_ISDA = "ACT/ACT ISDA"
-    ACT_ACT_ICMA = "ACT/ACT ICMA"
-    ACT_360 = "ACT/360"
-    ACT_365_FIXED = "ACT/365 Fixed"
-    THIRTY_360_US = "30/360 US"
-    THIRTY_E_360 = "30E/360"
-    THIRTY_E_360_ISDA = "30E/360 ISDA"
+    ACT_ACT_ISDA = "ACT_ACT_ISDA"
+    ACT_ACT_ICMA = "ACT_ACT_ICMA"
+    ACT_360 = "ACT_360"
+    ACT_365_FIXED = "ACT_365_FIXED"
+    THIRTY_360_US = "THIRTY_360_US"
+    THIRTY_E_360 = "THIRTY_E_360"
+    THIRTY_E_360_ISDA = "THIRTY_E_360_ISDA"
 
 
 class BusinessDayConvention(str, Enum):
