@@ -256,7 +256,7 @@ def run_acceptance_exit_contract_regression_tests():
         else:
             failed += 1
             print(f"FAIL | {case_id} | expected {expected!r}, got {actual!r}")
-    return passed, failed
+    return passed, failed, [case[0] for case in cases]
 
 
 def run_act_act_icma_negative_tests():
@@ -298,7 +298,7 @@ def run_act_act_icma_negative_tests():
         except ValueError:
             print(f"PASS | {case_id} | {label} | ValueError raised as specified")
 
-    return len(checks) - failures, failures
+    return len(checks) - failures, failures, [case[0] for case in checks]
 
 
 def run_validation():
@@ -308,7 +308,7 @@ def run_validation():
     print(f"QuantLib Version: {ql.__version__}")
     print()
 
-    status_regression_passed, status_regression_failed = run_acceptance_exit_contract_regression_tests()
+    status_regression_passed, status_regression_failed, status_regression_case_ids = run_acceptance_exit_contract_regression_tests()
 
     if str(ql.__version__) != REFERENCE_QUANTLIB_VERSION:
         print(
@@ -447,7 +447,7 @@ def run_validation():
         )
 
     regression_counts = {}
-    for case_id in case_ids:
+    for case_id in case_ids + status_regression_case_ids:
         group = case_id.split("-", 1)[0]
         regression_counts[group] = regression_counts.get(group, 0) + 1
 
@@ -557,9 +557,12 @@ def run_validation():
             print()
     
     # BF-03 invalid-input contract checks
-    icma_negative_passed, icma_negative_failed = run_act_act_icma_negative_tests()
+    icma_negative_passed, icma_negative_failed, icma_negative_case_ids = run_act_act_icma_negative_tests()
     passed += icma_negative_passed
     failed += icma_negative_failed
+    for case_id in icma_negative_case_ids:
+        group = case_id.split("-", 1)[0]
+        regression_counts[group] = regression_counts.get(group, 0) + 1
 
     print("=" * 80)
     print(
