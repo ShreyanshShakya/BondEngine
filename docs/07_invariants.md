@@ -40,6 +40,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-26 | **Yield Solver Domain and Status Integrity** | Evaluated yields remain within the supported operational interval; external guesses outside it are rejected; bracket failure, domain failure, and iteration exhaustion are never reported as convergence | Exact status and bound checks |
 | INV-27 | **Currency Precision Registry Consistency** | Every monetary output is rounded using the same immutable registry snapshot; normalized currency codes resolve to an explicit minor-unit exponent; unknown codes never receive an implicit precision | Exact registry resolution and rounding checks |
 | INV-28 | **Validation Result Completeness** | A validation run reports success only when every configured case is executed and passes; REF, PENDING, and NOT_SUPPORTED outcomes never count as PASS | Exact status accounting and exit-code checks |
+| INV-29 | **Algorithm Verification Independence and Coverage** | Every specified algorithm has deterministic boundary fixtures, an independent test oracle, and bounded property-based coverage; an oracle never calls the algorithm under test | Exact fixture, oracle-independence, and generated-case checks |
 
 ---
 
@@ -615,6 +616,97 @@ def test_non_increasing_df_rule_is_opt_in():
 
 The linear-DF property is restricted to interpolation inside a bracketed pillar interval. It does not authorize extrapolation. The periodic-rate boundary tests enforce the strict inequality `rate > -m`; the same compounding-domain and finite-positive-DF checks apply to every evaluated curve value.
 
+
+### 4.8 Algorithm-Level Verification Matrix
+
+The tests in this section are specification-level acceptance contracts for algorithms described in documents 02–08. They supplement the individual invariants and acceptance tables; they do not replace QuantLib reference validation in §5.
+
+Each algorithm family must have (1) deterministic named fixtures, (2) an independent oracle or hand-computed expected result, and (3) bounded property-based tests. A test that calls the production algorithm to calculate its own expected value is not an independent correctness test.
+
+| ID | Algorithm under test | Normative source | Required deterministic fixtures | Independent oracle / required assertions |
+|----|----------------------|------------------|----------------------------------|------------------------------------------|
+| ALG-01 | Month arithmetic, backward/forward schedule generation, EOM propagation and stub assembly | `03_schedule_specification.md` §§2–6 | Regular backward and forward schedules; EOM true/false; February 28/29; annual, semiannual, quarterly and monthly frequencies; short/long first and final stubs; both explicit coupon dates; single-period maturity; conflicting/duplicate coupon dates | Test-only month-index arithmetic with target-month day clamping; compare the complete ordered contractual date sequence, period count, stub flags, unique payment dates, issue/maturity endpoints and ICMA nominal reference-period coverage. |
+| ALG-02 | Calendar business-day predicate and Following, Modified Following, Preceding adjustment | `02_financial_conventions.md` §§3–4; `03_schedule_specification.md` §8 | Weekend-only calendar; weekday holiday; Following staying in the month; Following crossing month-end; month-end holiday and consecutive non-business days | Independent membership check over explicit weekend/holiday sets and a day-by-day search oracle. Verify adjusted date, month-crossing rule and preservation of contractual dates. |
+| ALG-03 | Ex-coupon date construction, entitlement, cash-flow filtering and negative accrued interest | `03_schedule_specification.md` §7; `04_pricing_mathematics.md` §§4–5 | Settlement one day before, on and one day after ex-coupon date; settlement on, before and after payment; calendar-day and business-day conventions; final coupon ex-period | Independently enumerate payment dates and entitlement predicates. Coupon eligibility changes at the ex-date boundary; principal remains eligible; paid cash flows are excluded; negative AI uses settlement date (not ex-date) in its numerator. |
+| ALG-04 | Coupon amount, yield discount factor, dirty-price aggregation, accrued interest and reported-price rounding | `04_pricing_mathematics.md` §§1–7 | Zero-coupon single cash flow; one-coupon maturity cash flow; multi-coupon bond; zero and negative yield; periodic and continuous compounding; positive and negative AI; currency exponents 0, 2 and 3 | Hand-calculated cash-flow PVs and independently evaluated compounding formulas. Verify dirty price, AI, clean price and the round-dirty/round-AI/derive-clean sequence separately. |
+| ALG-05 | Curve construction, short-end treatment, interpolation and settlement-origin normalization | `08_market_data_specification.md` §§2–4 and 6 | Implicit origin; first pillar; between-node midpoint; short-end query; DF above one; increasing positive DFs; settlement at valuation date; settlement after valuation; payment on settlement; query beyond maximum pillar | Independent implementations of each specified interpolation formula and the explicit ratio `DF_V(T)/DF_V(S)`. Verify node reproduction, midpoint values, finite positive outputs, boundary behavior and rejection of extrapolation. |
+| ALG-06 | Yield initial estimate, deterministic bracketing, safeguarded Newton, Brent-Dekker/bisection fallback and terminal statuses | `05_analytics_specification.md` §1 | Positive, zero and negative roots; periodic and continuous compounding; exact endpoint root; no-root interval; external guess outside bounds; unsafe Newton proposal; non-finite objective; iteration exhaustion | Generate market prices from literal cash-flow vectors and an independent pricing formula. Use a test-only monotone bisection solver as the root oracle for positive cash flows; assert returned status, yield tolerance, price residual, bracket width and shared iteration budget. |
+| ALG-07 | Macaulay/modified duration, DV01, convexity and finite-difference sensitivity | `05_analytics_specification.md` §§2–3 and 6 | Zero-coupon maturity identity; regular coupon bond; negative yield; periodic and continuous compounding; small positive and negative yield shocks | Independently calculate cash-flow PV weights and duration/convexity formulae; compare first and second numerical price derivatives using centered finite differences with a documented step size and tolerance. |
+| ALG-08 | End-to-end composition of schedule, cash-flow entitlement, pricing, analytics and curve pricing | `03_schedule_specification.md`; `04_pricing_mathematics.md`; `05_analytics_specification.md`; `08_market_data_specification.md` | Regular and stub schedules; non-zero settlement-to-valuation offset; ex-coupon settlement; flat curve; payment on settlement; final principal with excluded coupon | Compare independently assembled eligible cash flows and prices across yield-based and curve-based paths. Assert identical entitlement, settlement basis, accrued interest and currency rounding; check curve/yield parity before and after common output rounding. |
+
+#### Required named date and arithmetic fixtures
+
+The following fixtures are mandatory. Dates are unadjusted contractual dates unless a business-day adjustment is explicitly identified.
+
+| Fixture | Inputs | Expected result |
+|---------|--------|-----------------|
+| Backward semiannual, EOM enabled | Issue `2024-02-29`, maturity `2026-02-28`, frequency 2, `end_of_month_rule=True` | Unadjusted coupon/payment dates in ascending order: `2024-08-31, 2025-02-28, 2025-08-31, 2026-02-28`; first accrual start remains `2024-02-29`. |
+| Backward semiannual, EOM disabled | Same dates and frequency, `end_of_month_rule=False` | Unadjusted coupon/payment dates: `2024-08-28, 2025-02-28, 2025-08-28, 2026-02-28`; first accrual start remains `2024-02-29`. |
+| Forward with explicit first coupon | Issue `2025-01-15`, first coupon `2025-04-15`, maturity `2026-02-15`, frequency 2 | Unadjusted coupon/payment dates: `2025-04-15, 2025-10-15, 2026-02-15`. |
+| Modified Following crosses month-end | Weekend Saturday/Sunday; `2025-05-31` is Saturday; May 30 and June 2 are business days | Following = `2025-06-02`; Modified Following = `2025-05-30`; Preceding = `2025-05-30`. |
+| Modified Following remains in month | Weekend Saturday/Sunday; `2025-06-01` is Sunday; `2025-06-02` is a business day | Following = `2025-06-02`; Modified Following = `2025-06-02`; Preceding = `2025-05-30`. |
+| Calendar-day ex-coupon boundary | Adjusted payment `2025-06-30`, `ex_coupon_days=5` | Ex-coupon date = `2025-06-25`; settlement `2025-06-24` retains coupon; settlement `2025-06-25` excludes coupon. |
+
+#### Required hand-calculated pricing fixture
+
+Use annual compounding, annual cash-flow times measured from settlement, no accrued interest, and positive eligible cash flows:
+
+- Cash flows: `(t=1, amount=50)` and `(t=2, amount=1050)`.
+- Yield: `y=0.05`.
+- Expected dirty price before currency rounding: `50 / 1.05 + 1050 / (1.05 ** 2) = 1000`.
+- Expected accrued interest: `0`.
+- Expected clean price: `1000`.
+
+A separate zero-coupon fixture uses one cash flow of `100` at `t=2`, annual yield `5%`, and expected dirty price `100 / (1.05 ** 2)`. These expected values are fixed inputs to the test; do not obtain them by calling the BondForge pricing path.
+
+#### Curve interpolation fixture
+
+Use a discount-factor curve with implicit origin `(t=0, DF=1.00)` and market nodes `(t=1, DF=0.96)`, `(t=2, DF=0.90)`.
+
+- At `t=0`, every supported method returns exactly `1.0`.
+- At both market pillars, every applicable method reproduces the supplied node value within the curve tolerance.
+- At `t=1.5`, `LINEAR_DF` returns `0.93`; `LOG_LINEAR_DF` returns `sqrt(0.96 × 0.90)`.
+- At `t=0.5`, the `LINEAR_DF` short-end rule returns `0.98`; the `LOG_LINEAR_DF` short-end rule returns `sqrt(0.96)`.
+- A query above `t=2` raises the specified extrapolation error. No interpolation output may be clamped into the permitted range.
+- `LINEAR_ZERO`, `CUBIC_SPLINE` and `FLAT_FORWARD` tests must use separately calculated values from their specified formulae and assert finite, strictly positive DFs.
+
+**Spline testability limitation:** document 08 states that `CUBIC_SPLINE` is C² continuous but does not state spline boundary conditions or knot-derivative construction. Until those choices are specified, acceptance may assert C² continuity, finite/positive in-domain DFs and compounding-domain compliance, but must not claim exact QuantLib or exact interior numeric parity for the spline algorithm. Record the unresolved boundary-condition choice as a specification gap rather than choosing one implicitly in a test.
+
+### 4.9 Property-Based Data Generation and Independent Oracle Rules
+
+All property-based strategy names used in this document (including `bond_strategy`, `date_pair_strategy`, `yield_strategy`, `settlement_strategy`, `icma_accrual_strategy`, `flat_curve_strategy` and `list_of_bonds_strategy`) are normative test-fixture contracts. Test implementations must make their generated domains explicit as follows:
+
+| Strategy | Required generated domain and constraints |
+|----------|--------------------------------------------|
+| `date_pair_strategy` | Two ordered dates in `[2000-01-01, 2040-12-31]`; include equal and non-equal pairs. Day-count enumeration cases are limited to intervals of at most 3,660 days. |
+| `bond_strategy` | Valid fixed-rate or zero-coupon bonds; positive finite face value; coupon rate positive for fixed-rate bonds and zero only for zero-coupon instruments; frequency in `{1, 2, 4, 12}`; issue before maturity; maturity no more than 30 years after issue. |
+| `settlement_strategy` | Settlement in the closed interval from issue date through the day before maturity; include explicit coupon-date, ex-coupon-date and payment-date boundary fixtures. |
+| `yield_strategy` | Finite yields inside the selected compounding's mathematical domain and operational bounds. Generated periodic yields include negative, zero and positive values while avoiding numerically explosive proximity to `-m`; separate fixed fixtures test lower-bound rejection. Continuous yields include negative, zero and positive values. |
+| `icma_accrual_strategy` | Ordered, contiguous, non-overlapping complete nominal reference periods; accrual endpoints contained in their union; frequencies in `{1, 2, 4, 12}`; regular periods and short/long first and final stubs with February and end-of-month cases. Generate invalid reference lists separately for rejection properties. |
+| `flat_curve_strategy` | Finite node times strictly above zero and strictly increasing; rates satisfy the selected compounding domain; generated DFs are finite and strictly positive; include negative-rate cases and DFs greater than one. |
+| `list_of_bonds_strategy` | Non-empty lists of valid bonds, including repeated and distinct instruments; each element is independently valid so batch parity and input-isolation properties can be evaluated. |
+
+Use Hypothesis with a reproducible profile equivalent to `@settings(max_examples=500, derandomize=True, deadline=None)` for algorithm property tests. The exact number may be raised for broader date or curve domains, but must not be silently reduced below 500 for this baseline profile. Retain each failing generated example as a named deterministic regression fixture after triage.
+
+**Oracle independence requirements:**
+
+1. The expected side of a test must not call the production function or an alias/wrapper around it. In particular, do not call `generate_schedule`, `adjust_business_day`, `year_fraction_*`, `get_eligible_cashflows`, `price`, `discount_factor`, `solve_yield` or `calculate_analytics` to construct the expected value for that same operation.
+2. Month arithmetic oracles use independent year/month index arithmetic and explicit target-month day clamping; they do not call production `add_months` or `subtract_months` helpers.
+3. Calendar oracles search dates from explicit weekend and holiday sets, rather than calling the production calendar's `is_business_day` or adjustment method.
+4. Pricing and curve expected values are assembled from fixed cash-flow vectors and direct mathematical formulae. Solver test prices must not be generated by calling the same BondForge price implementation being tested.
+5. Day-count oracles retain the independent day-enumeration/reference-period approaches already specified in §§4.4–4.5. QuantLib output is a separate reference result, not a substitute for a BondForge formula oracle.
+6. A parity test may compare two production execution paths, but it cannot be the only correctness test for either path. At least one independent expected-value or invariant test is also required for each path.
+
+### 4.10 Algorithm-Test Result and Evidence Requirements
+
+For each `ALG-01` through `ALG-08`, the test report must record: algorithm ID and specification revision; deterministic fixture IDs; property-test example count/profile; oracle source or derivation; numeric tolerance or exact-comparison rule; pass/fail counts; skipped or unsupported cases; and retained regression cases.
+
+- Date sequences, status codes, error codes and eligibility decisions require exact equality unless the relevant specification explicitly defines a tolerance.
+- Monetary and floating-point comparisons use the tolerance defined by the relevant specification section; test authors must not introduce a wider local tolerance to make a failure pass.
+- An unexecuted, skipped or unsupported test is not a pass. Its status must be reported distinctly and must block a claim that the algorithm family is fully validated.
+- A deterministic fixture passing does not establish property coverage; property tests passing do not replace the named boundary fixtures.
+- QuantLib results remain separately classified under §5 and under the BF-08 exit-status contract in §5.5.
+
 ---
 
 ## 5. Reference Validation (QuantLib)
@@ -760,6 +852,7 @@ Consequently, a run containing reference-only output is partial, not successful.
 - [ ] INV-26: Yield solver domain, deterministic bracket, shared iteration budget, and terminal-status integrity
 - [ ] INV-27: Currency precision registry consistency, immutable startup snapshot, and no unknown-code fallback
 - [ ] INV-28: Validation result completeness and fail-closed exit status
+- [ ] INV-29: Algorithm families ALG-01–ALG-08 have independent oracles, named boundary fixtures and reproducible bounded property coverage
 
 ### 7.4 Reference Validation
 
