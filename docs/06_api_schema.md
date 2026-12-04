@@ -126,6 +126,11 @@ class SolverStatus(str, Enum):
     BRACKET_FAILED = "BRACKET_FAILED"
 ```
 
+- `CONVERGED`: both price-residual and yield-error tolerances are satisfied.
+- `MAX_ITER`: the shared Newton/Brent/bisection iteration budget is exhausted; the returned yield is only the best estimate.
+- `DOMAIN_ERROR`: an evaluated in-domain pricing function or required numerical quantity is non-finite.
+- `BRACKET_FAILED`: no sign-changing bracket was found inside the operational search interval after at most 20 expansions.
+
 ### 2.10 Pricing Status
 
 ```python
@@ -291,26 +296,41 @@ class AnalyticsRequest(BaseModel):
 class YieldSolverRequest(BaseModel):
     bond: BondInput
     settlement_date: date
-    market_dirty_price: str = Field(..., pattern=r'^\d+(\.\d+)?$')
+    market_dirty_price: str = Field(..., pattern=r'^\\d+(\\.\\d+)?$')
     compounding: CompoundingFrequency
-    initial_guess: Optional[str] = Field(None, pattern=r'^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
-    abs_tolerance: float = Field(1e-10, gt=0, le=1e-6)
-    rel_tolerance: float = Field(1e-12, gt=0, le=1e-8)
+    initial_guess: Optional[str] = Field(None, pattern=r'^-?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$')
+    abs_tolerance: float = Field(1e-10, gt=0, le=1e-6, allow_inf_nan=False)
+    rel_tolerance: float = Field(1e-12, gt=0, le=1e-8, allow_inf_nan=False)
     max_iterations: int = Field(100, ge=10, le=1000)
 
     @model_validator(mode='after')
     def validate_inputs(self):
-        if self.settlement_date > self.bond.maturity_date:
-            raise ValueError('Settlement date cannot be after maturity')
+        if self.settlement_date >= self.bond.maturity_date:
+            raise ValueError('Yield solving requires settlement strictly before maturity')
         if self.settlement_date < self.bond.issue_date:
             raise ValueError('Settlement date cannot be before issue date')
-        # Validate initial guess domain if provided
+
+        market_price = Decimal(self.market_dirty_price)
+        if not market_price.is_finite() or market_price <= 0:
+            raise ValueError('Market dirty price must be finite and strictly positive')
+
+        from bondforge.conventions import COMPOUNDING_PERIODS
+        m = COMPOUNDING_PERIODS.get(self.compounding)
+        if m is not None:
+            lower_bound = -Decimal(m) + Decimal('1e-10')
+            upper_bound = Decimal('10.0')
+        else:
+            lower_bound = Decimal('-10.0')
+            upper_bound = Decimal('10.0')
+
+        # Reject, rather than clamp, caller-supplied guesses outside the operational search interval.
         if self.initial_guess is not None:
-            from bondforge.conventions import COMPOUNDING_PERIODS
             y = Decimal(self.initial_guess)
-            m = COMPOUNDING_PERIODS.get(self.compounding)
-            if m is not None and y <= -Decimal(m):
-                raise ValueError(f'Initial guess yield must be > -{m} for {self.compounding} compounding')
+            if not y.is_finite() or y < lower_bound or y > upper_bound:
+                raise ValueError(
+                    f'Initial guess must be within [{lower_bound}, {upper_bound}] '
+                    f'for {self.compounding} compounding'
+                )
         return self
 ```
 
@@ -481,14 +501,16 @@ class ElasticityResult(BaseModel):
 ```python
 class YieldSolverResult(BaseModel):
     bond_id: str
-    yield_rate: str
+    yield_rate: str            # Best estimate; only a root when converged=True
     compounding: CompoundingFrequency
-    iterations: int
+    iterations: int            # Newton + Brent-Dekker + bisection candidate steps
     converged: bool
-    final_residual: float
+    final_residual: float      # Absolute |P_calc - P_market|
     solver_status: SolverStatus
     error_message: Optional[str] = None
 ```
+
+The solver core returns this result for every terminal status. At the HTTP boundary, return the result normally for `CONVERGED`. For `MAX_ITER`, `DOMAIN_ERROR`, or `BRACKET_FAILED`, return HTTP 422 with `SOLVER_DID_NOT_CONVERGE`; put the serialized `YieldSolverResult` (including status, best estimate, iteration count, and residual) in `ErrorResponse.error.details`.
 
 ### 4.5 Curve Validation Result
 
@@ -552,8 +574,8 @@ class ErrorDetail(BaseModel):
 |------|-------------|-------------|
 | `VALIDATION_ERROR` | 400 | Input validation failed |
 | `INVALID_DATE` | 400 | Date parsing or logic error |
-| `INVALID_YIELD` | 400 | Yield outside valid domain |
-| `MATURITY_BEFORE_SETTLEMENT` | 400 | Settlement after maturity |
+| `INVALID_YIELD` | 400 | Caller-supplied initial guess outside the supported solver search interval |
+| `MATURITY_BEFORE_SETTLEMENT` | 400 | Yield solving requires settlement strictly before maturity |
 | `SETTLEMENT_BEFORE_ISSUE` | 400 | Settlement before issue date |
 | `UNSUPPORTED_CONVENTION` | 400 | Unknown enum value |
 | `SOLVER_DID_NOT_CONVERGE` | 422 | Yield solver failed |
