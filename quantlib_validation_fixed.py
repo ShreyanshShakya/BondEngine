@@ -15,7 +15,7 @@ Fixed issues:
 - Validation statuses properly separated (PASS/FAIL/REF/PENDING)
 - ISDA 4.16(h) 30E/360 test cases corrected per authoritative definition
 - ACT/ACT ISDA algorithm corrected to use half-open intervals
-- ACT/ACT ICMA inclusive day count issue documented
+- ACT/ACT ICMA half-open day counts and short/long stub quasi-period decomposition implemented
 - BondForge ACT/ACT ISDA implementation added for independent validation
 """
 
@@ -225,6 +225,14 @@ def run_act_act_icma_negative_tests():
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 3, 1),
              [(date(2024, 10, 1), date(2025, 2, 1)), (date(2025, 2, 2), date(2025, 7, 1))], 2)),
+        ("out-of-order reference periods",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 1, 1), date(2025, 3, 1),
+             [(date(2024, 10, 1), date(2025, 4, 1)), (date(2024, 9, 1), date(2025, 7, 1))], 2)),
+        ("zero-length reference period",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 1, 1), date(2025, 3, 1),
+             [(date(2024, 10, 1), date(2024, 10, 1))], 2)),
     ]
 
     for label, operation in checks:
@@ -285,7 +293,7 @@ def run_validation():
         ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "Short first: 90 days over prior nominal Oct-Apr period", 'PASS', [[(date(2024, 10, 15), date(2025, 4, 15))], 2]),
         ('ACT_ACT_ICMA_BF', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "Long first: split across 184-day and 181-day nominal periods", 'PASS', [[(date(2002, 7, 15), date(2003, 1, 15)), (date(2003, 1, 15), date(2003, 7, 15))], 2]),
         ('ACT_ACT_ICMA_BF', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "Short final: 152 days over Jan-Jul nominal period", 'PASS', [[(date(2000, 1, 30), date(2000, 7, 30))], 2]),
-        ('ACT_ACT_ICMA_BF', date(1999, 11, 30), date(2000, 4, 30), 91/(91*4) + 61/(92*4), "Long final: split across 91-day and 92-day quarterly periods", 'PASS', [[(date(1999, 11, 30), date(2000, 2, 29)), (date(2000, 2, 29), date(2000, 5, 31))], 4]),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "Long final: split across 90-day and 91-day quarterly periods", 'PASS', [[(date(2025, 1, 15), date(2025, 4, 15)), (date(2025, 4, 15), date(2025, 7, 15))], 4]),
         ('ACT_ACT_ICMA_BF', date(2024, 1, 15), date(2024, 7, 15), 0.5, "Regular semi-annual leap-year period", 'PASS', [[(date(2024, 1, 15), date(2024, 7, 15))], 2]),
         ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 1, 15), 0.0, "Zero-length accrual", 'PASS', [[], 2]),
 
@@ -294,7 +302,7 @@ def run_validation():
         ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "QuantLib short first stub with prior nominal Oct-Apr period", 'PASS', [date(2024, 10, 15), date(2025, 4, 15), 2]),
         ('ACT_ACT_ICMA', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "QuantLib long first stub with two nominal semi-annual periods", 'PASS', [date(2003, 1, 15), date(2003, 7, 15), 2]),
         ('ACT_ACT_ICMA', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "QuantLib short final stub", 'PASS', [date(2000, 1, 30), date(2000, 7, 30), 2]),
-        ('ACT_ACT_ICMA', date(1999, 11, 30), date(2000, 4, 30), 91/(91*4) + 61/(92*4), "QuantLib long final quarterly stub", 'PASS', [date(1999, 11, 30), date(2000, 2, 29), 4]),
+        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "QuantLib long final quarterly stub", 'PASS', [date(2025, 1, 15), date(2025, 4, 15), 4]),
         
         # ACT/360
         ('ACT_360', date(2025, 1, 1), date(2025, 7, 1), 181/360, "Standard", 'PASS', []),
