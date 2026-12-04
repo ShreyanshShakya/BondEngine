@@ -410,5 +410,5 @@ All analytics must use the **same cash-flow model** as pricing:
 | ANA-10 | QuantLib duration/convexity comparison passes | Within tolerance |
 | ANA-11 | Bracket expansion is deterministic | Positive, zero, and negative seeds produce the same ordered bracket on repeated runs; at most 20 expansions |
 | ANA-12 | External and internal starting estimates are treated differently | External out-of-range guess rejected; generated estimate bounded to the operational interval |
-| ANA-13 | Solver convergence uses both price and yield tolerances | Price residual and yield correction/bracket-width tests both pass |
+| ANA-13 | Solver convergence uses both price and yield tolerances | Price residual and bracket half-width tests both pass |
 | ANA-14 | Iteration budget is shared by all solver methods | Newton + Brent-Dekker + bisection iterations never exceed `max_iterations`; exhaustion returns MAX_ITER without convergence |
