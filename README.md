@@ -5,7 +5,7 @@
 [![Phase](https://img.shields.io/badge/Phase-1%20Foundation%20Implemented-orange.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-Execution%20Pending-orange.svg)]()
 
-> **Status:** Package foundation implemented (v0.1.0); financial engine runtime and independent-reference validation remain pending.  
+> **Status:** Package foundation implemented and CI-verified (v0.1.0); financial engine runtime and independent-reference validation remain pending.  
 > **Next:** Phase 2 — Currency Precision Registry and Day-Count Engine.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
@@ -118,7 +118,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 
 | Phase | Milestone | Main deliverables | Status |
 |-------|-----------|------------------|--------|
-| **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; execution evidence pending review |
+| **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; [CI run #4 passed](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923) |
 | **2** | Currency Precision Registry and Day-Count Engine | ISO currency precision registry, JSON override and all seven day-count conventions | Next |
 | **3** | Calendars and Schedule Engine | US, UK, TARGET and custom calendars; business-day adjustment; forward/backward schedules, stubs, EOM and ex-coupon dates | Planned |
 | **4** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Planned |
