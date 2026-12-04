@@ -40,6 +40,17 @@ NOT_SUPPORTED = "NOT_SUPPORTED"
 
 EXPECTED_STATUSES = (PASS, REF, PENDING, NOT_SUPPORTED)
 
+
+def finite_expected_value(value):
+    """Return a finite float expected value, or None for an invalid declaration."""
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        return None
+    try:
+        converted = float(value)
+    except (OverflowError, TypeError, ValueError):
+        return None
+    return converted if math.isfinite(converted) else None
+
 # ============================================================
 # BondForge Convention -> QuantLib Mapping
 # ============================================================
@@ -387,12 +398,8 @@ def run_validation():
             print()
             continue
 
-        if status_expected == PASS and (
-            expected is None
-            or isinstance(expected, bool)
-            or not isinstance(expected, (int, float, Decimal))
-            or not math.isfinite(float(expected))
-        ):
+        expected_value = finite_expected_value(expected) if status_expected == PASS else None
+        if status_expected == PASS and expected_value is None:
             failed += 1
             print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | PASS requires a finite numeric expected value")
             print()
@@ -435,7 +442,7 @@ def run_validation():
                 print(f"REF | {convention_name:25s} | {d1} -> {d2} | {description} | Output only; not acceptance-checked")
                 print(f"         Calculated value: {yf:.10f}")
             else:  # PASS was validated above and must have a finite expected value.
-                diff = abs(yf - expected)
+                diff = abs(yf - expected_value)
                 status = PASS if diff < tolerance else FAIL
 
                 if status == PASS:
@@ -444,7 +451,7 @@ def run_validation():
                     failed += 1
 
                 print(f"{status} | {convention_name:25s} | {d1} -> {d2} | {description}")
-                print(f"         Expected: {expected:.10f} | Got: {yf:.10f} | Diff: {diff:.2e}")
+                print(f"         Expected: {expected_value:.10f} | Got: {yf:.10f} | Diff: {diff:.2e}")
 
             print()
 
