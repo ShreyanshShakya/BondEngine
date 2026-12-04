@@ -295,6 +295,7 @@ def run_validation():
         ('ACT_ACT_ICMA_BF', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "Short final: 152 days over Jan-Jul nominal period", 'PASS', [[(date(2000, 1, 30), date(2000, 7, 30))], 2]),
         ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "Long final: split across 90-day and 91-day quarterly periods", 'PASS', [[(date(2025, 1, 15), date(2025, 4, 15)), (date(2025, 4, 15), date(2025, 7, 15))], 4]),
         ('ACT_ACT_ICMA_BF', date(2024, 1, 15), date(2024, 7, 15), 0.5, "Regular semi-annual leap-year period", 'PASS', [[(date(2024, 1, 15), date(2024, 7, 15))], 2]),
+        ('ACT_ACT_ICMA_BF', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "Short first EOM stub crossing leap day", 'PASS', [[(date(2023, 10, 31), date(2024, 4, 30))], 2]),
         ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 1, 15), 0.0, "Zero-length accrual", 'PASS', [[], 2]),
 
         # ACT/ACT ICMA - QuantLib ActualActual.Bond comparison
@@ -303,6 +304,7 @@ def run_validation():
         ('ACT_ACT_ICMA', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "QuantLib long first stub with two nominal semi-annual periods", 'PASS', [date(2003, 1, 15), date(2003, 7, 15), 2]),
         ('ACT_ACT_ICMA', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "QuantLib short final stub", 'PASS', [date(2000, 1, 30), date(2000, 7, 30), 2]),
         ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "QuantLib long final quarterly stub", 'PASS', [date(2025, 1, 15), date(2025, 4, 15), 4]),
+        ('ACT_ACT_ICMA', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "QuantLib short first EOM stub crossing leap day", 'PASS', [date(2023, 10, 31), date(2024, 4, 30), 2]),
         
         # ACT/360
         ('ACT_360', date(2025, 1, 1), date(2025, 7, 1), 181/360, "Standard", 'PASS', []),
