@@ -58,13 +58,13 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Day-count validation harness | **CONFIGURED_NOT_EXECUTED** | The harness contains 66 numeric formula/reference cases and rejection/status regressions. The script has not yet been run for acceptance. |
 | Stable regression inventory | **CONFIGURED_NOT_EXECUTED** | 80 stable regression IDs are present. Identifier presence and static grouping checks do not mean the cases have executed. |
 | QuantLib day-count references | **CONFIGURED_NOT_EXECUTED** | 33 numeric QuantLib-mapped day-count fixtures are configured. Acceptance requires execution with QuantLib 1.44 and numeric PASS results. |
-| Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622), commit `832085eaad0c5d8ed45f86a55cf1697daf0ee451`: editable install and imports passed; the built wheel was inspected, contains `bondforge/py.typed`, and clean-installed with version 0.1.0. |
-| Unit test suite (foundation) | **EXECUTED_PASS** | `pytest -q`: 42 passed in 0.68s on Python 3.12.16 in [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622). |
-| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests`: all checks passed in [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622). |
-| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests`: 8 files already formatted in [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622). |
-| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 4 source files in [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622). |
-| Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel metadata, package files and `py.typed` were inspected, followed by a clean-target install/import, in [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622). |
-| GitHub Actions foundation workflow | **EXECUTED_PASS** | [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622) completed successfully for commit `832085eaad0c5d8ed45f86a55cf1697daf0ee451`; all workflow steps passed, including dependency check, tests, lint, format, type check, build and wheel verification. |
+| Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439), commit `070ffb6a66d97cf535cb0a4889d4efc9923dff8b`: editable install and imports passed; the built wheel was inspected, contains `bondforge/py.typed`, and clean-installed with version 0.1.0. |
+| Unit test suite (foundation) | **EXECUTED_PASS** | `pytest -q`: 42 passed in 0.65s on Python 3.12.16 in [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439). |
+| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests`: all checks passed in [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439). |
+| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests`: 8 files already formatted in [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439). |
+| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 4 source files in [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439). |
+| Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel metadata, package files and `py.typed` were inspected, followed by a clean-target install/import, in [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439). |
+| GitHub Actions foundation workflow | **EXECUTED_PASS** | [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439) completed successfully for commit `070ffb6a66d97cf535cb0a4889d4efc9923dff8b`; all workflow steps passed, including dependency check, tests, lint, format, type check, build and wheel verification. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
@@ -97,7 +97,7 @@ The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven 
 
 ## 5. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622) on Python 3.12.16 (commit `832085eaad0c5d8ed45f86a55cf1697daf0ee451`). The workflow reported 42 passing tests and successful dependency, Ruff, Mypy, distribution-build, wheel-content and clean-install checks. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439) on Python 3.12.16 (commit `070ffb6a66d97cf535cb0a4889d4efc9923dff8b`). The workflow reported 42 passing tests and successful dependency, Ruff, Mypy, distribution-build, wheel-content and clean-install checks. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
 
 Accordingly:
 - Do not label Phase 1 Complete while required runtime/reference execution remains pending.
@@ -127,7 +127,7 @@ A validation report must preserve failures and incomplete states. A test suite t
 
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
-**Package foundation (v0.1.0):** implemented and CI-verified; 42 unit tests passed, with dependency, lint, format, type-check, build, wheel-content and clean-install checks passing in [GitHub Actions run #5](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372323622).  
+**Package foundation (v0.1.0):** implemented and CI-verified; 42 unit tests passed, with dependency, lint, format, type-check, build, wheel-content and clean-install checks passing in [GitHub Actions run #6](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372587439).  
 **Day-count/QuantLib execution:** pending.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
