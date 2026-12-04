@@ -1,7 +1,7 @@
 # BondForge – Coupon Schedule Generation Specification
 
 **Version:** 1.2.1  
-**Status:** Runtime schedule and calendar primitives implemented in PR #19; deterministic and optional QuantLib schedule validation is running. Built-in official holiday datasets remain caller-supplied. See [validation status](09_validation_status.md).  
+**Status:** Runtime schedule and calendar primitives implemented in PR #19; 199 base tests and 244 tests with QuantLib 1.44 passed, including three direct QuantLib schedule date comparisons. Built-in official holiday datasets remain caller-supplied. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
