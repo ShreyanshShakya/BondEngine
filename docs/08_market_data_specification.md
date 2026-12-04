@@ -51,7 +51,7 @@ class CurveIdentity:
     interpolation: InterpolationMethod
 ```
 
-`CurveIdentity.currency` is normalized and validated with the shared `CurrencyPrecisionRegistry` in `04_pricing_mathematics.md` §1.3. It must be a supported current currency code, stored uppercase, and must match the bond currency after normalization. Curve currency must not use a separate hard-coded precision map.
+`CurveIdentity.currency` is normalized and validated with the shared `CurrencyPrecisionRegistry` in `04_pricing_mathematics.md` §1.3. By default it must be a current ISO 4217 currency code; a non-ISO/private-use code is permitted only when explicitly supplied by the startup JSON overlay. The stored code is uppercase and must match the bond currency after normalization. Curve currency must not use a separate hard-coded precision map.
 
 ### 2.2 Curve Nodes
 
