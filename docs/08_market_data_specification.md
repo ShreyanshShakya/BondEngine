@@ -168,7 +168,7 @@ Direct use of supplied discount factors. No conversion needed.
 | Unique tenors | `DUPLICATE_TENOR` | No duplicate tenor strings |
 | Ordered pillars | `UNORDERED_PILLARS` | Pillars must be strictly increasing |
 | Positive tenors | `NON_POSITIVE_TENOR` | All tenors > 0 |
-| Valid values | `INVALID_VALUE` | Finite, reasonable values |
+| Valid values | `INVALID_VALUE` | Finite numeric inputs; applicable rate bounds are checked under financial validation |
 | Currency match | `CURRENCY_MISMATCH` | All curves same currency |
 | Valuation date | `STALE_VALUATION` | Curve date ≤ settlement date |
 
@@ -179,7 +179,7 @@ Direct use of supplied discount factors. No conversion needed.
 | Positive DFs | `NON_POSITIVE_DF` | All discount factors > 0 |
 | Finite DFs | `NON_FINITE_DF` | All DFs must be finite |
 | Strictly increasing time | `UNORDERED_PILLARS` | Pillar times strictly increasing |
-| Valid values | `INVALID_VALUE` | Finite, reasonable values |
+| Valid values | `INVALID_VALUE` | Finite values; rate inputs must satisfy the selected compounding domain |
 | Minimum pillars | `INSUFFICIENT_NODES` | At least 2 nodes required |
 | Currency match | `CURRENCY_MISMATCH` | All curves same currency |
 | Valuation date | `STALE_VALUATION` | Curve date ≤ settlement date |
