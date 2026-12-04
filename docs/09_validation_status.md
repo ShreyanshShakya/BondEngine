@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-04  
-**Overall status:** Specification baseline delivered; package foundation code implemented; foundation execution evidence pending
+**Overall status:** Specification baseline delivered; package foundation implemented and CI-verified; financial runtime and independent-reference validation pending
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -11,7 +11,7 @@ This document is the authoritative status register for the repository. It separa
 
 ## 1. Repository Evidence Boundary
 
-At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and a `bondforge` package project (v0.1.0; packaging configuration present) with the following structure:
+At the status date, the repository contains the README, eight normative specification documents (docs/01 through docs/08), quantlib_validation_fixed.py, and an installable `bondforge` package (v0.1.0) with the following structure:
 
 - `src/bondforge/__init__.py` – package version exposure
 - `src/bondforge/exceptions.py` – shared exception hierarchy
@@ -58,13 +58,13 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | Day-count validation harness | **CONFIGURED_NOT_EXECUTED** | The harness contains 66 numeric formula/reference cases and rejection/status regressions. The script has not yet been run for acceptance. |
 | Stable regression inventory | **CONFIGURED_NOT_EXECUTED** | 80 stable regression IDs are present. Identifier presence and static grouping checks do not mean the cases have executed. |
 | QuantLib day-count references | **CONFIGURED_NOT_EXECUTED** | 33 numeric QuantLib-mapped day-count fixtures are configured. Acceptance requires execution with QuantLib 1.44 and numeric PASS results. |
-| Package foundation (v0.1.0) | **EXECUTION_UNVERIFIED** | Package source, metadata and `py.typed` marker are present. Editable installation/import must be evidenced by a recorded run. |
-| Unit test suite (foundation) | **EXECUTION_UNVERIFIED** | Four test modules are present (package, config, exceptions, enums); no independently inspectable test-run output is recorded yet. |
-| Ruff linting | **EXECUTION_UNVERIFIED** | CI command is configured; a completed lint result is not yet recorded. |
-| Ruff formatting | **EXECUTION_UNVERIFIED** | CI command is configured; a completed format-check result is not yet recorded. |
-| Mypy strict type checking | **EXECUTION_UNVERIFIED** | CI command is configured; a completed type-check result is not yet recorded. |
-| Distribution build | **EXECUTION_UNVERIFIED** | Build command is configured; no independently inspectable wheel-build result is recorded yet. |
-| GitHub Actions foundation workflow | **CONFIGURED_NOT_EXECUTED** | Workflow is present and configured for pull requests to `main` and pushes to `main`; execution result is pending. |
+| Package foundation (v0.1.0) | **EXECUTED_PASS** | Python 3.12.16, [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923), commit `1bf0c5e2305099ad102b8a25b4bc910b1acb136f`: editable install and imports passed; the built wheel was inspected, contains `bondforge/py.typed`, and clean-installed with version 0.1.0. |
+| Unit test suite (foundation) | **EXECUTED_PASS** | `pytest -q`: 42 passed in 0.55s on Python 3.12.16 in [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923). |
+| Ruff linting | **EXECUTED_PASS** | `ruff check src/bondforge tests`: all checks passed in [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923). |
+| Ruff formatting | **EXECUTED_PASS** | `ruff format --check src/bondforge tests`: 8 files already formatted in [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923). |
+| Mypy strict type checking | **EXECUTED_PASS** | `mypy --strict src/bondforge`: no issues found in 4 source files in [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923). |
+| Distribution build | **EXECUTED_PASS** | `python -m build` produced the 0.1.0 sdist and wheel; wheel metadata, package files and `py.typed` were inspected, followed by a clean-target install/import, in [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923). |
+| GitHub Actions foundation workflow | **EXECUTED_PASS** | [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923) completed successfully for commit `1bf0c5e2305099ad102b8a25b4bc910b1acb136f`; all workflow steps passed, including dependency check, tests, lint, format, type check, build and wheel verification. |
 | Schedule-generation tests | **NOT_IMPLEMENTED** | Schedule algorithms and independent-oracle requirements are specified; no schedule runtime/test suite is present. |
 | Pricing and accrued-interest tests | **NOT_IMPLEMENTED** | Pricing mathematics and acceptance criteria are specified; no pricing runtime/test suite is present. |
 | Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
@@ -97,7 +97,7 @@ The 33 QuantLib-mapped numeric cases comprise the 26 BF-10 cases plus the seven 
 
 ## 5. Phase and Delivery Status
 
-The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added. Their execution results remain unverified until an inspectable run is available. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
+The v1.2.1 specification baseline and the BF-01–BF-13 remediation sequence are recorded in the repository. The Phase 1 package-foundation source, tests and CI workflow have been added and verified by [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923) on Python 3.12.16 (commit `1bf0c5e2305099ad102b8a25b4bc910b1acb136f`). The workflow reported 42 passing tests and successful dependency, Ruff, Mypy, distribution-build, wheel-content and clean-install checks. This does not establish completion of the full Financial Specification Hardening and Validation phase: the validation-execution portion remains incomplete.
 
 Accordingly:
 - Do not label Phase 1 Complete while required runtime/reference execution remains pending.
@@ -127,9 +127,9 @@ A validation report must preserve failures and incomplete states. A test suite t
 
 **Specification baseline:** delivered.  
 **Targeted static checks:** recorded per remediation PR.  
-**Package foundation (v0.1.0):** implemented; install, import, tests, lint, format, type-check and build execution evidence pending.  
+**Package foundation (v0.1.0):** implemented and CI-verified; 42 unit tests passed, with dependency, lint, format, type-check, build, wheel-content and clean-install checks passing in [GitHub Actions run #4](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47372031923).  
 **Day-count/QuantLib execution:** pending.  
 **Runtime engine and implementation-level suites:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation source is present; execution evidence is pending. The next stage, after Phase 1 review, is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged. The package foundation is implemented and CI-verified. The next stage, after Phase 1 review, is Phase 2 — Currency Precision Registry and Day-Count Engine; the project must not claim full validation until the required runtime and independent-reference evidence has been produced.
