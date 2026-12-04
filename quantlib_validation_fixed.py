@@ -395,16 +395,22 @@ def run_validation():
         # ACT/365 Fixed
         ('ACT_365_FIXED', date(2025, 1, 1), date(2026, 1, 1), 365/365, "Standard", 'PASS', [], 'DC-ACT365F-001'),
         
-        # 30/360 US
-        ('THIRTY_360_US', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Feb 28 non-leap -> 30", 'PASS', [], 'DC-30US360-001'),
-        ('THIRTY_360_US', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 leap -> 30", 'PASS', [], 'DC-30US360-002'),
-        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 3, 31), 30/360, "Feb 28 non-leap -> 30", 'PASS', [], 'DC-30US360-003'),
+        # 30/360 US (QuantLib USA convention)
+        ('THIRTY_360_US', date(2025, 1, 31), date(2025, 2, 28), 28/360, "D1=31->30; D2=28 (no Feb rule for D2 since D1 not Feb-end)", 'PASS', [], 'DC-30US360-001'),
+        ('THIRTY_360_US', date(2024, 1, 31), date(2024, 2, 29), 29/360, "D1=31->30; D2=29 (no Feb rule for D2 since D1 not Feb-end)", 'PASS', [], 'DC-30US360-002'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1=Feb 28->30; D2=31->30 (D1=30)", 'PASS', [], 'DC-30US360-003'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2026, 2, 28), 360/360, "Both Feb 28 non-leap->30", 'PASS', [], 'DC-30US360-004'),
+        ('THIRTY_360_US', date(2024, 2, 29), date(2025, 2, 28), 360/360, "Leap Feb 29->30, non-leap Feb 28->30", 'PASS', [], 'DC-30US360-005'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 2, 28), 0.0, "Same date (zero interval)", 'PASS', [], 'DC-30US360-006'),
+        ('THIRTY_360_US', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Start is not February month-end; end February month-end remains unchanged", 'PASS', [], 'DC-30US360-007'),
+        ('THIRTY_360_US', date(2025, 1, 30), date(2025, 2, 28), 28/360, "Start day 30; end February month-end is not adjusted", 'PASS', [], 'DC-30US360-008'),
+        ('THIRTY_360_US', date(2024, 1, 30), date(2024, 2, 29), 29/360, "Leap-year end February month-end remains unchanged when start is not February month-end", 'PASS', [], 'DC-30US360-009'),
         
         # 30E/360 (European)
         ('THIRTY_E_360', date(2025, 1, 31), date(2025, 2, 28), 28/360, "No Feb special handling", 'PASS', [], 'DC-30E360-001'),
         ('THIRTY_E_360', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 -> 30 (min)", 'PASS', [], 'DC-30E360-002'),
         
-        # 30E/360 ISDA - BondForge implementation (per ISDA 2006 §4.16(h))
+        # 30E/360 ISDA - BondForge implementation (per ISDA 2006 Â§4.16(h))
         # These are explicit formula-oracle cases; PASS means the BondForge function
         # must equal the independently calculated expected fraction.
         ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final [2025-01-31, 2025-02-28): D1=31->30; D2 Feb-end->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-001'),
@@ -530,7 +536,7 @@ def run_validation():
                 # receives the actual contractual termination date for the bond.
                 termination_date = to_ql_date(extra_params)
                 ql_dc = ql.Thirty360(ql.Thirty360.ISDA, termination_date)
-                yf = ql_dc.yearFraction(ql_d1, ql_d2)
+                yf = ql_dc.yearFraction(to_ql_date(d1), to_ql_date(d2))
             else:
                 ql_dc = CONVENTION_MAP[convention_name]
                 yf = ql_dc.yearFraction(ql.Date(d1.day, d1.month, d1.year), ql.Date(d2.day, d2.month, d2.year))

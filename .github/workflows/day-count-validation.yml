@@ -1,0 +1,37 @@
+name: Day-count validation
+
+on:
+  push:
+    branches:
+      - main
+      - fix/30-360-us-spec-validation-gate
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  day-count-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[validation,dev]"
+
+      - name: Run package tests
+        run: python -m pytest
+
+      - name: Run QuantLib day-count validation
+        run: python quantlib_validation_fixed.py
