@@ -8,9 +8,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal, localcontext
+from decimal import Decimal
 
-from .calendars import HolidayCalendar
+from .calendars import HolidayCalendar, adjust_business_day
 from .currencies.registry import CurrencyPrecisionRegistry, round_monetary
 from .day_count import year_fraction
 from .enums import CompoundingFrequency, InstrumentType
@@ -127,7 +127,7 @@ def _discount_factor(
     return value
 
 
-def _build_schedule(bond: Bond, calendar: HolidayCalendar) -> CouponSchedule:
+def _build_schedule(\n    bond: Bond, calendar: HolidayCalendar, ex_coupon_days: int\n) -> CouponSchedule:
     return generate_coupon_schedule(
         bond_id=bond.bond_id,
         issue_date=bond.issue_date,
@@ -142,7 +142,7 @@ def _build_schedule(bond: Bond, calendar: HolidayCalendar) -> CouponSchedule:
         end_of_month_rule=bond.end_of_month_rule,
         first_coupon_date=bond.first_coupon_date,
         last_coupon_date=bond.last_coupon_date,
-        ex_coupon_days=bond.ex_coupon_days,
+        ex_coupon_days=ex_coupon_days,
         ex_coupon_convention=bond.ex_coupon_convention,
     )
 
@@ -237,10 +237,10 @@ def price_bond(
     effective_ex_days = bond.ex_coupon_days if ex_coupon_days is None else ex_coupon_days
     schedule: CouponSchedule | None = None
     if bond.instrument_type is InstrumentType.FIXED_RATE:
-        schedule = _build_schedule(bond, calendar)
+        schedule = _build_schedule(bond, calendar, effective_ex_days)
         cash_flows = tuple(schedule.get_eligible_cashflows(settlement_date))
     else:
-        payment_date = calendar.following(bond.maturity_date) if not calendar.is_business_day(bond.maturity_date) else bond.maturity_date
+        payment_date = adjust_business_day(\n            bond.maturity_date, bond.business_day_convention, calendar\n        )
         cash_flows = (
             CashFlow(
                 period=1,
