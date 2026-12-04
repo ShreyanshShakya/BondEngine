@@ -47,7 +47,10 @@ def test_backward_regular_schedule_dates() -> None:
 def test_forward_regular_schedule_dates() -> None:
     schedule = build(generation_mode=GenerationMode.FORWARD)
     assert [p.accrual_end_date for p in schedule.contractual_periods] == [
-        date(2025, 7, 15), date(2026, 1, 15), date(2026, 7, 15), date(2027, 1, 15)
+        date(2025, 7, 15),
+        date(2026, 1, 15),
+        date(2026, 7, 15),
+        date(2027, 1, 15),
     ]
 
 
@@ -110,7 +113,10 @@ def test_end_of_month_rule_propagates_backward() -> None:
         end_of_month_rule=True,
     )
     assert [p.accrual_end_date for p in schedule.contractual_periods] == [
-        date(2024, 7, 31), date(2025, 1, 31), date(2025, 7, 31), date(2026, 1, 31)
+        date(2024, 7, 31),
+        date(2025, 1, 31),
+        date(2025, 7, 31),
+        date(2026, 1, 31),
     ]
 
 
