@@ -5,15 +5,15 @@
 [![Phase](https://img.shields.io/badge/Phase-2C%20Coupon%20Schedule%20Engine-brightgreen.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phase 2A currency registry and Phase 2B production day-count engine are merged. Phase 2C coupon schedule/calendar runtime is implemented in PR #19; CI passed with 199 base tests and 244 tests under QuantLib 1.44. Holiday dates are caller-supplied; official US/UK/TARGET holiday datasets are not bundled. Pricing, curves, analytics, and API runtime remain pending.  
-> **Next:** Phase 2D — Cash-flow and pricing engine.  
+> **Status:** Phase 2A currency registry and Phase 2B production day-count engine are merged. Phase 2C coupon schedule/calendar runtime is merged. Phase 2D implements fixed-rate and zero-coupon yield-based pricing, accrued interest, ex-coupon entitlement, and currency-aware monetary finalization; validation is pending. Official holiday dates remain caller-supplied.  
+> **Next:** Phase 3 — Market data and curves.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer and currency precision registry are implemented. Coupon schedule generation and configurable business-day calendar primitives are implemented in PR #19 pending validation/merge. Pricing, analytics, curve construction, and API service modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, and yield-based cash-flow pricing runtime are implemented. Curve construction, yield solving, analytics, and API service modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
 **Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix and 42 direct QuantLib day-count comparisons have passed. Other algorithm-family and end-to-end acceptance suites remain pending. See the [validation status register](docs/09_validation_status.md).
 
@@ -121,8 +121,8 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; [CI run #8 passed](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) |
 | **2A** | Currency Precision Registry | ISO currency precision registry, JSON override and Decimal rounding | Implemented and merged in PR #17 |
 | **2B** | Production Day-Count Engine | Seven day-count conventions with Decimal results and QuantLib reference validation | Implemented and merged in PR #18 |
-| **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented in PR #19; CI passed (199 base tests, 244 with QuantLib 1.44). Official holiday datasets remain caller-supplied. |
-| **4** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Planned |
+| **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented and merged in PR #19; official holiday datasets remain caller-supplied. |
+| **2D** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, yield-based clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Implemented in PR #20; CI validation pending |
 | **5** | Market Data and Curves | Curve models, node validation, interpolation and settlement-date discount-factor normalization | Planned |
 | **6** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Planned |
 | **7** | API Integration | Pydantic v2 request/response models, FastAPI application, error mapping and endpoints | Planned |
