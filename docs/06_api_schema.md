@@ -128,7 +128,7 @@ class SolverStatus(str, Enum):
 
 - `CONVERGED`: both price-residual and yield-error tolerances are satisfied.
 - `MAX_ITER`: the shared Newton/Brent/bisection iteration budget is exhausted; the returned yield is only the best estimate.
-- `DOMAIN_ERROR`: an evaluated in-domain pricing function or required numerical quantity is non-finite.
+- `DOMAIN_ERROR`: a pricing-function evaluation at a bracket endpoint or fallback candidate is non-finite.
 - `BRACKET_FAILED`: no sign-changing bracket was found inside the operational search interval after at most 20 expansions.
 
 ### 2.10 Pricing Status
@@ -333,6 +333,8 @@ class YieldSolverRequest(BaseModel):
                 )
         return self
 ```
+
+The API maps an out-of-range caller-supplied initial guess to `INVALID_YIELD`, and a settlement date on or after maturity to `YIELD_UNDEFINED_AT_MATURITY`.
 
 ### 3.6 Elasticity Parameters
 
