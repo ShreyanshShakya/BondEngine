@@ -26,6 +26,7 @@ Fixed issues:
 import QuantLib as ql
 from datetime import date, timedelta
 import math
+import re
 from decimal import Decimal, getcontext
 
 getcontext().prec = 28
@@ -42,6 +43,7 @@ NOT_SUPPORTED = "NOT_SUPPORTED"
 
 EXPECTED_STATUSES = (PASS, REF, PENDING, NOT_SUPPORTED)
 REFERENCE_QUANTLIB_VERSION = "1.44"
+CASE_ID_PATTERN = re.compile(r"^[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3}$")
 
 
 def finite_expected_value(value):
@@ -223,44 +225,76 @@ def to_ql_date(d: date) -> ql.Date:
     return ql.Date(d.day, d.month, d.year)
 
 
+def validation_result_status(failed, ref_count, pending_count, not_supported_count):
+    """Resolve the BF-08 acceptance state; incomplete outcomes never mean success."""
+    if failed > 0:
+        return False
+    if ref_count > 0 or pending_count > 0 or not_supported_count > 0:
+        return None
+    return True
+
+
+def run_acceptance_exit_contract_regression_tests():
+    """Permanent BF-08 regression cases for aggregate validation status."""
+    cases = [
+        ("BF08-STATUS-001", 0, 0, 0, 0, True),
+        ("BF08-STATUS-002", 0, 1, 0, 0, None),
+        ("BF08-STATUS-003", 0, 0, 1, 0, None),
+        ("BF08-STATUS-004", 0, 0, 0, 1, None),
+        ("BF08-STATUS-005", 1, 0, 0, 0, False),
+        ("BF08-STATUS-006", 1, 1, 1, 1, False),
+    ]
+    passed = 0
+    failed = 0
+    for case_id, failures, refs, pending, not_supported, expected in cases:
+        actual = validation_result_status(failures, refs, pending, not_supported)
+        if actual is expected:
+            passed += 1
+            print(f"PASS | {case_id} | validation state = {actual!r}")
+        else:
+            failed += 1
+            print(f"FAIL | {case_id} | expected {expected!r}, got {actual!r}")
+    return passed, failed
+
+
 def run_act_act_icma_negative_tests():
     """Exercise rejection behavior not expressible as numeric TEST_CASES rows."""
     failures = 0
     checks = [
-        ("reversed accrual dates",
+        ("BF03-ICMA-INVALID-001", "reversed accrual dates",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 2, 1), date(2025, 1, 1), [(date(2024, 8, 1), date(2025, 2, 1))], 2)),
-        ("unsupported frequency",
+        ("BF03-ICMA-INVALID-002", "unsupported frequency",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 2, 1), [(date(2025, 1, 1), date(2025, 7, 1))], 3)),
-        ("missing reference periods",
+        ("BF03-ICMA-INVALID-003", "missing reference periods",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 2, 1), [], 2)),
-        ("overlapping reference periods",
+        ("BF03-ICMA-INVALID-004", "overlapping reference periods",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 3, 1),
              [(date(2024, 10, 1), date(2025, 2, 1)), (date(2025, 1, 15), date(2025, 7, 1))], 2)),
-        ("incomplete reference-period coverage",
+        ("BF03-ICMA-INVALID-005", "incomplete reference-period coverage",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 3, 1),
              [(date(2024, 10, 1), date(2025, 2, 1)), (date(2025, 2, 2), date(2025, 7, 1))], 2)),
-        ("out-of-order reference periods",
+        ("BF03-ICMA-INVALID-006", "out-of-order reference periods",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 3, 1),
              [(date(2024, 10, 1), date(2025, 4, 1)), (date(2024, 9, 1), date(2025, 7, 1))], 2)),
-        ("zero-length reference period",
+        ("BF03-ICMA-INVALID-007", "zero-length reference period",
          lambda: year_fraction_act_act_icma_bondforge(
              date(2025, 1, 1), date(2025, 3, 1),
              [(date(2024, 10, 1), date(2024, 10, 1))], 2)),
     ]
 
-    for label, operation in checks:
+    for case_id, label, operation in checks:
         try:
             operation()
             failures += 1
-            print(f"FAIL | ACT_ACT_ICMA_BF | {label} | Expected ValueError but no exception was raised")
+            print(f"FAIL | {case_id} | {label} | Expected ValueError but no exception was raised")
         except ValueError:
-            print(f"PASS | ACT_ACT_ICMA_BF | {label} | ValueError raised as specified")
+            print(f"PASS | {case_id} | {label} | ValueError raised as specified")
 
     return len(checks) - failures, failures
 
@@ -286,100 +320,100 @@ def run_validation():
     tolerance = 1e-10
     
     # Test cases with explicit status expectations
-    # Format: (convention, d1, d2, expected, description, expected_status, extra_params)
+    # Format: (convention, d1, d2, expected, description, expected_status, extra_params, regression_case_id)
     TEST_CASES = [
         # ACT/ACT ISDA - QuantLib 1.44 independent reference comparisons
-        ('ACT_ACT_ISDA', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2025, 1, 1), 1.0, "Leap year (366/366)", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 2, 28), date(2025, 2, 28), 308/366 + 58/365, "Crosses Feb 29", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 12, 31), date(2025, 1, 1), 1/366, "Year boundary", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 2), 1/366, "Single day in leap year", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 7, 1), 182/366, "Half-year in leap year", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2023, 7, 1), date(2024, 7, 1), 184/365 + 182/366, "Crosses leap-year boundary", 'PASS', []),
-        ('ACT_ACT_ISDA', date(2023, 12, 31), date(2024, 1, 1), 1/365, "Year boundary non-leap to leap", 'PASS', []),
+        ('ACT_ACT_ISDA', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', [], 'BF10-ACTACTISDA-QL-001'),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2025, 1, 1), 1.0, "Leap year (366/366)", 'PASS', [], 'BF10-ACTACTISDA-QL-002'),
+        ('ACT_ACT_ISDA', date(2024, 2, 28), date(2025, 2, 28), 308/366 + 58/365, "Crosses Feb 29", 'PASS', [], 'BF10-ACTACTISDA-QL-003'),
+        ('ACT_ACT_ISDA', date(2024, 12, 31), date(2025, 1, 1), 1/366, "Year boundary", 'PASS', [], 'BF10-ACTACTISDA-QL-004'),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap", 'PASS', [], 'BF10-ACTACTISDA-QL-005'),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 2), 1/366, "Single day in leap year", 'PASS', [], 'BF10-ACTACTISDA-QL-006'),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', [], 'BF10-ACTACTISDA-QL-007'),
+        ('ACT_ACT_ISDA', date(2024, 1, 1), date(2024, 7, 1), 182/366, "Half-year in leap year", 'PASS', [], 'BF10-ACTACTISDA-QL-008'),
+        ('ACT_ACT_ISDA', date(2023, 7, 1), date(2024, 7, 1), 184/365 + 182/366, "Crosses leap-year boundary", 'PASS', [], 'BF10-ACTACTISDA-QL-009'),
+        ('ACT_ACT_ISDA', date(2023, 12, 31), date(2024, 1, 1), 1/365, "Year boundary non-leap to leap", 'PASS', [], 'BF10-ACTACTISDA-QL-010'),
         
         # ACT/ACT ISDA - BondForge implementation (per ISDA definition)
-        ('ACT_ACT_ISDA_BF', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2025, 1, 1), 1.0, "Leap year (366/366)", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 2, 28), date(2025, 2, 28), 308/366 + 58/365, "Crosses Feb 29", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 12, 31), date(2025, 1, 1), 1/366, "Year boundary", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap", 'PASS', []),
+        ('ACT_ACT_ISDA_BF', date(2025, 1, 1), date(2026, 1, 1), 1.0, "Non-leap year", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-001'),
+        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2025, 1, 1), 1.0, "Leap year (366/366)", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-002'),
+        ('ACT_ACT_ISDA_BF', date(2024, 2, 28), date(2025, 2, 28), 308/366 + 58/365, "Crosses Feb 29", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-003'),
+        ('ACT_ACT_ISDA_BF', date(2024, 12, 31), date(2025, 1, 1), 1/366, "Year boundary", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-004'),
+        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2027, 1, 1), 3.0, "Multi-year, one leap", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-005'),
         
         # Additional test cases per BF-01 requirements
-        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 7, 1), 182/366, "2024-01-01 to 2024-07-01 (182/366)", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2023, 7, 1), date(2024, 7, 1), 184/365 + 182/366, "2023-07-01 to 2024-07-01", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2023, 12, 31), date(2024, 1, 1), 1/365, "Year boundary 2023-12-31 to 2024-01-01", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', []),
+        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 7, 1), 182/366, "2024-01-01 to 2024-07-01 (182/366)", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-006'),
+        ('ACT_ACT_ISDA_BF', date(2023, 7, 1), date(2024, 7, 1), 184/365 + 182/366, "2023-07-01 to 2024-07-01", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-007'),
+        ('ACT_ACT_ISDA_BF', date(2023, 12, 31), date(2024, 1, 1), 1/365, "Year boundary 2023-12-31 to 2024-01-01", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-008'),
+        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 1, 1), 0.0, "Same date", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-009'),
         
         # Additional boundary cases
-        ('ACT_ACT_ISDA_BF', date(2024, 12, 31), date(2024, 12, 31), 0.0, "Same date - year end", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 1, 2), 1/366, "Single day in leap year", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 12, 30), date(2025, 1, 2), 2/366 + 1/365, "Dec 30 to Jan 2 across year boundary", 'PASS', []),
-        ('ACT_ACT_ISDA_BF', date(2024, 6, 30), date(2024, 7, 1), 1/366, "Mid-year boundary (Jun 30 to Jul 1)", 'PASS', []),
+        ('ACT_ACT_ISDA_BF', date(2024, 12, 31), date(2024, 12, 31), 0.0, "Same date - year end", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-010'),
+        ('ACT_ACT_ISDA_BF', date(2024, 1, 1), date(2024, 1, 2), 1/366, "Single day in leap year", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-011'),
+        ('ACT_ACT_ISDA_BF', date(2024, 12, 30), date(2025, 1, 2), 2/366 + 1/365, "Dec 30 to Jan 2 across year boundary", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-012'),
+        ('ACT_ACT_ISDA_BF', date(2024, 6, 30), date(2024, 7, 1), 1/366, "Mid-year boundary (Jun 30 to Jul 1)", 'PASS', [], 'BF01-ACTACTISDA-FORMULA-013'),
         
         # ACT/ACT ICMA - BondForge formula-oracle implementation
-        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 7, 15), 0.5, "Regular semi-annual: 181/(181*2)", 'PASS', [[(date(2025, 1, 15), date(2025, 7, 15))], 2]),
-        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "Short first: 90 days over prior nominal Oct-Apr period", 'PASS', [[(date(2024, 10, 15), date(2025, 4, 15))], 2]),
-        ('ACT_ACT_ICMA_BF', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "Long first: split across 184-day and 181-day nominal periods", 'PASS', [[(date(2002, 7, 15), date(2003, 1, 15)), (date(2003, 1, 15), date(2003, 7, 15))], 2]),
-        ('ACT_ACT_ICMA_BF', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "Short final: 152 days over Jan-Jul nominal period", 'PASS', [[(date(2000, 1, 30), date(2000, 7, 30))], 2]),
-        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "Long final: split across 90-day and 91-day quarterly periods", 'PASS', [[(date(2025, 1, 15), date(2025, 4, 15)), (date(2025, 4, 15), date(2025, 7, 15))], 4]),
-        ('ACT_ACT_ICMA_BF', date(2024, 1, 15), date(2024, 7, 15), 0.5, "Regular semi-annual leap-year period", 'PASS', [[(date(2024, 1, 15), date(2024, 7, 15))], 2]),
-        ('ACT_ACT_ICMA_BF', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "Short first EOM stub crossing leap day", 'PASS', [[(date(2023, 10, 31), date(2024, 4, 30))], 2]),
-        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 1, 15), 0.0, "Zero-length accrual", 'PASS', [[], 2]),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 7, 15), 0.5, "Regular semi-annual: 181/(181*2)", 'PASS', [[(date(2025, 1, 15), date(2025, 7, 15))], 2], 'BF03-ACTACTICMA-FORMULA-001'),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "Short first: 90 days over prior nominal Oct-Apr period", 'PASS', [[(date(2024, 10, 15), date(2025, 4, 15))], 2], 'BF03-ACTACTICMA-FORMULA-002'),
+        ('ACT_ACT_ICMA_BF', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "Long first: split across 184-day and 181-day nominal periods", 'PASS', [[(date(2002, 7, 15), date(2003, 1, 15)), (date(2003, 1, 15), date(2003, 7, 15))], 2], 'BF03-ACTACTICMA-FORMULA-003'),
+        ('ACT_ACT_ICMA_BF', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "Short final: 152 days over Jan-Jul nominal period", 'PASS', [[(date(2000, 1, 30), date(2000, 7, 30))], 2], 'BF03-ACTACTICMA-FORMULA-004'),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "Long final: split across 90-day and 91-day quarterly periods", 'PASS', [[(date(2025, 1, 15), date(2025, 4, 15)), (date(2025, 4, 15), date(2025, 7, 15))], 4], 'BF03-ACTACTICMA-FORMULA-005'),
+        ('ACT_ACT_ICMA_BF', date(2024, 1, 15), date(2024, 7, 15), 0.5, "Regular semi-annual leap-year period", 'PASS', [[(date(2024, 1, 15), date(2024, 7, 15))], 2], 'BF03-ACTACTICMA-FORMULA-006'),
+        ('ACT_ACT_ICMA_BF', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "Short first EOM stub crossing leap day", 'PASS', [[(date(2023, 10, 31), date(2024, 4, 30))], 2], 'BF03-ACTACTICMA-FORMULA-007'),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 1, 15), 0.0, "Zero-length accrual", 'PASS', [[], 2], 'BF03-ACTACTICMA-FORMULA-008'),
 
         # ACT/ACT ICMA - QuantLib ActualActual.Bond comparison
-        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 7, 15), 0.5, "QuantLib regular semi-annual period", 'PASS', [date(2025, 1, 15), date(2025, 7, 15), 2]),
-        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "QuantLib short first stub with prior nominal Oct-Apr period", 'PASS', [date(2024, 10, 15), date(2025, 4, 15), 2]),
-        ('ACT_ACT_ICMA', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "QuantLib long first stub with two nominal semi-annual periods", 'PASS', [date(2003, 1, 15), date(2003, 7, 15), 2]),
-        ('ACT_ACT_ICMA', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "QuantLib short final stub", 'PASS', [date(2000, 1, 30), date(2000, 7, 30), 2]),
-        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "QuantLib long final quarterly stub", 'PASS', [date(2025, 1, 15), date(2025, 4, 15), 4]),
-        ('ACT_ACT_ICMA', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "QuantLib short first EOM stub crossing leap day", 'PASS', [date(2023, 10, 31), date(2024, 4, 30), 2]),
-        ('ACT_ACT_ICMA', date(2024, 1, 15), date(2024, 7, 15), 0.5, "QuantLib leap-year regular semi-annual period", 'PASS', [date(2024, 1, 15), date(2024, 7, 15), 2]),
+        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 7, 15), 0.5, "QuantLib regular semi-annual period", 'PASS', [date(2025, 1, 15), date(2025, 7, 15), 2], 'BF10-ACTACTICMA-QL-001'),
+        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "QuantLib short first stub with prior nominal Oct-Apr period", 'PASS', [date(2024, 10, 15), date(2025, 4, 15), 2], 'BF10-ACTACTICMA-QL-002'),
+        ('ACT_ACT_ICMA', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "QuantLib long first stub with two nominal semi-annual periods", 'PASS', [date(2003, 1, 15), date(2003, 7, 15), 2], 'BF10-ACTACTICMA-QL-003'),
+        ('ACT_ACT_ICMA', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "QuantLib short final stub", 'PASS', [date(2000, 1, 30), date(2000, 7, 30), 2], 'BF10-ACTACTICMA-QL-004'),
+        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 5, 15), 90/(90*4) + 30/(91*4), "QuantLib long final quarterly stub", 'PASS', [date(2025, 1, 15), date(2025, 4, 15), 4], 'BF10-ACTACTICMA-QL-005'),
+        ('ACT_ACT_ICMA', date(2024, 1, 31), date(2024, 4, 30), 90/(182*2), "QuantLib short first EOM stub crossing leap day", 'PASS', [date(2023, 10, 31), date(2024, 4, 30), 2], 'BF10-ACTACTICMA-QL-006'),
+        ('ACT_ACT_ICMA', date(2024, 1, 15), date(2024, 7, 15), 0.5, "QuantLib leap-year regular semi-annual period", 'PASS', [date(2024, 1, 15), date(2024, 7, 15), 2], 'BF10-ACTACTICMA-QL-007'),
         
         # ACT/360
-        ('ACT_360', date(2025, 1, 1), date(2025, 7, 1), 181/360, "Standard", 'PASS', []),
+        ('ACT_360', date(2025, 1, 1), date(2025, 7, 1), 181/360, "Standard", 'PASS', [], 'DC-ACT360-001'),
         
         # ACT/365 Fixed
-        ('ACT_365_FIXED', date(2025, 1, 1), date(2026, 1, 1), 365/365, "Standard", 'PASS', []),
+        ('ACT_365_FIXED', date(2025, 1, 1), date(2026, 1, 1), 365/365, "Standard", 'PASS', [], 'DC-ACT365F-001'),
         
         # 30/360 US
-        ('THIRTY_360_US', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Feb 28 non-leap -> 30", 'PASS', []),
-        ('THIRTY_360_US', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 leap -> 30", 'PASS', []),
-        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 3, 31), 30/360, "Feb 28 non-leap -> 30", 'PASS', []),
+        ('THIRTY_360_US', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Feb 28 non-leap -> 30", 'PASS', [], 'DC-30US360-001'),
+        ('THIRTY_360_US', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 leap -> 30", 'PASS', [], 'DC-30US360-002'),
+        ('THIRTY_360_US', date(2025, 2, 28), date(2025, 3, 31), 30/360, "Feb 28 non-leap -> 30", 'PASS', [], 'DC-30US360-003'),
         
         # 30E/360 (European)
-        ('THIRTY_E_360', date(2025, 1, 31), date(2025, 2, 28), 28/360, "No Feb special handling", 'PASS', []),
-        ('THIRTY_E_360', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 -> 30 (min)", 'PASS', []),
+        ('THIRTY_E_360', date(2025, 1, 31), date(2025, 2, 28), 28/360, "No Feb special handling", 'PASS', [], 'DC-30E360-001'),
+        ('THIRTY_E_360', date(2024, 1, 31), date(2024, 2, 29), 29/360, "Feb 29 -> 30 (min)", 'PASS', [], 'DC-30E360-002'),
         
         # 30E/360 ISDA - BondForge implementation (per ISDA 2006 §4.16(h))
         # These are explicit formula-oracle cases; PASS means the BondForge function
         # must equal the independently calculated expected fraction.
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final [2025-01-31, 2025-02-28): D1=31->30; D2 Feb-end->30", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final [2025-01-31, 2025-02-28): D2 is Termination Date; retain 28", 'PASS', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final [2025-02-01, 2025-02-28): D2 Feb-end->30", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final [2025-02-01, 2025-02-28): D2 termination Feb-end remains 28", 'PASS', True),
-        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 1), date(2024, 2, 29), 29/360, "Leap-year non-final D2 Feb-end->30", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 1), date(2024, 2, 29), 28/360, "Leap-year final D2 termination Feb-end remains 29", 'PASS', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1 Feb month-end->30; D2 day31->30", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 29), date(2024, 3, 31), 30/360, "Leap-year D1 Feb month-end->30; D2 day31->30", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 3, 31), date(2025, 5, 1), 31/360, "D1 day31->30; D2 day1 unchanged", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 30), date(2025, 2, 28), 30/360, "D1 day30; non-final D2 Feb-end->30", 'PASS', False),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusted to 30 even when termination flag is true", 'PASS', True),
-        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval returns zero", 'PASS', []),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final [2025-01-31, 2025-02-28): D1=31->30; D2 Feb-end->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-001'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final [2025-01-31, 2025-02-28): D2 is Termination Date; retain 28", 'PASS', True, 'BF02-30E360ISDA-FORMULA-002'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final [2025-02-01, 2025-02-28): D2 Feb-end->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-003'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final [2025-02-01, 2025-02-28): D2 termination Feb-end remains 28", 'PASS', True, 'BF02-30E360ISDA-FORMULA-004'),
+        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 1), date(2024, 2, 29), 29/360, "Leap-year non-final D2 Feb-end->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-005'),
+        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 1), date(2024, 2, 29), 28/360, "Leap-year final D2 termination Feb-end remains 29", 'PASS', True, 'BF02-30E360ISDA-FORMULA-006'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1 Feb month-end->30; D2 day31->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-007'),
+        ('THIRTY_E_360_ISDA_BF', date(2024, 2, 29), date(2024, 3, 31), 30/360, "Leap-year D1 Feb month-end->30; D2 day31->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-008'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 3, 31), date(2025, 5, 1), 31/360, "D1 day31->30; D2 day1 unchanged", 'PASS', False, 'BF02-30E360ISDA-FORMULA-009'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 30), date(2025, 2, 28), 30/360, "D1 day30; non-final D2 Feb-end->30", 'PASS', False, 'BF02-30E360ISDA-FORMULA-010'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusted to 30 even when termination flag is true", 'PASS', True, 'BF02-30E360ISDA-FORMULA-011'),
+        ('THIRTY_E_360_ISDA_BF', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval returns zero", 'PASS', [], 'BF02-30E360ISDA-FORMULA-012'),
         
         # QuantLib 30E/360 ISDA reference comparisons. The final extra_params
         # value is the contractual Termination Date passed to the QL constructor.
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final February month-end; D1=31->30 and D2 Feb-end->30", 'PASS', date(2025, 6, 30)),
-        ('THIRTY_E_360_ISDA_QL', date(2024, 1, 31), date(2024, 2, 29), 30/360, "Leap-year non-final February month-end", 'PASS', date(2024, 6, 30)),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final February month-end; D2 is Termination Date", 'PASS', date(2025, 2, 28)),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final February month-end; D2 Feb-end->30", 'PASS', date(2025, 6, 30)),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final February month-end; D2 termination remains 28", 'PASS', date(2025, 2, 28)),
-        ('THIRTY_E_360_ISDA_QL', date(2024, 2, 1), date(2024, 2, 29), 28/360, "Leap-year final February month-end; D2 termination remains 29", 'PASS', date(2024, 2, 29)),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1 February month-end->30 and D2 day31->30", 'PASS', date(2025, 12, 31)),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusts even when it is Termination Date", 'PASS', date(2025, 3, 31)),
-        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval", 'PASS', date(2025, 1, 31)),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 30/360, "Non-final February month-end; D1=31->30 and D2 Feb-end->30", 'PASS', date(2025, 6, 30), 'BF10-30E360ISDA-QL-001'),
+        ('THIRTY_E_360_ISDA_QL', date(2024, 1, 31), date(2024, 2, 29), 30/360, "Leap-year non-final February month-end", 'PASS', date(2024, 6, 30), 'BF10-30E360ISDA-QL-002'),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 2, 28), 28/360, "Final February month-end; D2 is Termination Date", 'PASS', date(2025, 2, 28), 'BF10-30E360ISDA-QL-003'),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 29/360, "Non-final February month-end; D2 Feb-end->30", 'PASS', date(2025, 6, 30), 'BF10-30E360ISDA-QL-004'),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 1), date(2025, 2, 28), 27/360, "Final February month-end; D2 termination remains 28", 'PASS', date(2025, 2, 28), 'BF10-30E360ISDA-QL-005'),
+        ('THIRTY_E_360_ISDA_QL', date(2024, 2, 1), date(2024, 2, 29), 28/360, "Leap-year final February month-end; D2 termination remains 29", 'PASS', date(2024, 2, 29), 'BF10-30E360ISDA-QL-006'),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 2, 28), date(2025, 3, 31), 30/360, "D1 February month-end->30 and D2 day31->30", 'PASS', date(2025, 12, 31), 'BF10-30E360ISDA-QL-007'),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 3, 31), 60/360, "D2 day31 adjusts even when it is Termination Date", 'PASS', date(2025, 3, 31), 'BF10-30E360ISDA-QL-008'),
+        ('THIRTY_E_360_ISDA_QL', date(2025, 1, 31), date(2025, 1, 31), 0.0, "Empty interval", 'PASS', date(2025, 1, 31), 'BF10-30E360ISDA-QL-009'),
     ]
     
     passed = 0
@@ -387,11 +421,27 @@ def run_validation():
     ref_count = 0
     pending_count = 0
     not_supported_count = 0
+    executed_count = 0
     tolerance = 1e-10
+
+    status_regression_passed, status_regression_failed = run_acceptance_exit_contract_regression_tests()
+    passed += status_regression_passed
+    failed += status_regression_failed
 
     if not TEST_CASES:
         failed += 1
         print("FAIL | VALIDATION_CONFIG | No test cases are configured")
+
+    case_ids = [tc[7] for tc in TEST_CASES if len(tc) > 7 and isinstance(tc[7], str)]
+    missing_ids = len(TEST_CASES) - len(case_ids)
+    duplicate_ids = sorted({case_id for case_id in case_ids if case_ids.count(case_id) > 1})
+    malformed_ids = sorted({case_id for case_id in case_ids if not CASE_ID_PATTERN.fullmatch(case_id)})
+    if missing_ids or duplicate_ids or malformed_ids:
+        failed += 1
+        print(
+            f"FAIL | REGRESSION_REGISTRY | missing IDs={missing_ids}, "
+            f"duplicate IDs={duplicate_ids}, malformed IDs={malformed_ids}"
+        )
 
     for tc in TEST_CASES:
         convention_name = tc[0]
@@ -401,34 +451,36 @@ def run_validation():
         description = tc[4]
         status_expected = tc[5]
         extra_params = tc[6] if len(tc) > 6 else []
+        case_id = tc[7] if len(tc) > 7 else "MISSING-CASE-ID-000"
 
         # Validate the declared expectation before running or skipping the case.
         # Unknown states and malformed PASS declarations are failures, never silent skips.
         if status_expected not in EXPECTED_STATUSES:
             failed += 1
-            print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | Invalid expected status: {status_expected!r}")
+            print(f"FAIL | {case_id} | {convention_name:25s} | {d1} -> {d2} | Invalid expected status: {status_expected!r}")
             print()
             continue
 
         if status_expected == PENDING:
             pending_count += 1
-            print(f"PENDING | {convention_name:25s} | {d1} -> {d2} | {description} | Not executed")
+            print(f"PENDING | {case_id} | {convention_name:25s} | {d1} -> {d2} | {description} | Not executed")
             print()
             continue
 
         if status_expected == NOT_SUPPORTED:
             not_supported_count += 1
-            print(f"NOT_SUPPORTED | {convention_name:25s} | {d1} -> {d2} | {description} | Not validated")
+            print(f"NOT_SUPPORTED | {case_id} | {convention_name:25s} | {d1} -> {d2} | {description} | Not validated")
             print()
             continue
 
         expected_value = finite_expected_value(expected) if status_expected == PASS else None
         if status_expected == PASS and expected_value is None:
             failed += 1
-            print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | PASS requires a finite numeric expected value")
+            print(f"FAIL | {case_id} | {convention_name:25s} | {d1} -> {d2} | PASS requires a finite numeric expected value")
             print()
             continue
 
+        executed_count += 1
         try:
             if convention_name == 'ACT_ACT_ISDA_BF':
                 # BondForge ACT/ACT ISDA implementation
@@ -466,7 +518,7 @@ def run_validation():
             # Only PASS rows compare against an expected value and increment passed.
             if status_expected == REF:
                 ref_count += 1
-                print(f"REF | {convention_name:25s} | {d1} -> {d2} | {description} | Output only; not acceptance-checked")
+                print(f"REF | {case_id} | {convention_name:25s} | {d1} -> {d2} | {description} | Output only; not acceptance-checked")
                 print(f"         Calculated value: {yf:.10f}")
             else:  # PASS was validated above and must have a finite expected value.
                 diff = abs(yf - expected_value)
@@ -477,7 +529,7 @@ def run_validation():
                 else:
                     failed += 1
 
-                print(f"{status} | {convention_name:25s} | {d1} -> {d2} | {description}")
+                print(f"{status} | {case_id} | {convention_name:25s} | {d1} -> {d2} | {description}")
                 print(f"         Expected: {expected_value:.10f} | Got: {yf:.10f} | Diff: {diff:.2e}")
                 if convention_name == 'ACT_ACT_ICMA':
                     print(
@@ -492,7 +544,7 @@ def run_validation():
 
         except Exception as e:
             failed += 1
-            print(f"FAIL | {convention_name:25s} | {d1} -> {d2} | Execution error")
+            print(f"FAIL | {case_id} | {convention_name:25s} | {d1} -> {d2} | Execution error")
             print(f"         Exception: {e}")
             print()
     
@@ -504,22 +556,14 @@ def run_validation():
     print("=" * 80)
     print(
         f"Results: {passed} passed, {failed} failed, {ref_count} reference-only, "
-        f"{pending_count} pending, {not_supported_count} not supported"
+        f"{pending_count} pending, {not_supported_count} not supported; "
+        f"{executed_count}/{len(TEST_CASES)} day-count cases executed"
     )
     print("=" * 80)
 
     # Exit code 0 is reserved for complete acceptance: every configured case
-    # was executed and passed. REF output is diagnostic, not an assertion;
-    # PENDING and NOT_SUPPORTED are incomplete states and also block success.
-    has_incomplete = ref_count > 0 or pending_count > 0 or not_supported_count > 0
-    has_failed = failed > 0
-
-    if has_failed:
-        return False  # Exit code 1: one or more assertions/executions failed.
-    elif has_incomplete:
-        return None  # Exit code 2: no failures, but validation is incomplete.
-    else:
-        return True  # Exit code 0: all configured validations passed.
+    # was executed and passed. REF output is diagnostic, not an assertion.
+    return validation_result_status(failed, ref_count, pending_count, not_supported_count)
 
 if __name__ == "__main__":
     success = run_validation()
