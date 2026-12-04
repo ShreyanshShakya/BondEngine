@@ -28,8 +28,8 @@ def test_following_and_preceding() -> None:
 def test_modified_following_falls_back_across_month_end() -> None:
     calendar = standard_calendar("CUSTOM")
     assert adjust_business_day(
-        date(2026, 7, 31), BusinessDayConvention.MODIFIED_FOLLOWING, calendar
-    ) == date(2026, 7, 30)
+        date(2027, 7, 31), BusinessDayConvention.MODIFIED_FOLLOWING, calendar
+    ) == date(2027, 7, 30)
 
 
 def test_modified_following_uses_following_within_month() -> None:
