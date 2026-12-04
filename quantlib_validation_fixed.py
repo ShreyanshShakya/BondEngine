@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-BondForge Day-Count Validation (FIXED v42)
+BondForge Day-Count Validation (FIXED v43)
 Run this script for QuantLib-mapped reference checks and separate BondForge formula-oracle checks.
 Fixed issues:
 - 30E/360 ISDA: Custom implementation per ISDA 4.16(h) (QuantLib Italian lacks termination exception)
@@ -66,6 +66,62 @@ def is_last_day_of_feb(d: date) -> bool:
     if d.month != 2:
         return False
     return d.day == days_in_february(d.year)
+
+def year_fraction_act_act_icma_bondforge(d1: date, d2: date, reference_periods, frequency: int) -> float:
+    """
+    BondForge ACT/ACT ICMA implementation.
+
+    The accrual interval and every nominal reference period are half-open.
+    reference_periods is an ordered sequence of complete, non-overlapping
+    nominal coupon periods that collectively cover [d1, d2).
+    """
+    if d1 > d2:
+        raise ValueError("d1 must be <= d2")
+    if d1 == d2:
+        return 0.0
+    if frequency not in (1, 2, 4, 12):
+        raise ValueError("Unsupported ACT/ACT ICMA coupon frequency")
+    if not reference_periods:
+        raise ValueError("ACT/ACT ICMA requires nominal reference periods")
+
+    previous_start = None
+    previous_end = None
+    for ref_start, ref_end in reference_periods:
+        if ref_start >= ref_end:
+            raise ValueError("Each nominal reference period must have positive length")
+        if previous_start is not None and ref_start < previous_start:
+            raise ValueError("Nominal reference periods must be ordered")
+        if previous_end is not None and ref_start < previous_end:
+            raise ValueError("Nominal reference periods must not overlap")
+        previous_start = ref_start
+        previous_end = ref_end
+
+    covered_until = d1
+    year_fraction = 0.0
+
+    for ref_start, ref_end in reference_periods:
+        segment_start = max(d1, ref_start)
+        segment_end = min(d2, ref_end)
+
+        if segment_start >= segment_end:
+            continue
+
+        if segment_start != covered_until:
+            raise ValueError("Nominal reference periods do not contiguously cover accrual")
+
+        segment_days = (segment_end - segment_start).days
+        reference_days = (ref_end - ref_start).days
+        if reference_days <= 0:
+            raise ValueError("Nominal reference period must have positive day count")
+
+        year_fraction += segment_days / (reference_days * frequency)
+        covered_until = segment_end
+
+    if covered_until != d2:
+        raise ValueError("Nominal reference periods do not cover accrual end")
+
+    return year_fraction
+
 
 def year_fraction_30e_360_isda_bondforge(d1: date, d2: date, is_termination_date: bool = False) -> float:
     """
@@ -148,6 +204,40 @@ def to_ql_date(d: date) -> ql.Date:
     return ql.Date(d.day, d.month, d.year)
 
 
+def run_act_act_icma_negative_tests():
+    """Exercise rejection behavior not expressible as numeric TEST_CASES rows."""
+    failures = 0
+    checks = [
+        ("reversed accrual dates",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 2, 1), date(2025, 1, 1), [(date(2024, 8, 1), date(2025, 2, 1))], 2)),
+        ("unsupported frequency",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 1, 1), date(2025, 2, 1), [(date(2025, 1, 1), date(2025, 7, 1))], 3)),
+        ("missing reference periods",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 1, 1), date(2025, 2, 1), [], 2)),
+        ("overlapping reference periods",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 1, 1), date(2025, 3, 1),
+             [(date(2024, 10, 1), date(2025, 2, 1)), (date(2025, 1, 15), date(2025, 7, 1))], 2)),
+        ("incomplete reference-period coverage",
+         lambda: year_fraction_act_act_icma_bondforge(
+             date(2025, 1, 1), date(2025, 3, 1),
+             [(date(2024, 10, 1), date(2025, 2, 1)), (date(2025, 2, 2), date(2025, 7, 1))], 2)),
+    ]
+
+    for label, operation in checks:
+        try:
+            operation()
+            failures += 1
+            print(f"FAIL | ACT_ACT_ICMA_BF | {label} | Expected ValueError but no exception was raised")
+        except ValueError:
+            print(f"PASS | ACT_ACT_ICMA_BF | {label} | ValueError raised as specified")
+
+    return len(checks) - failures, failures
+
+
 def run_validation():
     print("=" * 80)
     print("BondForge v1.2.1 - QuantLib Reference Validation (FIXED)")
@@ -190,10 +280,21 @@ def run_validation():
         ('ACT_ACT_ISDA_BF', date(2024, 12, 30), date(2025, 1, 2), 2/366 + 1/365, "Dec 30 to Jan 2 across year boundary", 'PASS', []),
         ('ACT_ACT_ISDA_BF', date(2024, 6, 30), date(2024, 7, 1), 1/366, "Mid-year boundary (Jun 30 to Jul 1)", 'PASS', []),
         
-        # ACT/ACT ICMA - requires reference period
-        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 7, 15), 0.5, "Regular semi-annual (ref: 182 days)", 'PASS', [date(2025, 1, 15), date(2025, 7, 15), 2]),
-        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 4, 15), None, "Short first stub (QL ref)", 'REF', [date(2025, 1, 15), date(2025, 7, 15), 2]),
-        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 10, 15), None, "Long first stub (QL ref)", 'REF', [date(2025, 1, 15), date(2025, 7, 15), 2]),
+        # ACT/ACT ICMA - BondForge formula-oracle implementation
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 7, 15), 0.5, "Regular semi-annual: 181/(181*2)", 'PASS', [[(date(2025, 1, 15), date(2025, 7, 15))], 2]),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "Short first: 90 days over prior nominal Oct-Apr period", 'PASS', [[(date(2024, 10, 15), date(2025, 4, 15))], 2]),
+        ('ACT_ACT_ICMA_BF', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "Long first: split across 184-day and 181-day nominal periods", 'PASS', [[(date(2002, 7, 15), date(2003, 1, 15)), (date(2003, 1, 15), date(2003, 7, 15))], 2]),
+        ('ACT_ACT_ICMA_BF', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "Short final: 152 days over Jan-Jul nominal period", 'PASS', [[(date(2000, 1, 30), date(2000, 7, 30))], 2]),
+        ('ACT_ACT_ICMA_BF', date(1999, 11, 30), date(2000, 4, 30), 91/(91*4) + 61/(92*4), "Long final: split across 91-day and 92-day quarterly periods", 'PASS', [[(date(1999, 11, 30), date(2000, 2, 29)), (date(2000, 2, 29), date(2000, 5, 31))], 4]),
+        ('ACT_ACT_ICMA_BF', date(2024, 1, 15), date(2024, 7, 15), 0.5, "Regular semi-annual leap-year period", 'PASS', [[(date(2024, 1, 15), date(2024, 7, 15))], 2]),
+        ('ACT_ACT_ICMA_BF', date(2025, 1, 15), date(2025, 1, 15), 0.0, "Zero-length accrual", 'PASS', [[], 2]),
+
+        # ACT/ACT ICMA - QuantLib ActualActual.Bond comparison
+        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 7, 15), 0.5, "QuantLib regular semi-annual period", 'PASS', [date(2025, 1, 15), date(2025, 7, 15), 2]),
+        ('ACT_ACT_ICMA', date(2025, 1, 15), date(2025, 4, 15), 90/(182*2), "QuantLib short first stub with prior nominal Oct-Apr period", 'PASS', [date(2024, 10, 15), date(2025, 4, 15), 2]),
+        ('ACT_ACT_ICMA', date(2002, 8, 15), date(2003, 7, 15), 153/(184*2) + 181/(181*2), "QuantLib long first stub with two nominal semi-annual periods", 'PASS', [date(2003, 1, 15), date(2003, 7, 15), 2]),
+        ('ACT_ACT_ICMA', date(2000, 1, 30), date(2000, 6, 30), 152/(182*2), "QuantLib short final stub", 'PASS', [date(2000, 1, 30), date(2000, 7, 30), 2]),
+        ('ACT_ACT_ICMA', date(1999, 11, 30), date(2000, 4, 30), 91/(91*4) + 61/(92*4), "QuantLib long final quarterly stub", 'PASS', [date(1999, 11, 30), date(2000, 2, 29), 4]),
         
         # ACT/360
         ('ACT_360', date(2025, 1, 1), date(2025, 7, 1), 181/360, "Standard", 'PASS', []),
@@ -253,6 +354,11 @@ def run_validation():
             if convention_name == 'ACT_ACT_ISDA_BF':
                 # BondForge ACT/ACT ISDA implementation
                 yf = year_fraction_act_act_isda_bondforge(d1, d2)
+            elif convention_name == 'ACT_ACT_ICMA_BF':
+                # BondForge implementation against explicit nominal-period formula cases
+                reference_periods = extra_params[0] if extra_params else []
+                frequency = extra_params[1] if len(extra_params) > 1 else None
+                yf = year_fraction_act_act_icma_bondforge(d1, d2, reference_periods, frequency)
             elif convention_name == 'ACT_ACT_ICMA':
                 # ACT/ACT ICMA needs reference period and frequency
                 ref_start = ql.Date(extra_params[0].day, extra_params[0].month, extra_params[0].year) if extra_params else None
@@ -302,6 +408,11 @@ def run_validation():
             print(f"         Exception: {e}")
             print()
     
+    # BF-03 invalid-input contract checks
+    icma_negative_passed, icma_negative_failed = run_act_act_icma_negative_tests()
+    passed += icma_negative_passed
+    failed += icma_negative_failed
+
     print("=" * 80)
     print(f"Results: {passed} passed, {failed} failed, {ref_count} reference, {pending_count} pending")
     print("=" * 80)
