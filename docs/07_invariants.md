@@ -1,7 +1,7 @@
 # BondForge – System Invariants & Acceptance Criteria
 
 **Version:** 1.2.1  
-**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-05 Specification Remediation Applied  
+**Status:** BF-01/BF-03 QuantLib Reference Execution Pending; BF-02–BF-05 Specification Remediation Applied; BF-06 Yield Solver Contract Specified, Validation Pending  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
@@ -17,7 +17,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-03 | **Cash-Flow Integrity** | `Σ(principal) = Face_Value` exactly once at maturity | Exact |
 | INV-04 | **Schedule Integrity** | `t_1 < t_2 < ... < t_N` for all payment dates | Strict |
 | INV-05 | **Zero-Coupon Correctness** | `CF_i = 0` for `i < N`; `CF_N = Face_Value` | Exact |
-| INV-06 | **Yield Convergence** | Valid inputs **within supported domain** converge within `max_iter` | `|residual| < 1e-10` |
+| INV-06 | **Yield Convergence** | A `CONVERGED` result satisfies the price-residual tolerance and the bracket-derived yield-error bound within the operational search interval | Price and bracket-width criteria in §1.2.6 of the analytics specification |
 | INV-07 | **Monotonicity** | `y₁ > y₂ ⇒ P(y₁) < P(y₂)` for positive cash flows | Strict |
 | INV-08 | **Batch Parity** | `batch_price(x_i) ≈ sequential_price(x_i) ∀i` | Within parity tolerances |
 | INV-09 | **Parallel Parity** | `parallel_price(x) ≈ sequential_price(x)` | Within parity tolerances |
@@ -37,6 +37,7 @@ These invariants **must hold** for all valid inputs. Violation indicates a bug.
 | INV-23 | **ACT/ACT ICMA Quasi-Period Decomposition** | Year fraction equals the sum of each half-open accrual segment divided by its full nominal reference-period days and coupon frequency | Exact |
 | INV-24 | **Curve Discount-Factor Origin Normalization** | Every curve-based cash flow is discounted by `DF_V(T) / DF_V(S)`, with `V ≤ S ≤ T` and finite positive `DF_V(S)` | Exact |
 | INV-25 | **Negative-Rate Curve Admissibility** | Basic validation accepts finite admissible negative rates and finite positive DFs including `DF > 1`; rate-compounding domains and evaluated-DF positivity remain mandatory; DF monotonicity is opt-in | Exact |
+| INV-26 | **Yield Solver Domain and Status Integrity** | Evaluated yields remain within the supported operational interval; external guesses outside it are rejected; bracket failure, domain failure, and iteration exhaustion are never reported as convergence | Exact status and bound checks |
 
 ---
 
@@ -57,10 +58,18 @@ def prices_equal(p1: Decimal, p2: Decimal) -> bool:
 ### 2.2 Yield Solver
 
 ```python
-YIELD_ABSOLUTE_TOLERANCE = 1e-10     # 0.00000001%
-YIELD_RELATIVE_TOLERANCE = 1e-12
-MAX_SOLVER_ITERATIONS = 100
+YIELD_ABSOLUTE_TOLERANCE = 1e-10     # Yield-space absolute tolerance
+YIELD_RELATIVE_TOLERANCE = 1e-12     # Yield-space relative tolerance
+MAX_SOLVER_ITERATIONS = 100          # Default shared Newton + Brent + bisection budget
+MAX_NEWTON_STEPS = 20
+MAX_BRACKET_EXPANSIONS = 20
+PERIODIC_YIELD_LOWER_EPSILON = 1e-10
+MAX_YIELD_SEARCH = 10.0
+CONTINUOUS_YIELD_SEARCH_LOWER = -10.0
+CONTINUOUS_YIELD_SEARCH_UPPER = 10.0
 ```
+
+Price residual convergence is checked separately using `PRICE_ABSOLUTE_TOLERANCE` and `PRICE_RELATIVE_TOLERANCE`; the price-residual criterion and bracket-derived yield-error bound must both pass.
 
 ### 2.3 Duration/Convexity
 
@@ -160,11 +169,16 @@ def finalize_prices(dirty: Decimal, clean: Decimal, ai: Decimal, currency: str =
 
 | Case | Expected Behavior |
 |------|-------------------|
-| Flat price-yield curve | Bisection fallback |
-| Derivative ≈ 0 (`|f'(y)| < 1e-14`) | Bisection fallback |
-| No bracket found | BRACKET_FAILED status |
-| Initial guess outside domain | Rejected with validation error (external), clamped (internal) |
-| Max iterations reached | Best estimate + MAX_ITER status |
+| Derivative ≈ 0 (`|f'(y)| < 1e-14`) or unsafe Newton candidate | Switch to Brent-Dekker using the current bracket |
+| Brent interpolation proposal is non-finite or outside the open bracket | Use bisection midpoint for that iteration |
+| No sign-changing bracket inside operational bounds after 20 expansions | BRACKET_FAILED; converged = false |
+| Caller-supplied initial guess outside operational bounds | Reject with INVALID_YIELD; do not clamp |
+| Internally generated initial guess outside operational bounds | Bound to nearest operational endpoint; non-finite estimate falls back to 0.0 |
+| Market dirty price is non-positive or non-finite | Request validation error |
+| Settlement date is on or after maturity | Request validation error; YTM is undefined with no remaining time |
+| Non-finite pricing-function evaluation at any evaluated in-domain yield | DOMAIN_ERROR; a non-finite Newton derivative alone activates Brent-Dekker |
+| Max solver iterations reached | Return best finite estimate and residual with MAX_ITER; converged = false |
+| Convergence | Price residual and bracket half-width criteria must both pass |
 
 ---
 
@@ -327,7 +341,14 @@ def test_solver_recovery(bond, true_yield, settlement):
     price = calculate_price(bond, settlement, true_yield)
     result = solve_yield(bond, settlement, price.dirty_price)
     assert result.converged
-    assert abs(result.yield_rate - true_yield) < YIELD_ABSOLUTE_TOLERANCE
+    yield_tol = YIELD_ABSOLUTE_TOLERANCE + YIELD_RELATIVE_TOLERANCE * abs(true_yield)
+    price_tol = max(
+        PRICE_ABSOLUTE_TOLERANCE,
+        PRICE_RELATIVE_TOLERANCE * abs(price.dirty_price),
+    )
+    assert abs(result.yield_rate - true_yield) <= yield_tol
+    assert result.final_residual <= price_tol
+    assert result.iterations <= MAX_SOLVER_ITERATIONS
 
 @given(bond_strategy, yield_strategy, settlement_strategy)
 def test_newton_raphson_derivative_correct(bond, yield_rate, settlement):
@@ -342,6 +363,53 @@ def test_newton_raphson_derivative_correct(bond, yield_rate, settlement):
     
     assert abs(f_prime_numerical - f_prime_analytical) < 1e-8
 ```
+
+#### Yield Solver Contract Properties
+
+```python
+def test_bracket_search_is_deterministic_for_positive_zero_and_negative_seeds():
+    for seed in (-0.25, 0.0, 0.08):
+        first = find_bracket(seed, lower_bound, upper_bound, objective)
+        second = find_bracket(seed, lower_bound, upper_bound, objective)
+        assert first == second
+        if not isinstance(first, ExactRoot):
+            assert lower_bound <= first[0] < first[1] <= upper_bound
+            assert has_opposite_signs(objective(first[0]), objective(first[1]))
+
+
+def test_external_initial_guess_outside_search_bounds_is_rejected():
+    with pytest.raises(ValidationError):
+        YieldSolverRequest(..., initial_guess=str(upper_bound + 0.01))
+
+
+def test_internal_estimate_is_bounded_but_external_guess_is_not_clamped():
+    seed = generated_approximate_yield(...)
+    bounded = bound_internal_seed(seed, lower_bound, upper_bound)
+    assert lower_bound <= bounded <= upper_bound
+
+
+def test_bracket_expansion_limit_and_failure_status():
+    result = solve_yield(..., max_iter=100)
+    assert result.status in {CONVERGED, BRACKET_FAILED, DOMAIN_ERROR, MAX_ITER}
+    assert result.iterations <= 100
+    if result.status != CONVERGED:
+        assert not result.converged
+
+
+def test_solver_iteration_budget_is_shared_across_methods():
+    result = solve_yield(..., max_iter=100)
+    assert result.iterations <= 100  # Newton + Brent-Dekker + bisection combined
+
+
+def test_max_iteration_returns_best_estimate_without_claiming_convergence():
+    result = solve_yield(..., max_iter=10)
+    if result.status == MAX_ITER:
+        assert result.converged is False
+        assert math.isfinite(result.yield_rate)
+        assert math.isfinite(result.final_residual)
+```
+
+These tests cover the deterministic bracket schedule, external versus internal starting-estimate handling, bounded iteration accounting, and truthful terminal statuses. A non-converged best estimate is diagnostic only and must not be consumed as a solved YTM.
 
 ### 4.5 Batch/Parallel Properties
 
@@ -545,7 +613,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] Pricing: dirty, clean, AI, zero-coupon
 - [ ] Analytics: YTM, MacD, ModD, Convexity, DV01, Sensitivity
 - [ ] Elasticity model implemented (theoretical, no optimal price)
-- [ ] Yield solver: Newton-Raphson + bisection fallback (correct derivative)
+- [ ] Yield solver: safeguarded Newton-Raphson + Brent-Dekker with bisection fallback (correct derivative and bracket contract)
 - [ ] Negative yield support
 - [ ] Continuous compounding support
 - [ ] Market data / yield curve pricing mode (architectural)
@@ -586,6 +654,7 @@ def validate_against_quantlib(our_price: Decimal, ql_price: Decimal, convention:
 - [ ] INV-23: ACT/ACT ICMA quasi-period decomposition and half-open endpoint coverage
 - [ ] INV-24: Curve discount factors normalized from valuation date to settlement date
 - [ ] INV-25: Negative-rate curve admissibility, compounding-domain checks, and opt-in monotonicity policy
+- [ ] INV-26: Yield solver domain, deterministic bracket, shared iteration budget, and terminal-status integrity
 
 ### 7.4 Reference Validation
 

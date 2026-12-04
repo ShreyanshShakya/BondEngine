@@ -31,12 +31,18 @@ ROUNDING_MODE = ROUND_HALF_UP
 # Currency precision: ISO 4217 minor units (default 2 for USD, EUR, GBP)
 CURRENCY_DECIMALS = {"USD": 2, "EUR": 2, "GBP": 2, "JPY": 0}
 
-# Solver tolerances
-YIELD_ABSOLUTE_TOLERANCE = 1e-10
-YIELD_RELATIVE_TOLERANCE = 1e-12
-MAX_SOLVER_ITERATIONS = 100
+# Yield-solver tolerances and deterministic search limits
+YIELD_ABSOLUTE_TOLERANCE = 1e-10       # Yield-space absolute tolerance
+YIELD_RELATIVE_TOLERANCE = 1e-12       # Yield-space relative tolerance
+MAX_SOLVER_ITERATIONS = 100            # Default shared Newton + Brent + bisection budget
+MAX_NEWTON_STEPS = 20
+MAX_BRACKET_EXPANSIONS = 20
+PERIODIC_YIELD_LOWER_EPSILON = 1e-10   # Operational lower bound: -m + epsilon
+MAX_YIELD_SEARCH = 10.0                # Periodic upper bound
+CONTINUOUS_YIELD_SEARCH_LOWER = -10.0
+CONTINUOUS_YIELD_SEARCH_UPPER = 10.0
 
-# Price comparison tolerances
+# Price residual tolerances (separate from yield-space tolerances)
 PRICE_ABSOLUTE_TOLERANCE = 1e-8
 PRICE_RELATIVE_TOLERANCE = 1e-10
 
