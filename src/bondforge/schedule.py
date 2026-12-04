@@ -1,0 +1,379 @@
+"""Contractual coupon schedule generation and adjusted payment schedules."""
+
+from __future__ import annotations
+
+import calendar as month_calendar
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from typing import Sequence
+
+from .calendars import HolidayCalendar, adjust_business_day
+from .day_count import year_fraction
+from .enums import (
+    BusinessDayConvention,
+    DayCountConvention,
+    ExCouponConvention,
+    GenerationMode,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ContractualCouponPeriod:
+    period_index: int
+    accrual_start_date: date
+    accrual_end_date: date
+    unadjusted_payment_date: date
+    coupon_rate: Decimal
+    face_value: Decimal
+    day_count: DayCountConvention
+    is_stub: bool
+    stub_type: str | None
+    year_fraction: Decimal
+    reference_periods: tuple[tuple[date, date], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CashFlow:
+    period: int
+    payment_date: date
+    coupon_amount: Decimal
+    principal_amount: Decimal
+    total_amount: Decimal
+    year_fraction: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class AdjustedPaymentPeriod:
+    period_index: int
+    contractual_period: ContractualCouponPeriod
+    adjusted_payment_date: date
+    ex_coupon_date: date | None
+    coupon_amount: Decimal
+    face_value: Decimal
+    is_final: bool
+
+    def to_cashflow(self, eligible: bool = True) -> CashFlow:
+        coupon = self.coupon_amount if eligible else Decimal(0)
+        principal = self.face_value if self.is_final else Decimal(0)
+        return CashFlow(
+            period=self.period_index,
+            payment_date=self.adjusted_payment_date,
+            coupon_amount=coupon,
+            principal_amount=principal,
+            total_amount=coupon + principal,
+            year_fraction=self.contractual_period.year_fraction,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CouponSchedule:
+    bond_id: str
+    contractual_periods: tuple[ContractualCouponPeriod, ...]
+    adjusted_periods: tuple[AdjustedPaymentPeriod, ...]
+    issue_date: date
+    maturity_date: date
+    frequency: int
+    day_count: DayCountConvention
+    business_day_convention: BusinessDayConvention
+    calendar: HolidayCalendar
+    ex_coupon_days: int
+    ex_coupon_convention: ExCouponConvention
+    generation_mode: GenerationMode
+
+    def get_eligible_cashflows(self, settlement_date: date) -> list[CashFlow]:
+        _validate_date(settlement_date, "settlement_date")
+        result: list[CashFlow] = []
+        for period in self.adjusted_periods:
+            if period.adjusted_payment_date < settlement_date:
+                continue
+            coupon_eligible = (
+                period.ex_coupon_date is None or settlement_date < period.ex_coupon_date
+            )
+            result.append(period.to_cashflow(eligible=coupon_eligible))
+        return result
+
+
+def _validate_date(value: date, name: str) -> None:
+    if not isinstance(value, date) or isinstance(value, datetime):
+        raise TypeError(f"{name} must be datetime.date, not datetime")
+
+
+def _month_end(value: date) -> bool:
+    return value.day == month_calendar.monthrange(value.year, value.month)[1]
+
+
+def _add_months(value: date, months: int, end_of_month_rule: bool) -> date:
+    absolute_month = value.year * 12 + value.month - 1 + months
+    year, month_zero = divmod(absolute_month, 12)
+    month = month_zero + 1
+    last_day = month_calendar.monthrange(year, month)[1]
+    day = last_day if end_of_month_rule and _month_end(value) else min(value.day, last_day)
+    return date(year, month, day)
+
+
+def _regular_dates(
+    issue_date: date,
+    maturity_date: date,
+    months: int,
+    mode: GenerationMode,
+    end_of_month_rule: bool,
+) -> list[date]:
+    if mode is GenerationMode.FORWARD:
+        dates = [issue_date]
+        current = issue_date
+        while current < maturity_date:
+            nxt = _add_months(current, months, end_of_month_rule)
+            if nxt <= current:
+                raise ValueError("coupon date generation did not advance")
+            if nxt >= maturity_date:
+                break
+            dates.append(nxt)
+            current = nxt
+        dates.append(maturity_date)
+        return dates
+
+    descending = [maturity_date]
+    current = maturity_date
+    while current > issue_date:
+        previous = _add_months(current, -months, end_of_month_rule)
+        if previous >= current:
+            raise ValueError("coupon date generation did not move backwards")
+        if previous <= issue_date:
+            break
+        descending.append(previous)
+        current = previous
+    descending.append(issue_date)
+    return list(reversed(descending))
+
+
+def _reference_periods(
+    start: date,
+    end: date,
+    index: int,
+    count: int,
+    months: int,
+    end_of_month_rule: bool,
+) -> tuple[tuple[date, date], ...]:
+    if index not in (0, count - 1):
+        return ((start, end),)
+    if count > 1 and index != 0 and index != count - 1:
+        return ((start, end),)
+
+    refs: list[tuple[date, date]] = []
+    if index == 0:
+        quasi_end = end
+        while quasi_end > start:
+            quasi_start = _add_months(quasi_end, -months, end_of_month_rule)
+            if quasi_start >= quasi_end:
+                raise ValueError("ICMA reference-period generation did not advance")
+            refs.append((quasi_start, quasi_end))
+            quasi_end = quasi_start
+        return tuple(reversed(refs))
+
+    quasi_start = start
+    while quasi_start < end:
+        quasi_end = _add_months(quasi_start, months, end_of_month_rule)
+        if quasi_end <= quasi_start:
+            raise ValueError("ICMA reference-period generation did not advance")
+        refs.append((quasi_start, quasi_end))
+        quasi_start = quasi_end
+    return tuple(refs)
+
+
+def _classify_stub(
+    start: date,
+    end: date,
+    months: int,
+    *,
+    first: bool,
+    last: bool,
+    end_of_month_rule: bool,
+) -> str | None:
+    regular_end = _add_months(start, months, end_of_month_rule)
+    if end == regular_end:
+        return None
+    regular_days = (regular_end - start).days
+    actual_days = (end - start).days
+    if first:
+        return "SHORT_FIRST" if actual_days < regular_days else "LONG_FIRST"
+    if last:
+        return "SHORT_LAST" if actual_days < regular_days else "LONG_LAST"
+    return "SHORT_FIRST" if actual_days < regular_days else "LONG_FIRST"
+
+
+def _ex_coupon_date(
+    payment_date: date,
+    days: int,
+    convention: ExCouponConvention,
+    calendar: HolidayCalendar,
+) -> date | None:
+    if days == 0:
+        return None
+    if convention is ExCouponConvention.CALENDAR_DAYS:
+        return payment_date - timedelta(days=days)
+    if convention is ExCouponConvention.BUSINESS_DAYS:
+        return calendar.subtract_business_days(payment_date, days)
+    raise ValueError("MARKET_SPECIFIC ex-coupon dates require a market-specific provider")
+
+
+def generate_coupon_schedule(
+    *,
+    bond_id: str,
+    issue_date: date,
+    maturity_date: date,
+    frequency: int,
+    coupon_rate: Decimal | str,
+    face_value: Decimal | str,
+    day_count: DayCountConvention | str,
+    calendar: HolidayCalendar,
+    business_day_convention: BusinessDayConvention | str = BusinessDayConvention.MODIFIED_FOLLOWING,
+    generation_mode: GenerationMode | str = GenerationMode.BACKWARD,
+    end_of_month_rule: bool = False,
+    first_coupon_date: date | None = None,
+    last_coupon_date: date | None = None,
+    ex_coupon_days: int = 0,
+    ex_coupon_convention: ExCouponConvention | str = ExCouponConvention.CALENDAR_DAYS,
+) -> CouponSchedule:
+    """Generate contractual periods first, then a separate adjusted payment schedule."""
+    _validate_date(issue_date, "issue_date")
+    _validate_date(maturity_date, "maturity_date")
+    if issue_date >= maturity_date:
+        raise ValueError("maturity_date must be after issue_date")
+    if type(frequency) is not int or frequency not in {1, 2, 4, 12}:
+        raise ValueError("frequency must be one of 1, 2, 4, or 12")
+    if not isinstance(calendar, HolidayCalendar):
+        raise TypeError("calendar must be a HolidayCalendar")
+    if type(ex_coupon_days) is not int or ex_coupon_days < 0:
+        raise ValueError("ex_coupon_days must be a non-negative integer")
+
+    rate = Decimal(str(coupon_rate))
+    face = Decimal(str(face_value))
+    if not rate.is_finite() or rate < 0:
+        raise ValueError("coupon_rate must be finite and non-negative")
+    if not face.is_finite() or face <= 0:
+        raise ValueError("face_value must be finite and positive")
+
+    selected_day_count = (
+        day_count if isinstance(day_count, DayCountConvention) else DayCountConvention(day_count)
+    )
+    selected_bdc = (
+        business_day_convention
+        if isinstance(business_day_convention, BusinessDayConvention)
+        else BusinessDayConvention(business_day_convention)
+    )
+    selected_mode = (
+        generation_mode
+        if isinstance(generation_mode, GenerationMode)
+        else GenerationMode(generation_mode)
+    )
+    selected_ex = (
+        ex_coupon_convention
+        if isinstance(ex_coupon_convention, ExCouponConvention)
+        else ExCouponConvention(ex_coupon_convention)
+    )
+
+    for name, coupon_date in (
+        ("first_coupon_date", first_coupon_date),
+        ("last_coupon_date", last_coupon_date),
+    ):
+        if coupon_date is not None:
+            _validate_date(coupon_date, name)
+            if coupon_date <= issue_date or coupon_date > maturity_date:
+                raise ValueError(f"{name} must be after issue_date and on or before maturity_date")
+    if first_coupon_date is not None and first_coupon_date >= maturity_date:
+        raise ValueError("first_coupon_date must be before maturity_date")
+    if last_coupon_date is not None and last_coupon_date <= issue_date:
+        raise ValueError("last_coupon_date must be after issue_date")
+    if (
+        first_coupon_date is not None
+        and last_coupon_date is not None
+        and first_coupon_date >= last_coupon_date
+    ):
+        raise ValueError("first_coupon_date must be before last_coupon_date")
+
+    months = 12 // frequency
+    boundaries = _regular_dates(
+        issue_date, maturity_date, months, selected_mode, end_of_month_rule
+    )
+    # Explicit contractual coupon dates are authoritative interior boundaries.
+    for explicit_date in (first_coupon_date, last_coupon_date):
+        if explicit_date is not None and explicit_date not in boundaries:
+            boundaries.append(explicit_date)
+    boundaries = sorted(set(boundaries))
+    if boundaries[0] != issue_date or boundaries[-1] != maturity_date:
+        raise ValueError("generated schedule must begin at issue_date and end at maturity_date")
+    if any(left >= right for left, right in zip(boundaries, boundaries[1:])):
+        raise ValueError("coupon dates must be strictly increasing")
+
+    raw_periods: list[tuple[date, date]] = list(zip(boundaries, boundaries[1:]))
+    contractual: list[ContractualCouponPeriod] = []
+    for index, (start, end) in enumerate(raw_periods):
+        first = index == 0
+        last = index == len(raw_periods) - 1
+        stub_type = _classify_stub(
+            start, end, months, first=first, last=last,
+            end_of_month_rule=end_of_month_rule,
+        )
+        refs: tuple[tuple[date, date], ...] = ()
+        if selected_day_count is DayCountConvention.ACT_ACT_ICMA:
+            refs = _reference_periods(
+                start, end, index, len(raw_periods), months, end_of_month_rule
+            )
+        fraction = year_fraction(
+            start,
+            end,
+            selected_day_count,
+            reference_periods=refs or None,
+            frequency=frequency if refs else None,
+            termination_date=maturity_date
+            if selected_day_count is DayCountConvention.THIRTY_E_360_ISDA
+            else None,
+        )
+        contractual.append(
+            ContractualCouponPeriod(
+                period_index=index + 1,
+                accrual_start_date=start,
+                accrual_end_date=end,
+                unadjusted_payment_date=end,
+                coupon_rate=rate,
+                face_value=face,
+                day_count=selected_day_count,
+                is_stub=stub_type is not None,
+                stub_type=stub_type,
+                year_fraction=fraction,
+                reference_periods=refs,
+            )
+        )
+
+    adjusted: list[AdjustedPaymentPeriod] = []
+    for index, period in enumerate(contractual):
+        payment = adjust_business_day(period.unadjusted_payment_date, selected_bdc, calendar)
+        ex_date = _ex_coupon_date(payment, ex_coupon_days, selected_ex, calendar)
+        coupon = face * rate * period.year_fraction
+        adjusted.append(
+            AdjustedPaymentPeriod(
+                period_index=period.period_index,
+                contractual_period=period,
+                adjusted_payment_date=payment,
+                ex_coupon_date=ex_date,
+                coupon_amount=coupon,
+                face_value=face,
+                is_final=index == len(contractual) - 1,
+            )
+        )
+
+    return CouponSchedule(
+        bond_id=bond_id,
+        contractual_periods=tuple(contractual),
+        adjusted_periods=tuple(adjusted),
+        issue_date=issue_date,
+        maturity_date=maturity_date,
+        frequency=frequency,
+        day_count=selected_day_count,
+        business_day_convention=selected_bdc,
+        calendar=calendar,
+        ex_coupon_days=ex_coupon_days,
+        ex_coupon_convention=selected_ex,
+        generation_mode=selected_mode,
+    )
