@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 
 from bondforge.api.dependencies import CalendarProvider, get_calendar_provider
 from bondforge.api.schemas.requests import PricingRequest
+from bondforge.api.schemas.responses import PricingResponse
 from bondforge.api.services.pricing import calculate_pricing
 
 router = APIRouter(prefix="/v1/pricing", tags=["Pricing"])
@@ -15,7 +14,7 @@ router = APIRouter(prefix="/v1/pricing", tags=["Pricing"])
 
 @router.post(
     "",
-    response_model=None,
+    response_model=PricingResponse,
     summary="Calculate yield-based bond price",
     description=(
         "Calculate the price of a bond given a yield rate. Supports fixed-rate and "
@@ -35,14 +34,12 @@ router = APIRouter(prefix="/v1/pricing", tags=["Pricing"])
     },
 )
 def price_bond(
-    request: Request,
     pricing_request: PricingRequest,
     calendar_provider: CalendarProvider = Depends(get_calendar_provider),  # noqa: B008
-) -> dict[str, Any]:
+) -> PricingResponse:
     """Calculate yield-based bond price.
 
     Args:
-        request: FastAPI request object for metadata.
         pricing_request: Validated pricing request containing bond specification,
             settlement date, yield rate, and compounding.
         calendar_provider: Injected calendar provider for calendar resolution.
