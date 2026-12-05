@@ -57,7 +57,7 @@ BondForge is designed to address these through:
 | **Ex-Coupon (3)** | Calendar Days, Business Days, Market-Specific |
 
 ### Analytics
-- Yield to Maturity (safeguarded Newton with Brent-Dekker fallback; implemented in the core engine and exposed through the Phase 5D API PR)
+- Yield to Maturity (safeguarded Newton with Brent-Dekker fallback; implemented in the core engine and exposed through the Phase 5D API)
 - Macaulay Duration, Modified Duration
 - Convexity, DV01
 - Price sensitivity (parallel/steepening/flattening shocks)
