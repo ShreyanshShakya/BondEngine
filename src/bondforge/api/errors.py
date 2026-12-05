@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import FastAPI, Request, status
@@ -113,7 +114,7 @@ def _create_error_response(
     request_id: str,
     status_code: int,
     details: ErrorDetail | None = None,
-    headers: dict[str, str] | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     """Create standardized JSON error response."""
     response = ErrorResponse(
