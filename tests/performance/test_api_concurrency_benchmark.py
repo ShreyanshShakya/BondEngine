@@ -16,8 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from time import perf_counter
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from bondforge.api.app import create_app
