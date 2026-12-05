@@ -96,7 +96,7 @@ Both are injected into the service function. The application factory accepts an 
 
 4. **Currency compatibility** — The core function compares the bond's currency (normalized by the precision registry) with the curve's currency. Mismatch raises `BondValidationError` → `400 VALIDATION_ERROR`.
 
-5. **Settlement date** — The core function validates `settlement_date >= curve.valuation_date`. If earlier, raises `ValueError` → mapped to `400 VALIDATION_ERROR` ("Settlement date before curve valuation date not supported").
+5. **Settlement date** — The core function validates `settlement_date >= curve.valuation_date`. If earlier, it raises `BondValidationError` → `400 VALIDATION_ERROR`. The public response uses the standard sanitized message `Bond input validation failed`; internal exception details are not exposed.
 
 6. **Extrapolation** — If any cash flow date falls beyond the curve's last pillar, the core function raises `ExtrapolationError` → `422 EXTRAPOLATION_ERROR`.
 
@@ -136,7 +136,7 @@ All monetary values and year fractions are serialized as strings. `dirty_price =
 | Unknown curve ID | 404 | `CURVE_NOT_FOUND` | `Requested curve was not found` |
 | Calendar code mismatch | 400 | `VALIDATION_ERROR` | `calendar code X does not match bond calendar Y` |
 | Currency mismatch | 400 | `VALIDATION_ERROR` | `currency mismatch: bond XXX vs curve YYY` |
-| Settlement before curve valuation date | 400 | `VALIDATION_ERROR` | `Settlement date before curve valuation date not supported` |
+| Settlement before curve valuation date | 400 | `VALIDATION_ERROR` | `Bond input validation failed` |
 | Settlement date outside bond life | 400 | `VALIDATION_ERROR` | `settlement_date must be between issue_date and maturity_date` |
 | Extrapolation beyond curve range | 422 | `EXTRAPOLATION_ERROR` | `Curve extrapolation is not permitted` |
 | Calculation failure (other) | 500 | `CALCULATION_ERROR` | `A financial calculation failed` |
@@ -148,7 +148,7 @@ All error responses follow the standardized envelope:
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "Settlement date before curve valuation date not supported",
+    "message": "Bond input validation failed",
     "details": { "field_errors": [...] },
     "request_id": "req_abc123"
   }
