@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "calendar_code": "US",
+  "calendar_name": "US Fixed Income (SIFMA full-close recommendations)",
+  "dataset_version": "2026.1",
+  "valid_from": "2026-01-01",
+  "valid_through": "2027-12-31",
+  "source": {
+    "name": "Securities Industry and Financial Markets Association (SIFMA) — US fixed-income holiday schedule",
+    "url": "https://www.sifma.org/resources/general/holiday-schedule",
+    "retrieved_on": "2026-12-06",
+    "scope": "Recommended full-day closes for US dollar-denominated fixed-income trading; early closes are not treated as holidays."
+  },
+  "holidays": [
+    "2026-01-01",
+    "2026-01-19",
+    "2026-02-16",
+    "2026-05-25",
+    "2026-06-19",
+    "2026-07-03",
+    "2026-09-07",
+    "2026-10-12",
+    "2026-11-11",
+    "2026-11-26",
+    "2026-12-25",
+    "2027-01-01",
+    "2027-01-18",
+    "2027-02-15",
+    "2027-03-26",
+    "2027-05-31",
+    "2027-06-18",
+    "2027-07-05",
+    "2027-09-06",
+    "2027-10-11",
+    "2027-11-11",
+    "2027-11-25",
+    "2027-12-24"
+  ]
+}
