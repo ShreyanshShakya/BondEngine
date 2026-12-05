@@ -149,7 +149,6 @@ def price_bond_batch(
     return calculate_batch_pricing(batch_request, calendar_provider)
 
 
-
 @router.post(
     "/curve/batch",
     response_model=BatchPricingResponse,
