@@ -6,7 +6,6 @@ import math
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -17,9 +16,6 @@ from ..enums import (
     DayCountConvention,
     InterpolationMethod,
 )
-
-if TYPE_CHECKING:
-    from .errors import CurveValidationIssue
 
 
 @dataclass(frozen=True, slots=True)
