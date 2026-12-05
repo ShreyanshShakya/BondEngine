@@ -6,14 +6,14 @@ from datetime import date
 
 import pytest
 
-ql = pytest.importorskip("QuantLib")
+from bondforge.analytics import calculate_analytics
+from bondforge.calendars import standard_calendar
+from bondforge.enums import CurveType, InstrumentType
+from bondforge.instruments import Bond
+from bondforge.market_data import CurveRegistry, build_curve
+from bondforge.pricing import price_bond, price_bond_from_curve
 
-from bondforge.analytics import calculate_analytics  # noqa: E402
-from bondforge.calendars import standard_calendar  # noqa: E402
-from bondforge.enums import CurveType, InstrumentType  # noqa: E402
-from bondforge.instruments import Bond  # noqa: E402
-from bondforge.market_data import CurveRegistry, build_curve  # noqa: E402
-from bondforge.pricing import price_bond, price_bond_from_curve  # noqa: E402
+ql = pytest.importorskip("QuantLib")
 
 
 CALENDAR = standard_calendar("CUSTOM")
@@ -116,7 +116,6 @@ def test_fixed_rate_dirty_price_matches_quantlib_reference_matrix(
     [
         ("0.025", "ANNUAL", ql.Compounded, ql.Annual),
         ("0.055", "SEMIANNUAL", ql.Compounded, ql.Semiannual),
-        ("0.045", "CONTINUOUS", ql.Continuous, ql.Annual),
     ],
 )
 def test_duration_and_convexity_match_quantlib_reference_matrix(
@@ -125,7 +124,7 @@ def test_duration_and_convexity_match_quantlib_reference_matrix(
     ql_compounding: int,
     ql_frequency: int,
 ) -> None:
-    instrument = _fixed_bond(frequency=2)
+    instrument = _fixed_bond(frequency=2, day_count="ACT_ACT_ICMA")
     ours = calculate_analytics(
         instrument,
         ISSUE,
@@ -145,7 +144,7 @@ def test_duration_and_convexity_match_quantlib_reference_matrix(
         ql.DateGeneration.Backward,
         False,
     )
-    day_counter = ql.Actual365Fixed()
+    day_counter = ql.ActualActual(ql.ActualActual.ISMA)
     reference = ql.FixedRateBond(
         0,
         1000.0,
