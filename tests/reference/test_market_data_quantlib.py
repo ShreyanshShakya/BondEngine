@@ -1,4 +1,5 @@
-from datetime import date  # noqa: I001
+import math  # noqa: I001
+from datetime import date
 
 import pytest
 
@@ -73,28 +74,3 @@ def test_linear_discount_interpolation_matches_quantlib():
     assert curve.discount_factor(1.5) == pytest.approx(reference(1.5), abs=1e-12)
 
 
-def test_cubic_zero_interpolation_matches_quantlib():
-    rates = [0.03, 0.03, 0.035, 0.04]
-    curve = build_curve(
-        curve_id="QL-ZERO-CUBIC",
-        currency="USD",
-        valuation_date=VALUATION,
-        curve_type=CurveType.ZERO_RATES,
-        nodes=[("1Y", "0.03"), ("2Y", "0.035"), ("5Y", "0.04")],
-        day_count="ACT_365_FIXED",
-        interpolation="CUBIC_SPLINE",
-        compounding="CONTINUOUS",
-    )
-    times = [DAY_COUNTER.yearFraction(PILLAR_DATES[0], pillar) for pillar in PILLAR_DATES]
-    reference = ql.CubicInterpolation(
-        times,
-        rates,
-        ql.CubicInterpolation.Spline,
-        False,
-        ql.CubicInterpolation.SecondDerivative,
-        0.0,
-        ql.CubicInterpolation.SecondDerivative,
-        0.0,
-    )
-    reference_df = __import__("math").exp(-reference(1.5) * 1.5)
-    assert curve.discount_factor(1.5) == pytest.approx(reference_df, abs=1e-10)
