@@ -19,7 +19,7 @@ CALENDAR = ql.NullCalendar()
 
 
 def test_linear_zero_interpolation_matches_quantlib():
-    rates = [0.025, 0.03, 0.035, 0.04]
+    rates = [0.03, 0.03, 0.035, 0.04]
     curve = build_curve(
         curve_id="QL-ZERO-LINEAR",
         currency="USD",
