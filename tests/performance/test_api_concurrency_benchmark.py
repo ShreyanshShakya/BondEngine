@@ -35,10 +35,11 @@ CONCURRENCY_LEVELS = (1, 2, 4, 8)
 REQUESTS_PER_RUN = 32
 
 
-def _yield_payload(index: int) -> dict[str, object]:
+def _bond_and_settlement_payload(index: int) -> dict[str, object]:
+    """Return fields shared by yield- and curve-based pricing requests."""
     return {
         "bond": {
-            "bond_id": f"CONCURRENT-YIELD-{index:03d}",
+            "bond_id": f"CONCURRENT-BOND-{index:03d}",
             "instrument_type": "FIXED_RATE",
             "face_value": "1000.00",
             "coupon_rate": "0.05",
@@ -51,6 +52,12 @@ def _yield_payload(index: int) -> dict[str, object]:
             "currency": "USD",
         },
         "settlement_date": "2026-12-05",
+    }
+
+
+def _yield_payload(index: int) -> dict[str, object]:
+    return {
+        **_bond_and_settlement_payload(index),
         "yield_rate": "0.04",
         "compounding": "SEMIANNUAL",
     }
@@ -58,7 +65,7 @@ def _yield_payload(index: int) -> dict[str, object]:
 
 def _curve_payload(index: int) -> dict[str, object]:
     return {
-        **_yield_payload(index),
+        **_bond_and_settlement_payload(index),
         "curve_id": "USD-CONCURRENT-CURVE",
     }
 
@@ -108,7 +115,12 @@ def _run_concurrent_requests(
     elapsed = perf_counter() - started
 
     assert len(responses) == len(payloads)
-    assert all(response.status_code == 200 for response in responses)
+    failures = [
+        f"{response.status_code}: {response.text}"
+        for response in responses
+        if response.status_code != 200
+    ]
+    assert not failures, f"Unexpected API responses for {endpoint}: {failures[:3]}"
     return elapsed
 
 
