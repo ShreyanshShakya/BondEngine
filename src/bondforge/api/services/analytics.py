@@ -12,6 +12,7 @@ from bondforge.analytics import (
     solve_yield,
 )
 from bondforge.api.dependencies import CalendarProvider
+from bondforge.api.errors import APIValidationError
 from bondforge.api.schemas.requests import AnalyticsRequest, BondInput, YieldSolverRequest
 from bondforge.api.schemas.responses import (
     AnalyticsResponse,
@@ -88,18 +89,23 @@ def calculate_yield_solver(
     )
 
     # Invoke core yield solver
-    result: YieldResult = solve_yield(
-        bond=bond,
-        settlement_date=request.settlement_date,
-        market_dirty_price=Decimal(request.market_dirty_price),
-        compounding=request.compounding,
-        calendar=calendar,
-        initial_guess=request.initial_guess,
-        abs_tol=request.abs_tolerance,
-        rel_tol=request.rel_tolerance,
-        max_iter=request.max_iterations,
-        ex_coupon_days=ex_coupon_days,
-    )
+    try:
+        result: YieldResult = solve_yield(
+            bond=bond,
+            settlement_date=request.settlement_date,
+            market_dirty_price=Decimal(request.market_dirty_price),
+            compounding=request.compounding,
+            calendar=calendar,
+            initial_guess=request.initial_guess,
+            abs_tol=request.abs_tolerance,
+            rel_tol=request.rel_tolerance,
+            max_iter=request.max_iterations,
+            ex_coupon_days=ex_coupon_days,
+        )
+    except ValueError as exc:
+        # The core API documents ValueError for invalid calculation parameters.
+        # Translate only at this known input-validation boundary.
+        raise APIValidationError from exc
 
     # Build response - always return the core's best estimate and residual
     # regardless of convergence status
@@ -145,14 +151,19 @@ def calculate_analytics_endpoint(
     )
 
     # Invoke core analytics engine
-    result: AnalyticsResult = calculate_analytics(
-        bond=bond,
-        settlement_date=request.settlement_date,
-        yield_rate=Decimal(request.yield_rate),
-        compounding=request.compounding,
-        calendar=calendar,
-        ex_coupon_days=ex_coupon_days,
-    )
+    try:
+        result: AnalyticsResult = calculate_analytics(
+            bond=bond,
+            settlement_date=request.settlement_date,
+            yield_rate=Decimal(request.yield_rate),
+            compounding=request.compounding,
+            calendar=calendar,
+            ex_coupon_days=ex_coupon_days,
+        )
+    except ValueError as exc:
+        # The core API documents ValueError for invalid calculation parameters.
+        # Translate only at this known input-validation boundary.
+        raise APIValidationError from exc
 
     # Build response
     sensitivity_response = _convert_sensitivity_result(result.price_sensitivity)
