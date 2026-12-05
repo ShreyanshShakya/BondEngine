@@ -100,9 +100,7 @@ class BondInput(BaseModel):
     )
     issue_date: date = Field(..., description="Issue date of the bond")
     maturity_date: date = Field(..., description="Maturity date of the bond")
-    coupon_frequency: CouponFrequency = Field(
-        ..., description="Number of coupon payments per year"
-    )
+    coupon_frequency: CouponFrequency = Field(..., description="Number of coupon payments per year")
     day_count: DayCountConvention = Field(
         ..., description="Day count convention for accrual calculations"
     )
@@ -292,7 +290,6 @@ class PricingRequest(BaseModel):
         frequency = periods[self.compounding]
         if Decimal(self.yield_rate) <= Decimal(-frequency):
             raise ValueError(
-                f"Yield must be greater than {-frequency} for "
-                f"{self.compounding.name} compounding"
+                f"Yield must be greater than {-frequency} for {self.compounding.name} compounding"
             )
         return self
