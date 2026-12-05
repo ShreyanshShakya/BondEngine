@@ -6,7 +6,7 @@
     "coupon_rate": "0.05",
     "issue_date": "2020-01-01",
     "maturity_date": "2030-01-01",
-    "coupon_frequency": "SEMIANNUAL",
+    "coupon_frequency": 2,
     "day_count": "ACT_ACT_ISDA",
     "business_day_convention": "FOLLOWING",
     "calendar": "CUSTOM",
