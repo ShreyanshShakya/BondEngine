@@ -15,7 +15,7 @@
 
 BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, and yield/curve pricing APIs are implemented and merged. The yield-solving and analytics API endpoints are implemented in open PR #28; batch processing and final production hardening remain. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
-**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix (including 39 QuantLib-mapped numeric comparisons), two independent QuantLib dirty-price references, and three direct QuantLib curve-interpolation comparisons have passed. Latest main CI also validates the solver, analytics, API, strict typing, packaging, and integration test suites. Broader instrument/convention reference matrices, full property-based suites, and production operational validation remain. See the [validation status register](docs/09_validation_status.md).
+**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix (including 39 QuantLib-mapped numeric comparisons), two independent QuantLib dirty-price references, and three direct QuantLib curve-interpolation comparisons have passed. The last documented main CI baseline validates the core solver and analytics plus the Phase 5A–5B API, strict typing, packaging, and integration tests; Phase 5D PR validation is tracked separately. Broader instrument/convention reference matrices, full property-based suites, and production operational validation remain. See the [validation status register](docs/09_validation_status.md).
 
 ---
 
@@ -57,7 +57,7 @@ BondForge is designed to address these through:
 | **Ex-Coupon (3)** | Calendar Days, Business Days, Market-Specific |
 
 ### Analytics
-- Yield to Maturity (specified safeguarded Newton + Brent-Dekker + bisection contract; runtime not implemented)
+- Yield to Maturity (safeguarded Newton with Brent-Dekker fallback; implemented in the core engine and exposed through the Phase 5D API PR)
 - Macaulay Duration, Modified Duration
 - Convexity, DV01
 - Price sensitivity (parallel/steepening/flattening shocks)
