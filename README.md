@@ -2,20 +2,20 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-2D%20Yield-Based%20Pricing-brightgreen.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-3%20Market%20Data%20Curves-brightgreen.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phase 2A currency registry and Phase 2B production day-count engine are merged. Phase 2C coupon schedule/calendar runtime is merged. Phase 2D fixed-rate and zero-coupon yield-based pricing, accrued interest, ex-coupon entitlement, and currency-aware monetary finalization are implemented in PR #20; CI passed (216 base tests, 263 QuantLib-enabled tests, 86/86 day-count harness). Official holiday dates remain caller-supplied.  
-> **Next:** Phase 3 — Market data and curves.  
+> **Status:** Phase 2A currency registry and Phase 2B production day-count engine are merged. Phase 2C coupon schedule/calendar runtime is merged. Phase 2D fixed-rate and zero-coupon yield-based pricing is merged. Phase 3 zero-rate/discount-factor curves, four interpolation methods, an in-memory registry, and curve-based pricing are implemented; CI passed (235 base tests, 285 QuantLib-enabled tests, 86/86 day-count harness). Official holiday dates remain caller-supplied.  
+> **Next:** Phase 4 — Yield solver and analytics.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, and yield-based cash-flow pricing runtime are implemented. Curve construction, yield solving, analytics, and API service modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, and zero-rate/discount-factor curve runtime are implemented. Yield solving, analytics, and API service modules remain to be built. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
-**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix, 42 direct QuantLib day-count comparisons, and two independent QuantLib dirty-price references (fixed-rate and zero-coupon) have passed. Curve, solver, analytics, and end-to-end acceptance suites remain pending. See the [validation status register](docs/09_validation_status.md).
+**Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix, 42 direct QuantLib day-count comparisons, and two independent QuantLib dirty-price references (fixed-rate and zero-coupon) have passed. Three curve interpolation methods passed direct QuantLib 1.44 comparisons; cubic spline has deterministic unit coverage. Broader curve, solver, analytics, and end-to-end acceptance suites remain pending. See the [validation status register](docs/09_validation_status.md).
 
 ---
 
@@ -64,14 +64,14 @@ BondForge is designed to address these through:
 - Constant-elasticity demand model (theoretical, **no interior maximum**)
 
 ### Market Data
-- Zero-rate curves, discount factor curves
-- Multiple interpolation methods
-- Curve validation and registry
-- Curve-based pricing mode
+- Zero-rate and discount-factor curves implemented in Phase 3
+- Linear-zero, linear-DF, log-linear-DF, and cubic-spline interpolation
+- Curve validation, in-memory registry, and settlement-normalized curve-based pricing
+- Forward/par curves, flat-forward interpolation, persistence and vendor ingestion deferred
 
 ---
 
-## Target Architecture (Specified; Not Yet Implemented)
+## Target Architecture (Partially Implemented)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -122,12 +122,12 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **2A** | Currency Precision Registry | ISO currency precision registry, JSON override and Decimal rounding | Implemented and merged in PR #17 |
 | **2B** | Production Day-Count Engine | Seven day-count conventions with Decimal results and QuantLib reference validation | Implemented and merged in PR #18 |
 | **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented and merged in PR #19; official holiday datasets remain caller-supplied. |
-| **2D** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, yield-based clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Implemented in PR #20; CI passed (216 base tests, 263 QuantLib-enabled tests, 2 direct pricing references) |
-| **5** | Market Data and Curves | Curve models, node validation, interpolation and settlement-date discount-factor normalization | Planned |
-| **6** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Planned |
-| **7** | API Integration | Pydantic v2 request/response models, FastAPI application, error mapping and endpoints | Planned |
-| **8** | Batch Processing | Batch pricing, vectorized execution and batch/parallel parity tests | Planned |
-| **9** | Final Validation | Regression and property suites, QuantLib reference comparisons, end-to-end tests and performance verification | Planned |
+| **2D** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, yield-based clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Implemented and merged in PR #20; CI passed (216 base tests, 263 QuantLib-enabled tests, 2 direct pricing references) |
+| **3** | Market Data and Curves | Zero-rate/discount-factor curves, validation, interpolation, registry and curve-based pricing | Implemented in PR #21; CI passed (235 base tests, 285 QuantLib-enabled tests, 3 direct curve interpolation references) |
+| **4** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Planned |
+| **5** | API Integration | Pydantic v2 request/response models, FastAPI application, error mapping and endpoints | Planned |
+| **6** | Batch Processing | Batch pricing, vectorized execution and batch/parallel parity tests | Planned |
+| **7** | Final Validation | Regression and property suites, QuantLib reference comparisons, end-to-end tests and performance verification | Planned |
 
 ---
 
@@ -155,7 +155,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | Numerics | NumPy | ≥1.26 |
 | Optimization | SciPy | ≥1.11 |
 | Dates | `datetime` + `dateutil` | stdlib + 2.8+ |
-| Reference | QuantLib | 1.44 pinned for day-count, schedule, and yield-based pricing reference checks; executed successfully in CI |
+| Reference | QuantLib | 1.44 pinned for day-count, schedule, yield-based pricing, and Phase 3 curve interpolation references |
 | API | FastAPI | ≥0.109 |
 | Dashboard | Streamlit | ≥1.31 |
 | Testing | pytest + Hypothesis | ≥7.4 / ≥6.99 |
@@ -333,4 +333,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Yield-based fixed-rate and zero-coupon pricing runtime implemented; curves, yield solving, analytics, API, and broader end-to-end validation remain pending.*
+*BondForge – Built on specification. Yield-based pricing and zero-rate/discount-factor curve runtime implemented; yield solving, analytics, API, and broader end-to-end validation remain pending.*

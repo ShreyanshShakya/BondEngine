@@ -16,6 +16,7 @@ from .day_count import year_fraction
 from .enums import CompoundingFrequency, InstrumentType
 from .exceptions import BondValidationError, CalculationError
 from .instruments import Bond
+from .market_data import CurveRegistry, curve_year_fraction
 from .schedule import CashFlow, CouponSchedule, _add_months, generate_coupon_schedule
 
 
@@ -32,6 +33,8 @@ class PricingResult:
     cash_flows: tuple[CashFlow, ...]
     unrounded_dirty_price: Decimal
     unrounded_accrued_interest: Decimal
+    pricing_method: str = "YIELD_BASED"
+    discount_curve_id: str | None = None
 
 
 def _validate_date(value: date, name: str) -> None:
@@ -338,4 +341,131 @@ def price_bond(
         cash_flows=cash_flows,
         unrounded_dirty_price=unrounded_dirty,
         unrounded_accrued_interest=unrounded_ai,
+    )
+
+
+def price_bond_from_curve(
+    bond: Bond,
+    settlement_date: date,
+    discount_curve_id: str,
+    *,
+    curve_registry: CurveRegistry,
+    calendar: HolidayCalendar,
+    ex_coupon_days: int | None = None,
+    registry: CurrencyPrecisionRegistry | None = None,
+) -> PricingResult:
+    """Price a bond from a registered curve using DF_V(T) / DF_V(S).
+
+    Cash-flow eligibility and accrued-interest conventions are identical to
+    yield-based pricing. The curve's day-count convention controls curve time;
+    the bond's day-count convention continues to control accrued interest.
+    """
+    if not isinstance(bond, Bond):
+        raise TypeError("bond must be a Bond")
+    _validate_date(settlement_date, "settlement_date")
+    if settlement_date < bond.issue_date or settlement_date > bond.maturity_date:
+        raise BondValidationError("settlement_date must be between issue_date and maturity_date")
+    if not isinstance(calendar, HolidayCalendar):
+        raise TypeError("calendar must be a HolidayCalendar")
+    if calendar.code != bond.calendar:
+        raise BondValidationError(
+            "calendar code "
+            f"{calendar.code.value} does not match bond calendar {bond.calendar.value}"
+        )
+    if not isinstance(curve_registry, CurveRegistry):
+        raise TypeError("curve_registry must be a CurveRegistry")
+
+    curve = curve_registry.get(discount_curve_id)
+    if settlement_date < curve.identity.valuation_date:
+        raise ValueError("Settlement date before curve valuation date not supported")
+
+    active_registry = registry
+    normalized_bond_currency = (
+        active_registry.normalize_code(bond.currency)
+        if active_registry is not None
+        else bond.currency
+    )
+    if normalized_bond_currency != curve.identity.currency:
+        raise BondValidationError(
+            f"currency mismatch: bond {normalized_bond_currency} vs curve {curve.identity.currency}"
+        )
+
+    if ex_coupon_days is not None and (
+        type(ex_coupon_days) is not int or not 0 <= ex_coupon_days <= 30
+    ):
+        raise ValueError("ex_coupon_days must be an integer from 0 through 30")
+    effective_ex_days = bond.ex_coupon_days if ex_coupon_days is None else ex_coupon_days
+
+    schedule: CouponSchedule | None = None
+    if bond.instrument_type is InstrumentType.FIXED_RATE:
+        schedule = _build_schedule(bond, calendar, effective_ex_days)
+        cash_flows = tuple(schedule.get_eligible_cashflows(settlement_date))
+    else:
+        payment_date = adjust_business_day(
+            bond.maturity_date, bond.business_day_convention, calendar
+        )
+        cash_flows = (
+            (
+                CashFlow(
+                    period=1,
+                    payment_date=payment_date,
+                    coupon_amount=Decimal(0),
+                    principal_amount=bond.face_value,
+                    total_amount=bond.face_value,
+                    year_fraction=Decimal(0),
+                ),
+            )
+            if payment_date >= settlement_date
+            else ()
+        )
+
+    settlement_time = float(
+        curve_year_fraction(
+            curve.identity.valuation_date,
+            settlement_date,
+            curve.identity.day_count,
+        )
+    )
+    valuation_to_settlement_df = curve.discount_factor(settlement_time)
+    if not math.isfinite(valuation_to_settlement_df) or valuation_to_settlement_df <= 0:
+        raise CalculationError("curve settlement discount factor must be finite and positive")
+
+    pv = 0.0
+    for cash_flow in cash_flows:
+        if cash_flow.payment_date < settlement_date:
+            continue
+        payment_time = float(
+            curve_year_fraction(
+                curve.identity.valuation_date,
+                cash_flow.payment_date,
+                curve.identity.day_count,
+            )
+        )
+        valuation_to_payment_df = curve.discount_factor(payment_time)
+        settlement_to_payment_df = valuation_to_payment_df / valuation_to_settlement_df
+        if not math.isfinite(settlement_to_payment_df) or settlement_to_payment_df <= 0:
+            raise CalculationError(
+                "settlement-normalized discount factor must be finite and positive"
+            )
+        pv += float(cash_flow.total_amount) * settlement_to_payment_df
+
+    if not math.isfinite(pv):
+        raise CalculationError("curve-based dirty price calculation produced a non-finite result")
+    unrounded_dirty = Decimal(str(pv))
+    unrounded_ai = _accrued_interest(bond, schedule, settlement_date)
+    dirty_rounded = round_monetary(unrounded_dirty, bond.currency, registry)
+    ai_rounded = round_monetary(unrounded_ai, bond.currency, registry)
+    clean_rounded = dirty_rounded - ai_rounded
+    return PricingResult(
+        bond_id=bond.bond_id,
+        currency=bond.currency,
+        settlement_date=settlement_date,
+        clean_price=clean_rounded,
+        dirty_price=dirty_rounded,
+        accrued_interest=ai_rounded,
+        cash_flows=cash_flows,
+        unrounded_dirty_price=unrounded_dirty,
+        unrounded_accrued_interest=unrounded_ai,
+        pricing_method="CURVE_BASED",
+        discount_curve_id=curve.identity.curve_id,
     )
