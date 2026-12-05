@@ -2,7 +2,8 @@
 
 Run with:
     pytest tests/performance/test_curve_registry_benchmark.py -v --benchmark-only
-    pytest tests/performance/test_curve_registry_benchmark.py -v --benchmark-only --benchmark-json=registry-results.json
+    pytest tests/performance/test_curve_registry_benchmark.py -v --benchmark-only \
+        --benchmark-json=registry-results.json
 
 The benchmarks isolate in-memory registry operations. They do not measure
 network access, persistence, or multi-process coordination, and introduce no
