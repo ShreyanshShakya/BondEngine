@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-05  
-**Repository baseline:** Phase 5D merge `1730ab2e3582448f8411936cd03e67634bb383f3`; Phase 6 implementation is being developed on `feat/phase-6-batch-processing`.
+**Repository baseline:** Phase 6 merge `3438cf1667a760b708f6e82dad9aa8cfa80c1728`; Phase 7 curve batch pricing is being developed on `feat/phase-7-curve-batch-pricing`.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -22,12 +22,13 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5B | Yield-based fixed-rate/zero-coupon pricing endpoint `POST /v1/pricing` | Implemented and merged (PR #25) |
 | Phase 5C | Curve-based pricing API | Implemented and merged (PR #27) |
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
-| Phase 6 | Ordered yield-based batch pricing API | In progress on `feat/phase-6-batch-processing`; CI evidence pending |
-| Phase 7 | Final validation and production hardening | Planned |
+| Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
+| Phase 7 | Ordered curve-based batch pricing API | In progress on `feat/phase-7-curve-batch-pricing`; CI pending |
+| Phase 8 | Final validation and production hardening | Planned |
 
 ## 2. Latest verified CI evidence
 
-The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561dec7b0388474d23d5ef`. Phase 5D merged in commit `1730ab2e3582448f8411936cd03e67634bb383f3`. The Phase 6 branch has not yet been merged.
+Phase 6 merged to main in commit `3438cf1667a760b708f6e82dad9aa8cfa80c1728`. The Phase 6 PR head was `15afc02d37a949d1132552ddabee9166e0f178ef`.
 
 ### Main package/test workflow
 - Workflow run: [47501284003](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47501284003) (Phase 5B baseline)
@@ -49,6 +50,11 @@ The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561de
 - PR #28 was subsequently merged. Do not treat this historical pre-merge note as evidence for Phase 6.
 
 Five skipped tests are not counted as passes. Run 47501284003 is evidence for the Phase 5B baseline commit `60b65ff59654e59600561dec7b0388474d23d5ef`, not the current main head or the Phase 6 feature branch.
+
+### Phase 6 batch-processing CI
+- Tests workflow run: [47524213546](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47524213546) — success on Phase 6 PR head.
+- Day-count workflow run: [47524213559](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47524213559) — success on Phase 6 PR head.
+- Python 3.12 tests, Ruff lint/format, core and strict API Mypy, dependency consistency, distribution build, wheel inspection, clean-install import, package tests, and QuantLib day-count validation all passed.
 
 ### Day-count validation workflow
 - Workflow run: [47501284032](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47501284032)
@@ -72,7 +78,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
-| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), analytics (`/v1/analytics`), and batch yield pricing (`/v1/pricing/batch`) are implemented on the Phase 6 branch | Phase 6 CI, strict typing, packaging, and performance evidence remain to be verified |
+| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), analytics (`/v1/analytics`), and batch yield pricing (`/v1/pricing/batch`) are merged; curve-based batch pricing (`/v1/pricing/curve/batch`) is in Phase 7 | Curve batch CI and full performance evidence remain to be verified |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
 | End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered | Production deployment, security controls, load/performance testing and operational runbooks remain |
 
@@ -98,13 +104,13 @@ Merged API endpoints on the current main baseline:
 - `POST /v1/yield/solve` for yield solving (PR #28).
 - `POST /v1/analytics` for bond risk analytics (PR #28).
 
-Phase 5D delegates financial calculations to the core analytics package. Numeric outputs are serialized as strings. Phase 6 adds `POST /v1/pricing/batch` on the active feature branch; see [the batch API contract](16_batch_pricing_api.md). See [API foundation](13_api_foundation.md) and the Phase 5B–5D endpoint contracts.
+Phase 5D delegates financial calculations to the core analytics package. Numeric outputs are serialized as strings. Phase 6 adds `POST /v1/pricing/batch` (merged); Phase 7 adds `POST /v1/pricing/curve/batch` on the active feature branch; see [the curve batch API contract](18_curve_batch_pricing_api.md). See [API foundation](13_api_foundation.md) and the Phase 5B–5D endpoint contracts.
 
 ## 6. Deferred work and production-readiness boundary
 
 The following remain planned or explicitly deferred:
-1. Phase 6 full CI verification, API/core parity, request-size boundary tests, and performance benchmark evidence.
-2. Phase 7 broader property-based suites, QuantLib reference matrices, numerical-stability tests, end-to-end tests, performance/load testing, security review and deployment hardening.
+1. Phase 7 curve batch CI verification, API/core parity, per-item curve error isolation, request-size boundary tests, and performance benchmark evidence.
+2. Phase 8 broader property-based suites, QuantLib reference matrices, numerical-stability tests, end-to-end tests, performance/load testing, security review and deployment hardening.
 3. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
 4. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 5. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
