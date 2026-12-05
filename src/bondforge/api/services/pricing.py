@@ -44,9 +44,7 @@ def calculate_pricing(
     bond = _convert_bond_input(request.bond)
 
     ex_coupon_days = (
-        bond.ex_coupon_days
-        if request.ex_coupon_days is None
-        else request.ex_coupon_days
+        bond.ex_coupon_days if request.ex_coupon_days is None else request.ex_coupon_days
     )
 
     result = price_bond(
