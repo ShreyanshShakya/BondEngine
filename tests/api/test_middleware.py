@@ -127,3 +127,32 @@ def test_max_length_request_id_accepted() -> None:
     response = client.get("/health", headers={"X-Request-ID": max_id})
     assert response.status_code == 200
     assert response.headers.get("X-Request-ID") == max_id
+
+
+
+def test_invalid_request_id_is_logged_without_untrusted_value(caplog: Any) -> None:
+    """Invalid request IDs are diagnosed without logging attacker-controlled input."""
+    import logging
+
+    app = create_app()
+    client = TestClient(app)
+    untrusted_id = "private-value@must-not-be-logged"
+
+    with caplog.at_level(logging.WARNING, logger="bondforge.api.middleware"):
+        response = client.get("/health", headers={"X-Request-ID": untrusted_id})
+
+    assert response.status_code == 200
+    assert "Rejected invalid X-Request-ID header" in caplog.text
+    assert "invalid_characters" in caplog.text
+    assert untrusted_id not in caplog.text
+
+
+def test_empty_request_id_is_logged_as_invalid(caplog: Any) -> None:
+    """An explicitly supplied empty request ID is logged as invalid."""
+    import logging
+
+    with caplog.at_level(logging.WARNING, logger="bondforge.api.middleware"):
+        response = TestClient(create_app()).get("/health", headers={"X-Request-ID": ""})
+
+    assert response.status_code == 200
+    assert "empty" in caplog.text
