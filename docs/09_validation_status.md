@@ -141,7 +141,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
 | API | Health, single pricing, curve pricing, yield solving, analytics and both batch endpoints are merged; Phase 8.5 E2E integration coverage is merged | Phase 8.7 adds non-gating in-process batch, concurrency, registry, memory and mixed-workload benchmark instrumentation; execution and production-network load validation remain pending |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
-| End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered | Production deployment, security controls, load/performance testing and operational runbooks remain |
+| End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered; API security/container baselines and an operations runbook are merged | Final container runtime verification, full load/performance testing, and environment-specific production controls remain |
 
 ## 4. Day-count regression inventory
 
@@ -170,7 +170,7 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 ## 6. Deferred work and production-readiness boundary
 
 The following remain planned or explicitly deferred:
-1. Final Phase 8 validation pass: execute the full test suite and all new performance benchmarks; complete Ruff lint/format, strict Mypy, packaging/build and QuantLib reference workflows; fix and rerun all failures on the final candidate commit. Then complete the remaining API security review and deployment/operations hardening.
+1. Final Phase 8 validation pass: execute the full test suite and all new performance benchmarks; complete Ruff lint/format, strict Mypy, packaging/build and QuantLib reference workflows; fix and rerun all failures on the final candidate commit. Then complete a final API security and deployment review against the target environment. Application-level security, a controlled-environment container baseline, and an operational runbook are implemented; external identity, ingress, durable state, monitoring, and recovery controls remain deployment-specific.
 2. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
 3. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 4. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
