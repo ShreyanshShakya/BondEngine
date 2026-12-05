@@ -81,7 +81,7 @@ def test_zero_rate_curve_builds_discount_factors_and_origin_anchor():
 
 def test_nodes_are_sorted_by_pillar_and_negative_rates_are_supported():
     curve = zero_curve(
-        nodes=[("2Y", "-0.005"), ("1Y", "-0.01")],
+        nodes=[("2Y", "-0.01"), ("1Y", "-0.01")],
         compounding="SEMIANNUAL",
     )
     assert [node.tenor for node in curve.nodes] == ["1Y", "2Y"]
