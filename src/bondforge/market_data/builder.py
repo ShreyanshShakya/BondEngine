@@ -97,9 +97,7 @@ def _as_decimal(value: Decimal | str | int) -> Decimal:
     return result
 
 
-def _enum_value[EnumT: Enum](
-    enum_type: type[EnumT], value: object, field_name: str
-) -> EnumT:
+def _enum_value[EnumT: Enum](enum_type: type[EnumT], value: object, field_name: str) -> EnumT:
     try:
         return value if isinstance(value, enum_type) else enum_type(value)
     except (TypeError, ValueError) as exc:
@@ -133,9 +131,7 @@ def _discount_from_zero(rate: float, time: float, compounding: CompoundingFreque
         try:
             value = base ** (-periods * time)
         except OverflowError as exc:
-            raise ValueError(
-                "zero-rate quote produces discount-factor overflow"
-            ) from exc
+            raise ValueError("zero-rate quote produces discount-factor overflow") from exc
     if not math.isfinite(value) or value <= 0:
         raise ValueError("zero-rate quote produces a non-finite or non-positive discount factor")
     return value
