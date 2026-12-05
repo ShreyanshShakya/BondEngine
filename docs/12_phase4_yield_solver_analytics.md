@@ -1,7 +1,7 @@
 # Phase 4 — Yield Solver and Risk Analytics
 
 **Implementation branch:** `feat/phase-4-yield-solver-analytics`  
-**Status:** Initial runtime implementation and tests committed; CI and independent QuantLib execution pending.  
+**Status:** Implemented and merged in PR #22. Current main CI passes the solver and analytics test suite; the latest main package workflow reports 312 passed and 5 skipped. The dedicated QuantLib day-count workflow is separate and does not constitute a full QuantLib analytics reference matrix.  
 **Scope:** YTM solving, Macaulay/modified duration, convexity, DV01, and deterministic yield-shock repricing.
 
 ## Runtime API
@@ -44,10 +44,10 @@ The sensitivity scenarios apply a linearly increasing yield shift from the short
 - Zero-coupon duration identity, modified duration, convexity, DV01, scenario repricing, and ex-coupon cash-flow behavior.
 - Optional QuantLib 1.44 fixed-rate duration/convexity reference test.
 
-**Validation evidence is pending.** These tests must not be counted as passed until the feature branch CI actually executes them. The QuantLib reference case may need binding-specific adjustment if the installed QuantLib Python signature differs from the expected overload.
+**Validation status:** The Phase 4 runtime and unit tests are merged and included in the current main CI suite. The optional QuantLib duration/convexity reference test is among the broader reference-validation scope; do not infer that a comprehensive analytics QuantLib matrix has passed from the day-count workflow. Current main CI evidence is recorded in [the validation register](09_validation_status.md).
 
 ## Scope boundaries
 
 - Demand elasticity and revenue model remain deferred.
 - Curve/key-rate DV01, non-parallel market-curve shocks, and full key-rate duration are not included.
-- No API endpoints or batch processing are introduced in this phase.
+- No API endpoints or batch processing are introduced in this phase. Phase 5B currently exposes yield-based pricing only; the yield and analytics API endpoints are scheduled for Phase 5D.
