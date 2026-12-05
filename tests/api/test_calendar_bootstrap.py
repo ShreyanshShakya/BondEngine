@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,7 +11,7 @@ from bondforge.api.app import create_app
 from bondforge.enums import CalendarCode
 
 
-def _pricing_payload() -> dict[str, object]:
+def _pricing_payload() -> dict[str, Any]:
     return {
         "bond": {
             "bond_id": "DOCKER-BOOTSTRAP-001",
@@ -63,6 +65,7 @@ def test_empty_environment_value_disables_default_calendar_bootstrap(
 ) -> None:
     """An explicitly empty setting disables environment bootstrap."""
     monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "")
     assert len(create_app().state.calendar_provider) == 0
 
 
