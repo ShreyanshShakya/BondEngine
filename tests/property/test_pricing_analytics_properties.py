@@ -105,9 +105,7 @@ def test_reported_dirty_clean_accrued_identity_and_principal_conservation(
 ) -> None:
     """Reported accounting identity and principal repayment hold for generated bonds."""
     instrument = _bond(face_value, coupon_rate)
-    result = price_bond(
-        instrument, SETTLEMENT, yield_rate, "SEMIANNUAL", calendar=CALENDAR
-    )
+    result = price_bond(instrument, SETTLEMENT, yield_rate, "SEMIANNUAL", calendar=CALENDAR)
 
     assert result.dirty_price == result.clean_price + result.accrued_interest
     assert sum((flow.principal_amount for flow in result.cash_flows), Decimal(0)) == Decimal(
@@ -129,8 +127,11 @@ def test_reported_dirty_clean_accrued_identity_and_principal_conservation(
         allow_infinity=False,
     ),
     yield_rate=st.decimals(
-        min_value=Decimal("0.001"), max_value=Decimal("0.15"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.001"),
+        max_value=Decimal("0.15"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
 )
 def test_yield_solver_round_trips_generated_price(
@@ -144,9 +145,7 @@ def test_yield_solver_round_trips_generated_price(
         instrument, SETTLEMENT, yield_rate, "SEMIANNUAL", calendar=CALENDAR
     ).unrounded_dirty_price
 
-    solved = solve_yield(
-        instrument, SETTLEMENT, market_price, "SEMIANNUAL", calendar=CALENDAR
-    )
+    solved = solve_yield(instrument, SETTLEMENT, market_price, "SEMIANNUAL", calendar=CALENDAR)
 
     assert solved.status is SolverStatus.CONVERGED
     assert solved.converged
@@ -157,8 +156,11 @@ def test_yield_solver_round_trips_generated_price(
 @given(
     face_value=st.integers(min_value=100, max_value=50_000),
     coupon_rate=st.decimals(
-        min_value=Decimal("0.005"), max_value=Decimal("0.12"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.005"),
+        max_value=Decimal("0.12"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
     yield_rate=st.decimals(
         min_value=Decimal("0.001"), max_value=Decimal("0.15"), places=3,
