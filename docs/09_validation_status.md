@@ -74,7 +74,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Currency precision | Registry and Decimal rounding tests passed in merged CI | Broader currency-feed update governance remains operational work |
 | Day-count | Seven conventions; 86-case harness passed; 39 QuantLib-mapped numeric comparisons passed | No known pending day-count harness cases |
 | Calendars and schedules | Runtime tests passed; schedule reference cases were included in the Phase 2C QuantLib-enabled run | Official holiday datasets are not bundled; callers provide authoritative holidays |
-| Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 7 |
+| Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 8 |
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
