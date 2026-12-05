@@ -6,7 +6,7 @@
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
 > **Status:** Phases 1–8 are implemented and merged, and the configured Phase 8 validation pass is complete. Subsequent merged extensions add configurable weekend-only calendar bootstrap and optional constant-elasticity demand/revenue analytics. This PR adds bounded, versioned holiday datasets for US fixed-income (SIFMA), UK England and Wales bank holidays, and TARGET closing days. The latest main-branch CI after PR #53 passed: 455 tests passed, 7 skipped; container build, day-count validation, and performance benchmarks also passed.  
- > **Calendar scope in this PR:** Official datasets are date-bounded (US 2024–2027; UK and TARGET 2024–2028). Out-of-range dates fail closed. US means SIFMA-recommended US-dollar fixed-income full closes; UK means England and Wales bank holidays; TARGET includes only ECB dates marked as TARGET closing days. These are not interchangeable with NYSE, Scotland/Northern Ireland, or all ECB public holidays.
+> **Calendar scope in this PR:** Official datasets are date-bounded (US 2024–2027; UK and TARGET 2024–2028). Out-of-range dates fail closed. US means SIFMA-recommended US-dollar fixed-income full closes; UK means England and Wales bank holidays; TARGET includes only ECB dates marked as TARGET closing days. These are not interchangeable with NYSE, Scotland/Northern Ireland, or all ECB public holidays.
 > **Important:** This does not establish production readiness; market calendars require ongoing source review and annual updates.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
