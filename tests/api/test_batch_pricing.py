@@ -142,3 +142,24 @@ def test_batch_pricing_keeps_decimal_outputs_as_strings() -> None:
     assert Decimal(result["dirty_price"]) == (
         Decimal(result["clean_price"]) + Decimal(result["accrued_interest"])
     )
+
+
+
+def test_batch_pricing_rejects_more_than_maximum_items() -> None:
+    response = _client().post(
+        "/v1/pricing/batch",
+        json={"requests": [None] * 10_001},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_batch_pricing_rejects_unknown_top_level_fields() -> None:
+    response = _client().post(
+        "/v1/pricing/batch",
+        json={"requests": [_pricing_payload()], "unexpected": True},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
