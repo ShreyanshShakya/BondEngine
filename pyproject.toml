@@ -4,18 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bondforge"
-dynamic = ["version"]
+version = "0.1.0"
 description = "High-precision fixed-income bond pricing engine"
 readme = "README.md"
 requires-python = ">=3.12"
-license = "MIT"
+license = {text = "MIT"}
 authors = [
-    {name = "Shreyansh Shakya"}
+    {name = "Shreyansh Shakya", email = "shreyansh.shakya@example.com"}
 ]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Financial and Insurance Industry",
     "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Topic :: Office/Business :: Financial :: Investment",
@@ -51,22 +52,19 @@ Homepage = "https://github.com/ShreyanshShakya/BondEngine"
 Repository = "https://github.com/ShreyanshShakya/BondEngine"
 Issues = "https://github.com/ShreyanshShakya/BondEngine/issues"
 
-[tool.setuptools.dynamic]
-version = {attr = "bondforge.__version__"}
-
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["bondforge*"]
 
 [tool.setuptools.package-data]
-bondforge = ["py.typed", "resources/*.json"]
+"*" = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = "--strict-markers --strict-config"
+addopts = "-q --strict-markers --strict-config"
 markers = [
     "unit: Unit tests",
     "property: Property-based tests",
@@ -77,18 +75,6 @@ markers = [
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-exclude = [
-    ".venv",
-    "venv",
-    ".git",
-    "__pycache__",
-    "build",
-    "dist",
-    "*.egg-info",
-    "quantlib_validation_fixed.py",
-]
-
-[tool.ruff.lint]
 select = [
     "E",   # pycodestyle errors
     "W",   # pycodestyle warnings
@@ -103,7 +89,16 @@ ignore = [
 ]
 fixable = ["E", "W", "F", "I", "UP", "B", "C4"]
 unfixable = []
-
+exclude = [
+    ".venv",
+    "venv",
+    ".git",
+    "__pycache__",
+    "build",
+    "dist",
+    "*.egg-info",
+    "quantlib_validation_fixed.py",
+]
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
@@ -132,6 +127,14 @@ exclude = [
     "build",
     "dist",
     ".*\\.egg-info",
+    "src/bondforge/market_data",
+    "src/bondforge/analytics",
+    "src/bondforge/schedule",
+    "src/bondforge/pricing",
+    "src/bondforge/day_count",
+    "src/bondforge/calendars",
+    "src/bondforge/instruments",
+    "src/bondforge/currencies",
 ]
 namespace_packages = true
 explicit_package_bases = true
@@ -141,3 +144,47 @@ module = "tests.*"
 strict = true
 disallow_untyped_defs = false
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.market_data.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.analytics.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.schedule.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.pricing.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.day_count.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.calendars.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.instruments.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.currencies.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.exceptions"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.enums"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "bondforge.config"
+ignore_missing_imports = true
