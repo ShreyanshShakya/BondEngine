@@ -1,9 +1,9 @@
 # Phase 8.7 — Performance Benchmark Register
 
-**Status:** Benchmark coverage implemented and merged; execution and result analysis pending final validation.
+**Status:** Benchmark coverage implemented and merged; final CI benchmark execution completed successfully on `4f7fac943f8d3dde440f49b2ce52b5e355a441d2` (PR #49).
 **Measurement policy:** Non-gating, environment-specific baselines. No production SLO or capacity claim is implied.
 
-This document inventories the Phase 8.7 benchmark coverage, defines reproducible commands, and records the limits of each measurement. Benchmark implementation being merged is not evidence that a benchmark has been executed or passed.
+This document inventories the Phase 8.7 benchmark coverage, defines reproducible commands, and records the limits of each measurement. The results below are tied to one GitHub Actions run and are informational rather than performance acceptance thresholds.
 
 ## 1. Coverage inventory
 
@@ -58,14 +58,72 @@ Keep raw JSON outputs with the commit SHA, Python version, dependency versions, 
 - `tracemalloc` reports Python-tracked allocations. It does not represent total process RSS or all native-library allocations.
 - Do not introduce hard timing or memory thresholds without stable baselines across supported CI environments and an explicit acceptance rationale.
 
-## 4. Execution and result status
+## 4. Final execution and observed results
 
-As of this document's creation, the benchmark modules are merged, but the newly added Phase 8.7 benchmark suite has not yet undergone the deferred final execution and quality pass. Therefore:
+- Workflow: [Performance benchmarks run 47546591625](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47546591625), successful on `main` commit `4f7fac943f8d3dde440f49b2ce52b5e355a441d2`.
+- Artifact: `bondforge-performance-4f7fac943f8d3dde440f49b2ce52b5e355a441d2` (benchmark JSON, environment capture, memory log and JUnit XML; 90-day retention).
+- Python 3.12.16 / CPython, Linux x86_64, AMD EPYC 9V74 virtualized runner, 4 visible CPUs, 15 GiB reported memory.
+- Benchmark suite: **32 benchmark cases**, all completed successfully. Registry memory suite: **4/4 passed**.
 
-- No new Phase 8.7 benchmark result is claimed here.
-- No p50/p95/p99, RPS, memory-capacity, or production-throughput result is claimed.
-- The existing historical 25-item curve-batch CI measurement in the validation register remains a separate, commit-scoped observation.
-- Final validation must execute the full test suite, all performance benchmarks, Ruff lint and format checks, strict Mypy checks, packaging/build checks, and the configured QuantLib reference workflows. Any failures must be fixed and rerun on the final candidate commit before the evidence register is updated with results.
+### Concurrent API and mixed-workload observations
+
+Each concurrency benchmark ran five measured rounds. Throughput is derived from fixed requests per run divided by recorded mean elapsed time; it is aggregate in-process TestClient throughput, not network throughput.
+
+| Workload | Concurrency | Mean elapsed | Derived aggregate throughput |
+|---|---:|---:|---:|
+| Yield pricing (32 requests) | 1 | 100.60 ms | 318.1 req/s |
+| Yield pricing (32 requests) | 2 | 119.74 ms | 267.2 req/s |
+| Yield pricing (32 requests) | 4 | 130.03 ms | 246.1 req/s |
+| Yield pricing (32 requests) | 8 | 127.18 ms | 251.6 req/s |
+| Curve pricing (32 requests) | 1 | 110.56 ms | 289.4 req/s |
+| Curve pricing (32 requests) | 2 | 125.78 ms | 254.4 req/s |
+| Curve pricing (32 requests) | 4 | 145.71 ms | 219.6 req/s |
+| Curve pricing (32 requests) | 8 | 134.32 ms | 238.2 req/s |
+| Mixed pricing/analytics/solver (30 requests) | 1 | 101.41 ms | 295.8 req/s |
+| Mixed pricing/analytics/solver (30 requests) | 2 | 112.15 ms | 267.5 req/s |
+| Mixed pricing/analytics/solver (30 requests) | 4 | 118.09 ms | 254.0 req/s |
+| Mixed pricing/analytics/solver (30 requests) | 8 | 120.01 ms | 250.0 req/s |
+
+These observations do not show throughput scaling with higher thread concurrency on this runner. The benchmark includes thread-pool creation/shutdown and exercises a shared in-process TestClient; do not extrapolate these values to Uvicorn workers, sockets, reverse proxies, or production deployments.
+
+### Batch scaling observations
+
+Mean elapsed time from the same run:
+
+| Batch size | Yield batch | Curve batch |
+|---:|---:|---:|
+| 1 | 2.97 ms | 3.01 ms |
+| 25 | 8.24 ms | 8.52 ms |
+| 100 | 24.03 ms | 25.08 ms |
+| 500 | 114.24 ms | 121.37 ms |
+| 1,000 | 225.74 ms | 235.56 ms |
+
+The existing 25-item baseline cases measured 8.78 ms (yield) and 9.41 ms (curve) mean in this run. The benchmark JSON also includes registry lookup/snapshot and other performance cases; the `get()` lookup measurements are below the timer's useful resolution in this environment and should not be interpreted as literal zero-cost operations.
+
+### CurveRegistry memory observations
+
+`tracemalloc` retained Python allocations:
+
+| Curves | Retained bytes | Peak growth bytes | Retained bytes / curve |
+|---:|---:|---:|---:|
+| 10 | 22,782 | 23,526 | 2,278.20 |
+| 100 | 172,882 | 174,530 | 1,728.82 |
+| 1,000 | 1,547,578 | 1,556,354 | 1,547.58 |
+| 5,000 | 7,600,844 | 7,641,908 | 1,520.17 |
+
+These are Python-traced allocations for the measured fixture, not process RSS, total application memory, or a memory-capacity guarantee.
+
+### Interpretation and limitations
+
+- This is one CI execution on a shared virtualized runner. It is not a statistically characterized cross-run baseline.
+- No p50/p95/p99 latency or production SLO is established by this run.
+- Concurrency and mixed workloads use an in-process FastAPI `TestClient`; no network, socket, reverse-proxy, multi-worker or deployment capacity was measured.
+- Batch measurements include the in-process request/response path. The reported means are not per-item latency.
+- Registry `get()` results near timer resolution are not meaningful as exact zero-latency measurements.
+- `tracemalloc` excludes native allocations and does not represent process RSS.
+- Do not introduce hard timing or memory thresholds without stable repeated baselines and explicit acceptance criteria.
+
+The raw JSON and environment/memory outputs are retained in the workflow artifact. Re-run the workflow on materially equivalent hardware before making comparative performance claims.
 
 ## 5. Merged implementation PRs
 
