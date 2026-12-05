@@ -57,7 +57,7 @@ where = ["src"]
 include = ["bondforge*"]
 
 [tool.setuptools.package-data]
-"*" = ["py.typed"]
+bondforge = ["py.typed", "resources/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -135,6 +135,7 @@ exclude = [
     "src/bondforge/calendars",
     "src/bondforge/instruments",
     "src/bondforge/currencies",
+    "src/bondforge/api",
 ]
 namespace_packages = true
 explicit_package_bases = true

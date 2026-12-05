@@ -75,10 +75,6 @@ def create_app(
     return app
 
 
-# Optional module-level app instance for Uvicorn
-# This uses safe defaults and is only available when API dependencies are installed
-try:
-    app = create_app()
-except ImportError:
-    # If API dependencies are not installed, app will be None
-    app = None  # type: ignore[assignment]
+# Importing this module requires the optional API dependencies.
+# The core "bondforge" package does not import this module.
+app = create_app()

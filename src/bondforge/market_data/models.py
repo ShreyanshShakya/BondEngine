@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 import numpy as np
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline  # type: ignore[import-untyped]
 
 from ..enums import (
     CompoundingFrequency,

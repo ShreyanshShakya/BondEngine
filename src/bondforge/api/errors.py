@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from bondforge.exceptions import (
     BondForgeError,
+    InvalidCurrencyError,
     BondValidationError,
     CalculationError,
     ConfigurationError,
@@ -140,12 +141,36 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     # Domain-specific exception handlers (subclass-specific first)
+    @app.exception_handler(CalendarNotFoundError)
+    async def calendar_not_found_handler(
+        request: Request, exc: CalendarNotFoundError
+    ) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        return _create_error_response(
+            code="CALENDAR_NOT_FOUND",
+            message="Requested calendar was not found",
+            request_id=request_id,
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    @app.exception_handler(InvalidCurrencyError)
+    async def invalid_currency_handler(
+        request: Request, exc: InvalidCurrencyError
+    ) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        return _create_error_response(
+            code="INVALID_CURRENCY",
+            message="Currency code must contain exactly three ASCII letters",
+            request_id=request_id,
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
     @app.exception_handler(BondValidationError)
     async def bond_validation_handler(request: Request, exc: BondValidationError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="VALIDATION_ERROR",
-            message=str(exc),
+            message="Bond input validation failed",
             request_id=request_id,
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -157,7 +182,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="UNSUPPORTED_CURRENCY",
-            message=str(exc),
+            message="Currency is not supported",
             request_id=request_id,
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -167,7 +192,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="CURVE_NOT_FOUND",
-            message=str(exc),
+            message="Requested curve was not found",
             request_id=request_id,
             status_code=status.HTTP_404_NOT_FOUND,
         )
@@ -177,7 +202,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="CURVE_VALIDATION_ERROR",
-            message=str(exc),
+            message="Curve input failed validation",
             request_id=request_id,
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -187,7 +212,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="EXTRAPOLATION_ERROR",
-            message=str(exc),
+            message="Curve extrapolation is not permitted",
             request_id=request_id,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         )
@@ -197,7 +222,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="CURVE_ERROR",
-            message=str(exc),
+            message="Curve operation failed",
             request_id=request_id,
             status_code=status.HTTP_400_BAD_REQUEST,
         )

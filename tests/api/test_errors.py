@@ -1,12 +1,28 @@
-"""Tests for error handling."""
+"""Tests for standardized API exception handling."""
 
 from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from bondforge.api.app import create_app
+from bondforge.api.errors import CalendarNotFoundError
+from bondforge.exceptions import (
+    BondValidationError,
+    CalculationError,
+    ConfigurationError,
+    InvalidCurrencyError,
+    UnsupportedCurrencyError,
+)
+from bondforge.market_data.errors import (
+    CurveError,
+    CurveNotFoundError,
+    CurveValidationError,
+    CurveValidationIssue,
+    ExtrapolationError,
+)
 
 
 def _create_test_app() -> Any:
@@ -21,58 +37,71 @@ def _create_test_app() -> Any:
 
 
 def test_validation_error_returns_400() -> None:
-    """Validation errors return HTTP 400."""
-    app = _create_test_app()
-    client = TestClient(app)
-    # Trigger validation error by calling test endpoint with wrong type
+    client = TestClient(_create_test_app())
     response = client.post("/test/validation", json="not a dict")
     assert response.status_code == 400
-    data = response.json()
-    assert "error" in data
-    assert data["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_validation_error_field_path() -> None:
-    """Field paths are correctly transformed."""
-    app = _create_test_app()
-    client = TestClient(app)
-    # This will cause a validation error - send a string where dict is expected
+    client = TestClient(_create_test_app())
     response = client.post("/test/validation", json="not a dict")
     assert response.status_code == 400
-    data = response.json()
-    assert data["error"]["code"] == "VALIDATION_ERROR"
-    assert "details" in data["error"]
-    assert "field_errors" in data["error"]["details"]
-    errors = data["error"]["details"]["field_errors"]
+    errors = response.json()["error"]["details"]["field_errors"]
     assert isinstance(errors, list)
-    for error in errors:
-        assert "field" in error
-        assert "message" in error
-        # The field should be the root field (empty or "body")
-        # When sending a string instead of dict, the error is at root
+    assert all("field" in error and "message" in error for error in errors)
 
 
-def test_error_response_contains_request_id() -> None:
-    """All error responses contain request_id."""
-    app = _create_test_app()
-    client = TestClient(app)
+def test_error_response_contains_correlated_request_id() -> None:
+    client = TestClient(_create_test_app())
     response = client.post("/test/validation", json="not a dict")
     assert response.status_code == 400
-    data = response.json()
-    assert "request_id" in data["error"]
-    request_id = data["error"]["request_id"]
-    assert request_id is not None
-    assert len(request_id) > 0
+    assert response.headers["X-Request-ID"] == response.json()["error"]["request_id"]
 
 
-def test_error_response_header_contains_request_id() -> None:
-    """Error responses include X-Request-ID header."""
-    app = _create_test_app()
-    client = TestClient(app)
-    response = client.post("/test/validation", json="not a dict")
-    assert response.status_code == 400
-    assert "X-Request-ID" in response.headers
-    header_id = response.headers["X-Request-ID"]
-    data = response.json()
-    body_id = data["error"]["request_id"]
-    assert header_id == body_id
+@pytest.mark.parametrize(
+    ("exception", "status_code", "error_code", "safe_message"),
+    [
+        (CalendarNotFoundError("PRIVATE_CALENDAR"), 404, "CALENDAR_NOT_FOUND",
+         "Requested calendar was not found"),
+        (InvalidCurrencyError("PRIVATE_INPUT"), 400, "INVALID_CURRENCY",
+         "Currency code must contain exactly three ASCII letters"),
+        (UnsupportedCurrencyError("PRIVATE_CURRENCY"), 400, "UNSUPPORTED_CURRENCY",
+         "Currency is not supported"),
+        (BondValidationError("PRIVATE_BOND_DETAIL"), 400, "VALIDATION_ERROR",
+         "Bond input validation failed"),
+        (CurveNotFoundError("PRIVATE_CURVE_ID"), 404, "CURVE_NOT_FOUND",
+         "Requested curve was not found"),
+        (CurveValidationError((CurveValidationIssue(code="PRIVATE_CODE",
+            message="PRIVATE_CURVE_DETAIL"),)), 400, "CURVE_VALIDATION_ERROR",
+         "Curve input failed validation"),
+        (ExtrapolationError("PRIVATE_EXTRAPOLATION_DETAIL"), 422, "EXTRAPOLATION_ERROR",
+         "Curve extrapolation is not permitted"),
+        (CurveError("PRIVATE_CURVE_DETAIL"), 400, "CURVE_ERROR",
+         "Curve operation failed"),
+        (CalculationError("PRIVATE_CALCULATION_DETAIL"), 500, "CALCULATION_ERROR",
+         "A financial calculation failed"),
+        (ConfigurationError("PRIVATE_CONFIGURATION_DETAIL"), 500, "CONFIGURATION_ERROR",
+         "Internal configuration error"),
+    ],
+)
+def test_domain_exception_mapping_and_message_safety(
+    exception: Exception,
+    status_code: int,
+    error_code: str,
+    safe_message: str,
+) -> None:
+    app = create_app()
+
+    def raise_domain_error() -> None:
+        raise exception
+
+    app.add_api_route("/test/domain-error", raise_domain_error, methods=["GET"])
+    response = TestClient(app).get("/test/domain-error")
+
+    assert response.status_code == status_code
+    payload = response.json()["error"]
+    assert payload["code"] == error_code
+    assert payload["message"] == safe_message
+    assert "PRIVATE_" not in payload["message"]
+    assert payload["request_id"] == response.headers["X-Request-ID"]

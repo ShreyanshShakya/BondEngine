@@ -31,7 +31,6 @@ from .models import (
     DiscountCurve,
 )
 
-# Type alias for curve node input (defined locally since not exported by models)
 type CurveNodeLike = CurveNodeInput | tuple[str, Decimal | str | int]
 
 _TENOR_PATTERN = re.compile(r"([1-9][0-9]*)([DWMY])", re.ASCII)
@@ -60,8 +59,8 @@ def parse_tenor(valuation_date: date, tenor: str) -> date:
     if unit == "W":
         return valuation_date + timedelta(weeks=amount)
     if unit == "M":
-        return valuation_date + relativedelta(months=amount)  # type: ignore[return-value]
-    return valuation_date + relativedelta(years=amount)  # type: ignore[return-value]
+        return valuation_date + relativedelta(months=amount)
+    return valuation_date + relativedelta(years=amount)
 
 
 def curve_year_fraction(
@@ -88,19 +87,57 @@ def curve_year_fraction(
 
 def _as_decimal(value: Decimal | str | int) -> Decimal:
     if isinstance(value, bool):
-        raise TypeError("boolean is not a valid decimal")
-    if isinstance(value, Decimal):
-        return value
-    return Decimal(str(value))
+        raise ValueError("boolean is not a valid curve quote")
+    try:
+        result = value if isinstance(value, Decimal) else Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("curve quote must be Decimal-compatible") from exc
+    if not result.is_finite():
+        raise ValueError("curve quote must be finite")
+    return result
+
+
+def _enum_value[EnumT: Enum](enum_type: type[EnumT], value: object, field_name: str) -> EnumT:
+    try:
+        return value if isinstance(value, enum_type) else enum_type(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"unsupported {field_name}: {value!r}") from exc
 
 
 def _periods(compounding: CompoundingFrequency | None) -> int | None:
     if compounding is None or compounding is CompoundingFrequency.CONTINUOUS:
         return None
-    return COMPOUNDING_PERIODS.get(compounding)
+    return {
+        CompoundingFrequency.ANNUAL: 1,
+        CompoundingFrequency.SEMIANNUAL: 2,
+        CompoundingFrequency.QUARTERLY: 4,
+        CompoundingFrequency.MONTHLY: 12,
+    }[compounding]
 
 
-def zero_rate_from_discount_factor(
+def _discount_from_zero(rate: float, time: float, compounding: CompoundingFrequency) -> float:
+    periods = _periods(compounding)
+    if periods is None:
+        exponent = -rate * time
+        if exponent > 709 or exponent < -745:
+            raise ValueError("zero-rate quote produces discount-factor overflow/underflow")
+        value = math.exp(exponent)
+    else:
+        base = 1.0 + rate / periods
+        if base <= 0:
+            raise ValueError(
+                f"zero rate {rate} is outside the {compounding.value} compounding domain"
+            )
+        try:
+            value = base ** (-periods * time)
+        except OverflowError as exc:
+            raise ValueError("zero-rate quote produces discount-factor overflow") from exc
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError("zero-rate quote produces a non-finite or non-positive discount factor")
+    return value
+
+
+def _implied_zero_rate(
     discount_factor: float,
     time: float,
     compounding: CompoundingFrequency | None,
@@ -111,7 +148,7 @@ def zero_rate_from_discount_factor(
     if periods is None:
         raise ValueError("unsupported compounding convention")
     try:
-        return periods * (discount_factor ** (-1.0 / (periods * time)) - 1.0)  # type: ignore[return-value]
+        return periods * (discount_factor ** (-1.0 / (periods * time)) - 1.0)
     except OverflowError as exc:
         raise ValueError("discount factor implies a zero-rate overflow") from exc
 
@@ -125,151 +162,344 @@ def _normalize_node(raw: CurveNodeLike) -> CurveNodeInput:
 
 
 def _build_curve(
-    identity: CurveIdentity,
-    nodes: Sequence[CurveNodeLike],
-    interpolation: InterpolationMethod,
-    day_count: DayCountConvention,
-    compounding: CompoundingFrequency,
-) -> DiscountCurve:
-    nodes_list = [_normalize_node(n) for n in nodes]
-
-    if len(nodes_list) < 2:
-        raise CurveValidationError(
-            CurveValidationIssue(
-                code="INSUFFICIENT_NODES",
-                message="At least two nodes are required to build a curve",
-            )
-        )
-
-    for i in range(len(nodes_list) - 1):
-        if nodes_list[i].tenor >= nodes_list[i + 1].tenor:
-            raise CurveValidationError(
-                CurveValidationIssue(
-                    code="UNORDERED_PILLARS",
-                    message=(
-                        f"Tenors must be strictly increasing: {nodes_list[i].tenor} >= "
-                        f"{nodes_list[i + 1].tenor}"
-                    ),
-                )
-            )
-
-    times: list[float] = []
-    rates: list[float] = []
-    for node in nodes_list:
-        pillar_date = parse_tenor(identity.valuation_date, node.tenor)
-        pillar_time = year_fraction(identity.valuation_date, pillar_date, day_count)
-        times.append(float(pillar_time))
-        rates.append(_as_decimal(node.value))
-
-    if interpolation is InterpolationMethod.LINEAR_ZERO:
-        interp = interp1d(times, rates, kind="linear", bounds_error=True)
-    elif interpolation is InterpolationMethod.LINEAR_DF:
-        discount_factors = [float(Decimal(1) / (Decimal(1) + Decimal(r) * Decimal(t))) for r, t in zip(rates, times)]
-        interp = interp1d(times, discount_factors, kind="linear", bounds_error=True)
-    elif interpolation is InterpolationMethod.LOG_LINEAR_DF:
-        discount_factors = [float(Decimal(1) / (Decimal(1) + Decimal(r) * Decimal(t))) for r, t in zip(rates, times)]
-        log_dfs = [math.log(df) for df in discount_factors]
-        interp = interp1d(times, log_dfs, kind="linear", bounds_error=True)
-    elif interpolation is InterpolationMethod.CUBIC_SPLINE:
-        interp = CubicSpline(times, rates, bc_type="natural", extrapolate=False)
-    elif interpolation is InterpolationMethod.FLAT_FORWARD:
-        interp = interp1d(times, rates, kind="previous", bounds_error=True)
-    else:
-        raise ValueError(f"unsupported interpolation: {interpolation}")
-
-    def discount_factor(time: float) -> float:
-        if time <= times[0]:
-            return 1.0
-        if time >= times[-1]:
-            # Extrapolation not allowed
-            raise ValueError(f"Time {time} exceeds max pillar time {times[-1]}")
-        val = interp(time)
-        if isinstance(val, (float, int)):
-            return float(val)
-        return float(val.item())
-
-    def zero_rate(time: float) -> float:
-        df = discount_factor(time)
-        return zero_rate_from_discount_factor(df, time, compounding)
-
-    return DiscountCurve(
-        identity=identity,
-        times=times,
-        rates=rates,
-        discount_factor=discount_factor,
-        zero_rate=zero_rate,
-        interpolation=interpolation,
-        day_count=day_count,
-        compounding=compounding,
-    )
-
-
-def build_curve(
+    *,
     curve_id: str,
     currency: str,
     valuation_date: date,
-    curve_type: CurveType,
+    curve_type: CurveType | str,
     nodes: Sequence[CurveNodeLike],
-    interpolation: InterpolationMethod,
-    day_count: DayCountConvention,
-    compounding: CompoundingFrequency,
-    source: str = "INTERNAL",
-) -> DiscountCurve:
-    """Build a discount curve from raw node data."""
-    registry = CurrencyPrecisionRegistry()
-    if not registry.has_currency(currency):
-        raise UnsupportedCurrencyError(currency)
+    day_count: DayCountConvention | str,
+    interpolation: InterpolationMethod | str,
+    compounding: CompoundingFrequency | str | None,
+    source: str | None,
+    timestamp: datetime | None,
+    registry: CurrencyPrecisionRegistry,
+) -> tuple[DiscountCurve | None, CurveValidationResult]:
+    issues: list[CurveValidationIssue] = []
+    normalized_id = curve_id.strip() if isinstance(curve_id, str) else ""
+    if not normalized_id or len(normalized_id) > 64:
+        issues.append(
+            CurveValidationIssue("INVALID_CURVE_ID", "curve_id must contain 1–64 characters")
+        )
+    if not isinstance(valuation_date, date) or isinstance(valuation_date, datetime):
+        issues.append(
+            CurveValidationIssue("INVALID_VALUATION_DATE", "valuation_date must be datetime.date")
+        )
+    try:
+        normalized_currency = registry.normalize_code(currency)
+        registry.get(normalized_currency)
+    except (TypeError, ValueError, InvalidCurrencyError, UnsupportedCurrencyError) as exc:
+        normalized_currency = ""
+        issues.append(CurveValidationIssue("INVALID_CURRENCY", str(exc)))
+
+    try:
+        selected_type = _enum_value(CurveType, curve_type, "curve_type")
+        if selected_type not in _SUPPORTED_CURVE_TYPES:
+            issues.append(
+                CurveValidationIssue(
+                    "UNSUPPORTED_CURVE_TYPE",
+                    "Phase 3 supports ZERO_RATES and DISCOUNT_FACTORS only",
+                )
+            )
+    except ValueError as exc:
+        selected_type = CurveType.ZERO_RATES
+        issues.append(CurveValidationIssue("UNSUPPORTED_CURVE_TYPE", str(exc)))
+
+    try:
+        selected_day_count = _enum_value(DayCountConvention, day_count, "day_count")
+    except ValueError as exc:
+        selected_day_count = DayCountConvention.ACT_365_FIXED
+        issues.append(CurveValidationIssue("INVALID_DAY_COUNT", str(exc)))
+
+    try:
+        selected_interpolation = _enum_value(InterpolationMethod, interpolation, "interpolation")
+        if selected_interpolation not in _SUPPORTED_INTERPOLATIONS:
+            issues.append(
+                CurveValidationIssue(
+                    "UNSUPPORTED_INTERPOLATION",
+                    "supported methods for Phase 3 are LINEAR_ZERO, LINEAR_DF, "
+                    "LOG_LINEAR_DF, and CUBIC_SPLINE",
+                )
+            )
+    except ValueError as exc:
+        selected_interpolation = InterpolationMethod.LINEAR_ZERO
+        issues.append(CurveValidationIssue("UNSUPPORTED_INTERPOLATION", str(exc)))
+
+    selected_compounding: CompoundingFrequency | None
+    try:
+        selected_compounding = (
+            None
+            if compounding is None
+            else _enum_value(CompoundingFrequency, compounding, "compounding")
+        )
+    except ValueError as exc:
+        selected_compounding = None
+        issues.append(CurveValidationIssue("INVALID_COMPOUNDING", str(exc)))
+    if selected_type is CurveType.ZERO_RATES and selected_compounding is None:
+        issues.append(
+            CurveValidationIssue("INVALID_COMPOUNDING", "ZERO_RATES curves require compounding")
+        )
+
+    selected_source = source.strip() if isinstance(source, str) else "UNSPECIFIED"
+    if not selected_source:
+        issues.append(CurveValidationIssue("INVALID_SOURCE", "source must not be empty"))
+    selected_timestamp = timestamp or datetime.now(UTC)
+    if not isinstance(selected_timestamp, datetime):
+        issues.append(CurveValidationIssue("INVALID_TIMESTAMP", "timestamp must be datetime"))
+    elif selected_timestamp.tzinfo is None or selected_timestamp.utcoffset() is None:
+        issues.append(CurveValidationIssue("INVALID_TIMESTAMP", "timestamp must be timezone-aware"))
+
+    raw_nodes = list(nodes) if isinstance(nodes, Sequence) else []
+    if len(raw_nodes) < 2:
+        issues.append(
+            CurveValidationIssue("INSUFFICIENT_NODES", "at least two market nodes are required")
+        )
+
+    normalized_nodes: list[tuple[str, Decimal, date, float]] = []
+    seen_tenors: set[str] = set()
+    for index, raw in enumerate(raw_nodes):
+        try:
+            item = _normalize_node(raw)
+            if not isinstance(item.tenor, str):
+                raise ValueError("tenor must be a string")
+            tenor = item.tenor
+            if tenor in seen_tenors:
+                issues.append(CurveValidationIssue("DUPLICATE_TENOR", f"duplicate tenor {tenor}"))
+                continue
+            seen_tenors.add(tenor)
+            pillar = parse_tenor(valuation_date, tenor)
+            if pillar <= valuation_date:
+                raise ValueError("tenor must produce a positive pillar date")
+            quote = _as_decimal(item.value)
+            time = float(curve_year_fraction(valuation_date, pillar, selected_day_count))
+            if not math.isfinite(time) or time <= 0:
+                raise ValueError("tenor must produce a finite positive curve time")
+            normalized_nodes.append((tenor, quote, pillar, time))
+        except (TypeError, ValueError, OverflowError) as exc:
+            issues.append(CurveValidationIssue("INVALID_NODE", f"nodes[{index}]: {exc}"))
+
+    normalized_nodes.sort(key=lambda item: item[3])
+    for left, right in zip(normalized_nodes, normalized_nodes[1:], strict=False):
+        if right[3] <= left[3]:
+            issues.append(
+                CurveValidationIssue(
+                    "UNORDERED_PILLARS",
+                    f"pillar times must be strictly increasing ({left[0]}, {right[0]})",
+                )
+            )
+
+    tenor_range = (
+        f"{normalized_nodes[0][0]} - {normalized_nodes[-1][0]}" if normalized_nodes else ""
+    )
+    if issues:
+        result = CurveValidationResult(
+            curve_id=normalized_id,
+            valid=False,
+            errors=tuple(f"{issue.code}: {issue.message}" for issue in issues),
+            warnings=(),
+            node_count=len(raw_nodes),
+            tenor_range=tenor_range,
+        )
+        return None, result
+
+    curve_nodes = tuple(
+        CurveNode(tenor=tenor, value=value, pillar_date=pillar, time_to_pillar=time)
+        for tenor, value, pillar, time in normalized_nodes
+    )
+    times = tuple(node.time_to_pillar for node in curve_nodes)
+    values = tuple(float(node.value) for node in curve_nodes)
+
+    if selected_type is CurveType.ZERO_RATES:
+        assert selected_compounding is not None
+        zero_rates = values
+        dfs_list: list[float] = []
+        for rate, time in zip(zero_rates, times, strict=True):
+            try:
+                dfs_list.append(_discount_from_zero(rate, time, selected_compounding))
+            except ValueError as exc:
+                issues.append(CurveValidationIssue("INVALID_VALUE", str(exc)))
+                break
+        discount_factors = tuple(dfs_list)
+    else:
+        discount_factors = values
+        zero_rates_list: list[float] = []
+        for df, time in zip(discount_factors, times, strict=True):
+            if not math.isfinite(df):
+                issues.append(
+                    CurveValidationIssue("NON_FINITE_DF", "discount factors must be finite")
+                )
+                break
+            if df <= 0:
+                issues.append(
+                    CurveValidationIssue("NON_POSITIVE_DF", "discount factors must be positive")
+                )
+                break
+            try:
+                zero_rates_list.append(_implied_zero_rate(df, time, selected_compounding))
+            except (ValueError, OverflowError) as exc:
+                issues.append(CurveValidationIssue("INVALID_VALUE", str(exc)))
+                break
+        zero_rates = tuple(zero_rates_list)
+
+    if selected_type is CurveType.ZERO_RATES and any(
+        not math.isfinite(rate) for rate in zero_rates
+    ):
+        issues.append(CurveValidationIssue("INVALID_VALUE", "zero rates must be finite"))
+
+    if issues:
+        result = CurveValidationResult(
+            curve_id=normalized_id,
+            valid=False,
+            errors=tuple(f"{issue.code}: {issue.message}" for issue in issues),
+            warnings=(),
+            node_count=len(raw_nodes),
+            tenor_range=tenor_range,
+        )
+        return None, result
+
+    forwards: list[float] = []
+    periods = _periods(selected_compounding)
+    for index in range(len(discount_factors) - 1):
+        dt = times[index + 1] - times[index]
+        try:
+            ratio = discount_factors[index] / discount_factors[index + 1]
+            if periods is None:
+                forward = math.log(ratio) / dt
+            else:
+                forward = periods * (ratio ** (1.0 / (periods * dt)) - 1.0)
+        except (OverflowError, ValueError, ZeroDivisionError) as exc:
+            issues.append(
+                CurveValidationIssue("INVALID_VALUE", f"derived forward rate failed: {exc}")
+            )
+            break
+        if not math.isfinite(forward):
+            issues.append(
+                CurveValidationIssue("INVALID_VALUE", "derived forward rate is not finite")
+            )
+            break
+        forwards.append(forward)
+
+    spline = None
+    if selected_interpolation is InterpolationMethod.CUBIC_SPLINE:
+        try:
+            spline = CubicSpline(
+                (0.0, *times),
+                (zero_rates[0], *zero_rates),
+                bc_type="natural",
+                extrapolate=False,
+            )
+        except (ValueError, FloatingPointError) as exc:
+            issues.append(CurveValidationIssue("INTERPOLATION_FAILURE", str(exc)))
+
+    if issues:
+        result = CurveValidationResult(
+            curve_id=normalized_id,
+            valid=False,
+            errors=tuple(f"{issue.code}: {issue.message}" for issue in issues),
+            warnings=(),
+            node_count=len(raw_nodes),
+            tenor_range=tenor_range,
+        )
+        return None, result
 
     identity = CurveIdentity(
+        curve_id=normalized_id,
+        currency=normalized_currency,
+        valuation_date=valuation_date,
+        curve_type=selected_type,
+        source=selected_source,
+        timestamp=selected_timestamp,
+        day_count=selected_day_count,
+        compounding=selected_compounding,
+        interpolation=selected_interpolation,
+    )
+    curve = DiscountCurve(
+        identity=identity,
+        nodes=curve_nodes,
+        discount_factors=tuple(discount_factors),
+        zero_rates=tuple(zero_rates),
+        forward_rates=tuple(forwards),
+        first_pillar_time=times[0],
+        max_pillar_time=times[-1],
+        _zero_spline=spline,
+    )
+    result = CurveValidationResult(
+        curve_id=normalized_id,
+        valid=True,
+        errors=(),
+        warnings=(),
+        node_count=len(curve_nodes),
+        tenor_range=tenor_range,
+    )
+    return curve, result
+
+
+def validate_curve(
+    *,
+    curve_id: str,
+    currency: str,
+    valuation_date: date,
+    curve_type: CurveType | str,
+    nodes: Sequence[CurveNodeLike],
+    day_count: DayCountConvention | str,
+    interpolation: InterpolationMethod | str,
+    compounding: CompoundingFrequency | str | None = None,
+    source: str | None = None,
+    timestamp: datetime | None = None,
+    registry: CurrencyPrecisionRegistry | None = None,
+) -> CurveValidationResult:
+    """Return basic curve admissibility without raising for invalid market inputs."""
+    _, result = _build_curve(
         curve_id=curve_id,
         currency=currency,
         valuation_date=valuation_date,
         curve_type=curve_type,
+        nodes=nodes,
+        day_count=day_count,
+        interpolation=interpolation,
+        compounding=compounding,
         source=source,
-        timestamp=datetime.now(UTC),
+        timestamp=timestamp,
+        registry=registry or DEFAULT_CURRENCY_REGISTRY,
     )
+    return result
 
-    return _build_curve(identity, nodes, interpolation, day_count, compounding)
 
-
-def validate_curve(
-    curve: DiscountCurve,
-    strict: bool = False,
-) -> CurveValidationResult:
-    """Validate a discount curve."""
-    issues: list[CurveValidationIssue] = []
-
-    if len(curve.times) < 2:
-        issues.append(
+def build_curve(
+    *,
+    curve_id: str,
+    currency: str,
+    valuation_date: date,
+    curve_type: CurveType | str,
+    nodes: Sequence[CurveNodeLike],
+    day_count: DayCountConvention | str,
+    interpolation: InterpolationMethod | str,
+    compounding: CompoundingFrequency | str | None = None,
+    source: str | None = None,
+    timestamp: datetime | None = None,
+    registry: CurrencyPrecisionRegistry | None = None,
+) -> DiscountCurve:
+    """Build and validate an immutable zero-rate or discount-factor curve."""
+    curve, result = _build_curve(
+        curve_id=curve_id,
+        currency=currency,
+        valuation_date=valuation_date,
+        curve_type=curve_type,
+        nodes=nodes,
+        day_count=day_count,
+        interpolation=interpolation,
+        compounding=compounding,
+        source=source,
+        timestamp=timestamp,
+        registry=registry or DEFAULT_CURRENCY_REGISTRY,
+    )
+    if curve is None:
+        issues = tuple(
             CurveValidationIssue(
-                code="INSUFFICIENT_NODES",
-                message="Curve has fewer than two nodes",
+                code=error.split(":", 1)[0],
+                message=error.split(":", 1)[1].strip() if ":" in error else error,
             )
+            for error in result.errors
         )
-
-    for i in range(len(curve.times) - 1):
-        if curve.times[i] >= curve.times[i + 1]:
-            issues.append(
-                CurveValidationIssue(
-                    code="UNORDERED_PILLARS",
-                    message=f"Pillar times not strictly increasing at index {i}",
-                )
-            )
-
-    if strict:
-        for df in curve.discount_factors:
-            if df <= 0:
-                issues.append(
-                    CurveValidationIssue(
-                        code="NON_POSITIVE_DF",
-                        message="Discount factor must be positive",
-                    )
-                )
-
-    if curve.interpolation is InterpolationMethod.CUBIC_SPLINE:
-        # Check for overshoot
-        pass
-
-    if issues:
-        return CurveValidationResult(valid=False, issues=issues)
-    return CurveValidationResult(valid=True, issues=[])
+        raise CurveValidationError(issues)
+    return curve
