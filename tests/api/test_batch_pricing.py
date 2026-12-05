@@ -162,3 +162,43 @@ def test_batch_pricing_rejects_unknown_top_level_fields() -> None:
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_batch_pricing_classifies_response_validation_error_as_internal(
+    monkeypatch: object,
+) -> None:
+    """Validation errors raised after input validation are internal failures."""
+    from pydantic import ValidationError
+
+    import bondforge.api.services.pricing as pricing_service
+
+    def raise_response_validation_error(*args: object, **kwargs: object) -> None:
+        raise ValidationError.from_exception_data(
+            "PricingResponse",
+            [
+                {
+                    "type": "missing",
+                    "loc": ("dirty_price",),
+                    "input": {},
+                }
+            ],
+        )
+
+    monkeypatch.setattr(pricing_service, "calculate_pricing", raise_response_validation_error)
+    response = _client().post(
+        "/v1/pricing/batch",
+        json={"requests": [_pricing_payload()]},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["results"][0]["status"] == "FAILED"
+    assert body["results"][0]["error"]["code"] == "INTERNAL_ERROR"
+    assert body["results"][0]["error"]["message"] == "An unexpected error occurred"
+    assert body["summary"] == {
+        "total": 1,
+        "succeeded": 0,
+        "failed": 1,
+        "validation_errors": 0,
+        "calculation_errors": 1,
+    }
