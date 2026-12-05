@@ -61,7 +61,7 @@ BondForge is designed to address these through:
 - Macaulay Duration, Modified Duration
 - Convexity, DV01
 - Price sensitivity (parallel/steepening/flattening shocks)
-- Constant-elasticity demand model (theoretical, **no interior maximum**)
+- Optional constant-elasticity demand and revenue calculation using caller-supplied reference price, reference quantity, and elasticity (theoretical; **no empirical calibration or interior maximum**)
 
 ### Market Data
 - Zero-rate and discount-factor curves implemented in Phase 3
