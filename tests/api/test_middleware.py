@@ -143,7 +143,10 @@ def test_invalid_request_id_is_logged_without_untrusted_value(caplog: Any) -> No
 
     assert response.status_code == 200
     assert "Rejected invalid X-Request-ID header" in caplog.text
-    assert "invalid_characters" in caplog.text
+    assert any(
+        getattr(record, "reason", None) == "invalid_characters"
+        for record in caplog.records
+    )
     assert untrusted_id not in caplog.text
 
 
@@ -155,4 +158,4 @@ def test_empty_request_id_is_logged_as_invalid(caplog: Any) -> None:
         response = TestClient(create_app()).get("/health", headers={"X-Request-ID": ""})
 
     assert response.status_code == 200
-    assert "empty" in caplog.text
+    assert any(getattr(record, "reason", None) == "empty" for record in caplog.records)
