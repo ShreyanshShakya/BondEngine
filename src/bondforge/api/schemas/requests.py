@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from bondforge.enums import (
     BusinessDayConvention,
@@ -21,14 +21,18 @@ from bondforge.enums import (
 )
 
 
-def _validate_decimal_string(value: str) -> str:
-    """Validate that a string represents a valid decimal number."""
+def _validate_decimal_string(value: object) -> str:
+    """Validate a finite Decimal supplied as a JSON string."""
+    if not isinstance(value, str):
+        raise ValueError("Decimal values must be supplied as strings")
     if not value or not value.strip():
         raise ValueError("Empty string is not a valid decimal")
     try:
-        Decimal(value)
-    except Exception as e:
-        raise ValueError(f"Invalid decimal format: {value}") from e
+        parsed = Decimal(value)
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("Invalid decimal format") from exc
+    if not parsed.is_finite():
+        raise ValueError("Decimal value must be finite")
     return value
 
 
@@ -53,15 +57,15 @@ def _validate_yield_rate(value: str) -> str:
     return _validate_decimal_string(value)
 
 
-MonetaryString = Annotated[str, Field(..., description="Monetary value as decimal string")]
-RateString = Annotated[str, Field(..., description="Rate as decimal string")]
+MonetaryString = Annotated[str, Field(..., strict=True, description="Monetary value as decimal string")]
+RateString = Annotated[str, Field(..., strict=True, description="Rate as decimal string")]
 PositiveMonetaryString = Annotated[
-    str, Field(..., description="Positive monetary value as decimal string")
+    str, Field(..., strict=True, description="Positive monetary value as decimal string")
 ]
 NonNegativeMonetaryString = Annotated[
-    str, Field(..., description="Non-negative monetary value as decimal string")
+    str, Field(..., strict=True, description="Non-negative monetary value as decimal string")
 ]
-YieldRateString = Annotated[str, Field(..., description="Yield rate as decimal string")]
+YieldRateString = Annotated[str, Field(..., strict=True, description="Yield rate as decimal string")]
 
 
 class BondInput(BaseModel):
@@ -69,7 +73,7 @@ class BondInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    bond_id: str = Field(..., description="Unique identifier for the bond")
+    bond_id: str = Field(..., strict=True, min_length=1, max_length=64, description="Unique identifier for the bond")
     instrument_type: InstrumentType = Field(..., description="Type of bond instrument")
     face_value: PositiveMonetaryString = Field(
         ..., description="Face value (principal) of the bond"
@@ -91,13 +95,13 @@ class BondInput(BaseModel):
     first_coupon_date: date | None = Field(default=None, description="Optional first coupon date")
     last_coupon_date: date | None = Field(default=None, description="Optional last coupon date")
     end_of_month_rule: bool = Field(
-        default=False, description="End-of-month rule for date generation"
+        default=False, strict=True, description="End-of-month rule for date generation"
     )
     stub_convention: StubConvention = Field(
         default=StubConvention.SHORT_FIRST,
         description="Convention for stub period handling",
     )
-    ex_coupon_days: int = Field(default=0, ge=0, description="Ex-coupon period in days")
+    ex_coupon_days: int = Field(default=0, ge=0, le=30, description="Ex-coupon period in days (0–30)")
     ex_coupon_convention: ExCouponConvention = Field(
         default=ExCouponConvention.CALENDAR_DAYS,
         description="Convention for ex-coupon period",
@@ -134,7 +138,7 @@ class BondInput(BaseModel):
     @classmethod
     def _validate_first_coupon_date(cls, v: date | None, info: ValidationInfo) -> date | None:
         if v is not None:
-            if "issue_date" in info.data and v < info.data["issue_date"]:
+            if "issue_date" in info.data and v <= info.data["issue_date"]:
                 raise ValueError("First coupon date cannot be before issue date")
             if "maturity_date" in info.data and v > info.data["maturity_date"]:
                 raise ValueError("First coupon date cannot be after maturity date")
@@ -167,6 +171,41 @@ class BondInput(BaseModel):
         return v
 
 
+    @field_validator("bond_id")
+    @classmethod
+    def _normalize_bond_id(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("bond_id must contain non-whitespace characters")
+        return normalized
+
+    @model_validator(mode="after")
+    def _validate_instrument_and_coupon_dates(self) -> BondInput:
+        """Mirror core Bond invariants at the HTTP validation boundary."""
+        coupon = Decimal(self.coupon_rate)
+        if self.instrument_type is InstrumentType.FIXED_RATE and coupon <= 0:
+            raise ValueError("Fixed-rate bonds require coupon_rate > 0")
+        if self.instrument_type is InstrumentType.ZERO_COUPON and coupon != 0:
+            raise ValueError("Zero-coupon bonds require coupon_rate = 0")
+        if self.first_coupon_date is not None:
+            if not self.issue_date < self.first_coupon_date < self.maturity_date:
+                raise ValueError(
+                    "first_coupon_date must be after issue_date and before maturity_date"
+                )
+        if self.last_coupon_date is not None:
+            if not self.issue_date < self.last_coupon_date <= self.maturity_date:
+                raise ValueError(
+                    "last_coupon_date must be after issue_date and on or before maturity_date"
+                )
+        if (
+            self.first_coupon_date is not None
+            and self.last_coupon_date is not None
+            and self.first_coupon_date >= self.last_coupon_date
+        ):
+            raise ValueError("first_coupon_date must be before last_coupon_date")
+        return self
+
+
 class PricingRequest(BaseModel):
     """Request schema for yield-based bond pricing."""
 
@@ -183,7 +222,8 @@ class PricingRequest(BaseModel):
     ex_coupon_days: int | None = Field(
         default=None,
         ge=0,
-        description="Override bond-level ex-coupon days for this pricing",
+        le=30,
+        description="Override bond-level ex-coupon days for this pricing (0–30)",
     )
 
     @field_validator("yield_rate", mode="before")
@@ -200,13 +240,6 @@ class PricingRequest(BaseModel):
             except KeyError as e:
                 valid = [c.name for c in CompoundingFrequency]
                 raise ValueError(f"Invalid compounding: {v}. Valid: {valid}") from e
-        return v
-
-    @field_validator("ex_coupon_days")
-    @classmethod
-    def _validate_ex_coupon_days(cls, v: int | None) -> int | None:
-        if v is not None and v < 0:
-            raise ValueError("Ex-coupon days must be non-negative")
         return v
 
     @field_validator("settlement_date")
@@ -227,25 +260,21 @@ class PricingRequest(BaseModel):
                 raise ValueError("Settlement date cannot be after maturity date")
         return v
 
-    @field_validator("yield_rate", mode="after")
-    @classmethod
-    def _validate_yield_domain(cls, v: str, info: ValidationInfo) -> str:
-        """Validate yield rate against compounding domain."""
-        compounding = info.data.get("compounding")
-        if compounding is not None:
-            try:
-                y = Decimal(v)
-                if compounding != CompoundingFrequency.CONTINUOUS:
-                    periods = {
-                        CompoundingFrequency.ANNUAL: 1,
-                        CompoundingFrequency.SEMIANNUAL: 2,
-                        CompoundingFrequency.QUARTERLY: 4,
-                        CompoundingFrequency.MONTHLY: 12,
-                    }
-                    m = periods.get(compounding, 1)
-                    if y <= -m:
-                        raise ValueError(f"Yield must be > -{m} for {compounding.name} compounding")
-            except Exception:
-                # Let the core engine handle other validation
-                pass
-        return v
+    @model_validator(mode="after")
+    def _validate_yield_domain(self) -> PricingRequest:
+        """Validate yield against the selected compounding domain."""
+        if self.compounding is CompoundingFrequency.CONTINUOUS:
+            return self
+        periods = {
+            CompoundingFrequency.ANNUAL: 1,
+            CompoundingFrequency.SEMIANNUAL: 2,
+            CompoundingFrequency.QUARTERLY: 4,
+            CompoundingFrequency.MONTHLY: 12,
+        }
+        frequency = periods[self.compounding]
+        if Decimal(self.yield_rate) <= Decimal(-frequency):
+            raise ValueError(
+                f"Yield must be greater than {-frequency} for "
+                f"{self.compounding.name} compounding"
+            )
+        return self
