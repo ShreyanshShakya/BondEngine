@@ -14,7 +14,7 @@ from bondforge.calendars import standard_calendar  # noqa: E402
 from bondforge.enums import InstrumentType, SolverStatus  # noqa: E402
 from bondforge.instruments import Bond  # noqa: E402
 
-CALENDAR = standard_calendar("CUSTOM")
+CALENDAR = standard_calendar("CUSTOM", weekend_days=())
 ISSUE = date(2025, 1, 15)
 MATURITY = date(2029, 1, 15)
 
