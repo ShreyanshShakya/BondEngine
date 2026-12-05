@@ -2,18 +2,18 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-5D%20Yield%20Analytics%20API-brightgreen.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-5D%20API%20PR%20Open-yellow.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–4 and Phases 5A–5D are implemented and merged. The core supports fixed-rate and zero-coupon yield-based pricing, curve-based pricing, yield solving, and risk analytics. The FastAPI foundation exposes `POST /v1/pricing` (yield-based), `POST /v1/pricing/curve` (curve-based), `POST /v1/yield/solve` (yield solver), and `POST /v1/analytics` (risk analytics). Latest main CI is green: 397 tests passed; Ruff lint/format, core and API strict Mypy, distribution build, wheel inspection, and clean-install import passed. The dedicated day-count validation workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
-> **Next:** documentation/status maintenance, then Phase 6 batch processing API.  
+> **Status:** Phases 1–4 and Phases 5A–5C are implemented and merged. Phase 5D adds `POST /v1/yield/solve` and `POST /v1/analytics` and is under review in [PR #28](https://github.com/ShreyanshShakya/BondEngine/pull/28). The Phase 5D branch reported 397 local tests passing before review revisions; these are not main-branch CI results. The last documented main CI baseline is 312 passed and 5 skipped; the dedicated day-count workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
+> **Next:** complete Phase 5D review and CI, then Phase 6 batch processing API.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, and yield-based pricing endpoint are implemented. Curve-based, yield-solving, and analytics API endpoints, batch processing, and final production hardening remain. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, and yield/curve pricing APIs are implemented and merged. The yield-solving and analytics API endpoints are implemented in open PR #28; batch processing and final production hardening remain. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
 **Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix (including 39 QuantLib-mapped numeric comparisons), two independent QuantLib dirty-price references, and three direct QuantLib curve-interpolation comparisons have passed. Latest main CI also validates the solver, analytics, API, strict typing, packaging, and integration test suites. Broader instrument/convention reference matrices, full property-based suites, and production operational validation remain. See the [validation status register](docs/09_validation_status.md).
 
@@ -127,7 +127,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **4** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Implemented and merged (PR #22) |
 | **5A–5B** | API Foundation and Yield-Based Pricing | FastAPI app, dependency injection, health/errors, and `POST /v1/pricing` | Implemented and merged (PR #24 / PR #25) |
 | **5C** | Curve-Based Pricing API | `POST /v1/pricing/curve` with CurveRegistry injection | Implemented and merged (PR #27) |
-| **5D** | Yield Solver and Analytics API | `POST /v1/yield/solve` and `POST /v1/analytics` | Implemented and merged (PR #28) |
+| **5D** | Yield Solver and Analytics API | `POST /v1/yield/solve` and `POST /v1/analytics` | Implemented in open PR #28; pending review, CI and merge |
 | **6** | Batch Processing | Batch pricing, per-item outcomes, parity and performance tests | Planned | 
 | **7** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
 
@@ -219,13 +219,13 @@ mypy --strict src/bondforge
 python -m build
 ```
 
-> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and complete HTTP pricing API (yield-based, curve-based, yield solver, analytics) are implemented. Remaining planned work is batch processing, broader validation, and production hardening.
+> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and merged HTTP API (yield-based and curve-based pricing) are implemented. Yield-solver and analytics API endpoints are under review in PR #28. Remaining planned work includes batch processing, broader validation, and production hardening.
 
 ---
 
 ## Planned Implementation Workflow (Phase 2+)
 
-> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and initial API modules are implemented; later API endpoints and batch workflows remain planned.
+> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and current API endpoints are implemented; batch workflows remain planned.
 
 ```bash
 # Run property tests (when implemented)
@@ -335,4 +335,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, and yield-based pricing API implemented; curve/yield/analytics API expansion, batch processing, and final production validation remain.*
+*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, and yield/curve pricing APIs are merged; yield-solving and analytics API endpoints are under review in PR #28. Batch processing and final production validation remain.*
