@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request, status
@@ -123,7 +124,11 @@ def _create_error_response(
     return JSONResponse(
         status_code=status_code,
         content=envelope.model_dump(mode="json", exclude_none=True),
+        headers={"X-Request-ID": request_id},
     )
+
+
+logger = logging.getLogger(__name__)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -138,6 +143,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content=ErrorEnvelope(error=response).model_dump(mode="json", exclude_none=True),
+            headers={"X-Request-ID": request_id},
         )
 
     # Domain-specific exception handlers (subclass-specific first)
@@ -264,9 +270,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unexpected_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
-        import logging
-
-        logging.exception(
+        logger.exception(
             "Unexpected exception",
             extra={"request_id": request_id},
         )
