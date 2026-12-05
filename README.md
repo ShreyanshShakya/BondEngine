@@ -230,7 +230,7 @@ python -m build
 
 ## Planned Implementation Workflow (Phase 2+)
 
-> The commands below describe development and validation workflows. Core pricing, schedules, market data, analytics, and current API endpoints are implemented. The configured Phase 8 validation pass is complete; production deployment controls and authoritative holiday datasets remain outstanding.
+> The commands below describe development and validation workflows. Core pricing, schedules, market data, analytics, and current API endpoints are implemented. The configured Phase 8 validation pass is complete; production deployment controls remain outstanding.
 
 ```bash
 # Run property tests (when implemented)
