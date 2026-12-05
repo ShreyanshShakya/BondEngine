@@ -1,5 +1,7 @@
 # Resolved from successful main-branch Tests workflow (Python 3.12, Linux x86_64).
 # Includes the runtime dependency set and development/test tooling.
+pip==26.3
+setuptools==84.2.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
