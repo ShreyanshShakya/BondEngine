@@ -115,9 +115,7 @@ class DiscountCurve:
             except OverflowError as exc:
                 from .errors import InterpolationError
 
-                raise InterpolationError(
-                    "INTERPOLATION_FAILURE: discount factor overflow"
-                ) from exc
+                raise InterpolationError("INTERPOLATION_FAILURE: discount factor overflow") from exc
         self._require_valid_df(result)
         return result
 
@@ -213,6 +211,4 @@ class DiscountCurve:
         except OverflowError as exc:
             from .errors import InterpolationError
 
-            raise InterpolationError(
-                "INTERPOLATION_FAILURE: implied zero rate overflow"
-            ) from exc
+            raise InterpolationError("INTERPOLATION_FAILURE: implied zero rate overflow") from exc
