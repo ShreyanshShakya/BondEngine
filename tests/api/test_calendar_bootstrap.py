@@ -158,9 +158,9 @@ def test_environment_can_bootstrap_official_market_calendars(
     provider = create_app().state.calendar_provider
 
     assert len(provider) == 4
-    assert provider[CalendarCode.US].holidays
-    assert provider[CalendarCode.UK].holidays
-    assert provider[CalendarCode.TARGET].holidays
+    assert provider.get(CalendarCode.US).holidays
+    assert provider.get(CalendarCode.UK).holidays
+    assert provider.get(CalendarCode.TARGET).holidays
 
 
 def test_explicit_calendar_injection_overrides_both_environment_settings(
