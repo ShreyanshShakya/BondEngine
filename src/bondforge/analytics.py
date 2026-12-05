@@ -3,13 +3,13 @@
 All calculations reuse the pricing engine's buyer-eligible cash flows, day-count
 fractions, ex-coupon treatment, and compounding implementation.
 """
+
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-
-import math
 
 from scipy.optimize import brentq
 
@@ -26,7 +26,6 @@ from .pricing import (
     _zero_coupon_time,
 )
 from .schedule import CashFlow
-
 
 PRICE_ABSOLUTE_TOLERANCE = 1e-8
 PRICE_RELATIVE_TOLERANCE = 1e-10
