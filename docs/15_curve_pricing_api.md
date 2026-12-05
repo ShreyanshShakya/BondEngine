@@ -96,7 +96,7 @@ Both are injected into the service function. The application factory accepts an 
 
 4. **Currency compatibility** — The core function compares the bond's currency (normalized by the precision registry) with the curve's currency. Mismatch raises `BondValidationError` → `400 VALIDATION_ERROR`.
 
-5. **Settlement date** — The core function validates `settlement_date >= curve.valuation_date`. If earlier, it raises `BondValidationError` → `400 VALIDATION_ERROR`. The public response uses the standard sanitized message `Bond input validation failed`; internal exception details are not exposed.
+5. **Settlement date** — The core function validates `settlement_date >= curve.valuation_date`. If earlier, it raises `CurveSettlementDateError` (a `BondValidationError` and backward-compatible `ValueError`) → `400 VALIDATION_ERROR`. The public response uses the standard sanitized message `Bond input validation failed`; internal exception details are not exposed.
 
 6. **Extrapolation** — If any cash flow date falls beyond the curve's last pillar, the core function raises `ExtrapolationError` → `422 EXTRAPOLATION_ERROR`.
 
@@ -134,10 +134,10 @@ All monetary values and year fractions are serialized as strings. `dirty_price =
 | Malformed JSON / Pydantic validation | 400 | `VALIDATION_ERROR` | `Request validation failed` |
 | Unknown calendar code | 404 | `CALENDAR_NOT_FOUND` | `Requested calendar was not found` |
 | Unknown curve ID | 404 | `CURVE_NOT_FOUND` | `Requested curve was not found` |
-| Calendar code mismatch | 400 | `VALIDATION_ERROR` | `calendar code X does not match bond calendar Y` |
-| Currency mismatch | 400 | `VALIDATION_ERROR` | `currency mismatch: bond XXX vs curve YYY` |
+| Calendar code mismatch | 400 | `VALIDATION_ERROR` | `Bond input validation failed` |
+| Currency mismatch | 400 | `VALIDATION_ERROR` | `Bond input validation failed` |
 | Settlement before curve valuation date | 400 | `VALIDATION_ERROR` | `Bond input validation failed` |
-| Settlement date outside bond life | 400 | `VALIDATION_ERROR` | `settlement_date must be between issue_date and maturity_date` |
+| Settlement date outside bond life | 400 | `VALIDATION_ERROR` | `Bond input validation failed` |
 | Extrapolation beyond curve range | 422 | `EXTRAPOLATION_ERROR` | `Curve extrapolation is not permitted` |
 | Calculation failure (other) | 500 | `CALCULATION_ERROR` | `A financial calculation failed` |
 | Unexpected failure | 500 | `INTERNAL_ERROR` | `An unexpected error occurred` |
@@ -243,12 +243,12 @@ The following are **not** implemented in Phase 5C:
 - Flat-curve equivalence test (curve-based vs yield-based pricing)
 - Error-case coverage: missing curve, currency mismatch, settlement before valuation, extrapolation
 - All existing Phase 5A/5B tests pass unchanged
-- 371 total tests pass
+- 372 tests are collected in the current CI suite; use the latest GitHub Actions result as the authoritative pass count.
 
 ## 12. Quality gates
 
 - `pytest tests/api/ -v` → 74 passed
-- `pytest -q` → 371 passed
+- `pytest -q` → all tests pass (see current GitHub Actions run for the verified count)
 - `ruff check src/bondforge tests` → clean
 - `ruff format --check src/bondforge tests` → clean
 - `mypy --config-file mypy-api.ini src/bondforge/api tests/api` → success
