@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
-
-
-MonetaryString = Annotated[str, Field(..., description="Monetary value as decimal string")]
 
 
 class HealthResponse(BaseModel):
