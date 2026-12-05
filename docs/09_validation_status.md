@@ -24,7 +24,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
 | Phase 7 | Ordered curve-based batch pricing API | Implemented and merged (PR #30; both CI workflows passed) |
-| Phase 8 | Final validation and production hardening | In progress; Phase 8.1 merged, Phase 8.2 property suite in review |
+| Phase 8 | Final validation and production hardening | In progress; Phase 8.1 and 8.2 merged, Phase 8.3 QuantLib matrix in review |
 
 ## 2. Latest verified CI evidence
 
@@ -84,10 +84,18 @@ This is a dedicated day-count validation result. It must not be represented as c
 - Ruff lint/format, core strict Mypy, strict API Mypy, dependency consistency, distribution build, wheel inspection, and clean-install import all passed.
 - The shared batch executor now isolates Pydantic request validation from calculation/response construction. A response-construction `ValidationError` is classified as a sanitized `INTERNAL_ERROR`, not a client `VALIDATION_ERROR`.
 
-### Phase 8.2 — Pricing and analytics property validation
-- Initial Hypothesis suite is under review in PR #32.
-- Proposed generated properties cover yield-price monotonicity, dirty/clean/accrued identity, principal conservation and unique maturity repayment, yield-solver round trips, and signs of duration/convexity/DV01.
-- These properties are not yet merged or counted as validated evidence.
+### Phase 8.2 — Pricing and analytics property validation (PR #32)
+- Merged commit: `479d8442cbae50772a7893e4298b79d9074a0a03`.
+- Tests workflow run: [47526670813](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47526670813) — **failure** at Ruff format check. Pytest completed successfully with **372 passed, 5 skipped**; formatting failure prevented subsequent Mypy/build steps from running.
+- Day-count/reference workflow run: [47526670820](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47526670820) — success with QuantLib 1.44 installed; full package suite **423 passed**; day-count harness **86 passed, 0 failed, 0 pending, 0 unsupported** (72/72 numeric cases executed).
+- Property tests therefore executed successfully in the QuantLib-enabled suite, but the merged PR's primary Tests workflow was not fully green. The formatting issue is corrected in the Phase 8.3 follow-up branch and must pass CI there.
+
+### Phase 8.3 — Expanded QuantLib pricing, curve and analytics matrix
+- PR #33 is under review.
+- Adds fixed-rate dirty-price comparisons across annual, semiannual, quarterly and monthly coupon frequencies and annual, semiannual and continuous yield compounding.
+- Adds duration/convexity reference comparisons across three yield/compounding scenarios.
+- Adds curve-based zero-coupon pricing parity against an independently constructed QuantLib discount curve.
+- Expected additions: 16 reference cases. These are not counted as passed until the QuantLib-enabled CI executes them.
 
 ## 3. Functional and reference-validation coverage
 
