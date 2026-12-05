@@ -138,9 +138,15 @@ def _discount_factor(
     time: float,
     compounding: CompoundingFrequency,
 ) -> float:
+    """Evaluate a discount factor and normalize floating-point range failures."""
+    if not math.isfinite(yield_rate):
+        raise ValueError("yield_rate must be finite")
+    if not math.isfinite(time) or time < 0:
+        raise CalculationError("discount time must be finite and non-negative")
+
     if compounding is CompoundingFrequency.CONTINUOUS:
         exponent = -yield_rate * time
-        if exponent > 709 or exponent < -745:
+        if not math.isfinite(exponent) or exponent > 709 or exponent < -745:
             raise CalculationError("continuous discount factor overflow/underflow")
         value = math.exp(exponent)
     else:
@@ -153,7 +159,16 @@ def _discount_factor(
         base = 1.0 + yield_rate / periods
         if base <= 0:
             raise ValueError(f"yield must be greater than {-periods} for {compounding.value}")
-        value = base ** (-periods * time)
+        exponent = -periods * time
+        if not math.isfinite(exponent):
+            raise CalculationError("periodic discount factor exponent is not finite")
+        try:
+            value = math.pow(base, exponent)
+        except OverflowError as exc:
+            raise CalculationError("periodic discount factor overflow") from exc
+        except ValueError as exc:
+            raise CalculationError("periodic discount factor evaluation failed") from exc
+
     if not math.isfinite(value) or value <= 0:
         raise CalculationError("discount factor must be finite and strictly positive")
     return value

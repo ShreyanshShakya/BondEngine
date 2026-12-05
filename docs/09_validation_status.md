@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-05  
-**Repository baseline:** Phase 7 merge `04b169c5aedabaddeeee293d0924012af5fed460`; Phases 6 and 7 are merged to `main`.
+**Repository baseline:** Phase 8.3 merge `ddf64664712dc4e10f579984e405c9276c163e5e`; Phases 6, 7 and 8.3 are merged to `main`.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -24,7 +24,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
 | Phase 7 | Ordered curve-based batch pricing API | Implemented and merged (PR #30; both CI workflows passed) |
-| Phase 8 | Final validation and production hardening | In progress; Phase 8.1 and 8.2 merged, Phase 8.3 QuantLib matrix in review |
+| Phase 8 | Final validation and production hardening | In progress; Phases 8.1–8.3 merged, Phase 8.4 numerical stability in progress |
 
 ## 2. Latest verified CI evidence
 
@@ -90,15 +90,27 @@ This is a dedicated day-count validation result. It must not be represented as c
 - Day-count/reference workflow run: [47526670820](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47526670820) — success with QuantLib 1.44 installed; full package suite **423 passed**; day-count harness **86 passed, 0 failed, 0 pending, 0 unsupported** (72/72 numeric cases executed).
 - Property tests therefore executed successfully in the QuantLib-enabled suite, but the merged PR's primary Tests workflow was not fully green. The formatting issue is corrected in the Phase 8.3 follow-up branch and must pass CI there.
 
-### Phase 8.3 — Expanded QuantLib pricing, curve and analytics matrix
-- PR #33 is under review.
+### Phase 8.3 — Expanded QuantLib pricing, curve and analytics matrix (PR #33, merged)
+- Merge commit: `ddf64664712dc4e10f579984e405c9276c163e5e`.
 - Adds fixed-rate dirty-price comparisons across annual, semiannual, quarterly and monthly coupon frequencies and annual, semiannual and continuous yield compounding.
 - Adds duration/convexity reference comparisons across three yield/compounding scenarios.
 - Adds curve-based zero-coupon pricing parity against an independently constructed QuantLib discount curve.
 - The 16 new reference cases executed and passed under QuantLib 1.44 on PR head `8ff370a23e7d670698c9ba57e44c593052dcc7e9`.
 - Tests workflow run: [47527858745](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47527858745) — success; **372 passed, 6 skipped** on Python 3.12; Ruff lint/format, core/API strict Mypy, dependency consistency, distribution build, wheel inspection and clean-install import all passed.
 - QuantLib-enabled validation workflow: [47527858708](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47527858708) — success; **439 passed**, 2 warnings; QuantLib **1.44**; day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed).
+- Merge-triggered main Tests workflow run: [47528700671](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47528700671) — success on merge commit; Ruff lint/format, core/API strict Mypy, packaging and clean-install checks passed.
+- Merge-triggered day-count workflow run: [47528700575](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47528700575) — success.
 - The expanded matrix's 12 fixed-rate price combinations, 3 duration/convexity yield scenarios and 1 curve-based zero-coupon comparison all passed. The QuantLib day-count harness remains a separate 86-case validation set.
+
+### Phase 8.4 — Numerical stability (PR #34, validation passed)
+- PR #34 head tested: `d2804a1c2d78b14034219f7c17f4a764b4b67254`.
+- Tests workflow run: [47529534691](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47529534691) — success; **384 passed, 6 skipped, 2 warnings** on Python 3.12.
+- Ruff lint/format, core strict Mypy, strict API Mypy, dependency consistency, distribution build, wheel inspection and clean-install import all passed.
+- Day-count/reference workflow run: [47529534560](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47529534560) — success; package tests passed; QuantLib day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed).
+- Added explicit numerical-boundary tests for periodic compounding domain limits, near-boundary negative yields, 100-year discount-factor overflow/underflow, long-dated analytics, yield-solver recovery near a compounding boundary, face-value scale invariance and extreme zero-rate curve quotes.
+- Normalizes periodic discount-factor exponent overflow to the core `CalculationError` contract instead of leaking Python `OverflowError`.
+- Adds finite-result guards to duration/convexity analytics.
+- These results are scoped to the exact tested PR head. The documentation-only follow-up must also pass CI before PR #34 is considered fully validated.
 
 ## 3. Functional and reference-validation coverage
 
