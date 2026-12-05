@@ -119,7 +119,6 @@ def standard_calendar(
     )
 
 
-
 def official_calendar(code: CalendarCode | str) -> HolidayCalendar:
     """Load a bundled, versioned official/market holiday calendar.
 
