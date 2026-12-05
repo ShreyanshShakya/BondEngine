@@ -179,9 +179,9 @@ calculation code, it must offload that call with
 
 ## 9. Deferred work
 
-The following are outside Phase 5A:
+The following are outside the implemented Phase 5A/5B scope:
 
-- Yield-solving, analytics, curve-management, and batch endpoints
+- Curve-based pricing, yield-solving, analytics, and batch endpoints
 - Authentication and authorization
 - CORS policy and rate limiting
 - Database persistence
@@ -192,9 +192,9 @@ The following are outside Phase 5A:
 
 Repository CI validates the core package and API separately:
 
-- Core tests, lint, formatting, strict mypy, distribution build, and wheel
-  contents.
-- API tests with optional API dependencies installed.
-- A dedicated strict API mypy pass.
-- Subprocess import-isolation tests that actively block imports of FastAPI and
-  Starlette while importing the core package.
+- Latest main CI: 312 tests passed, 5 skipped.
+- Ruff lint and format checks passed.
+- Core strict Mypy and dedicated API strict Mypy passed.
+- Distribution build, wheel-content inspection, and clean-install import passed.
+- The day-count validation workflow separately reports 86/86 cases passed.
+- These results are tied to the current main commit and are summarized in the validation register.

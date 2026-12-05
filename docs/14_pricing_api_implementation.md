@@ -57,4 +57,4 @@ Request/schema validation failures use the standardized `VALIDATION_ERROR` envel
 
 The API test suite covers fixed-rate and zero-coupon requests, finite Decimal validation, compounding-domain boundaries, ex-coupon limits, missing calendars, instrument/coupon consistency, string serialization, and the dirty/clean/accrued invariant.
 
-The Phase 5B code must be validated with the repository's complete test, lint, type-check, and build commands before merge. A commit message or implementation report is not a substitute for recorded CI results.
+**Merge and validation status:** Phase 5B was merged in PR #25. The current main CI workflow reports 312 passed and 5 skipped, with Ruff lint/format, core strict Mypy, API strict Mypy, distribution build, wheel inspection, and clean-install import passing. The separate day-count validation workflow reports 86/86 cases passed. See [the validation status register](09_validation_status.md) for the evidence boundary and run references.
