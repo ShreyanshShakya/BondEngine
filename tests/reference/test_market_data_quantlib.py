@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date  # noqa: I001
 
 import pytest
 
