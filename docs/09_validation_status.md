@@ -48,7 +48,7 @@ The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561de
 - Review revisions add regression coverage and change exception handling; a fresh full local run is required before treating those original results as evidence for the revised head.
 - PR #28 was subsequently merged. Do not treat this historical pre-merge note as evidence for Phase 6.
 
-Five skipped tests are not counted as passes. Run 47501284003 is evidence for the Phase 5B baseline commit `60b65ff59654e59600561dec7b0388474d23d5ef`, not the current Phase 5C main head or the open Phase 5D PR.
+Five skipped tests are not counted as passes. Run 47501284003 is evidence for the Phase 5B baseline commit `60b65ff59654e59600561dec7b0388474d23d5ef`, not the current main head or the Phase 6 feature branch.
 
 ### Day-count validation workflow
 - Workflow run: [47501284032](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47501284032)
