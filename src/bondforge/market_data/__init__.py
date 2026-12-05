@@ -1,6 +1,6 @@
 """Public market-data curve construction, validation, and registry API."""
 
-from .builder import build_curve, parse_tenor, validate_curve
+from .builder import build_curve, curve_year_fraction, parse_tenor, validate_curve
 from .errors import (
     CurveNotFoundError,
     CurveValidationError,
@@ -28,6 +28,7 @@ __all__ = [
     "ExtrapolationError",
     "InterpolationError",
     "build_curve",
+    "curve_year_fraction",
     "parse_tenor",
     "validate_curve",
 ]
