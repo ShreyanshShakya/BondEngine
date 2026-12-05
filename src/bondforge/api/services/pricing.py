@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from decimal import Decimal
 
 from pydantic import ValidationError
@@ -12,6 +13,7 @@ from bondforge.api.errors import CalendarNotFoundError
 from bondforge.api.schemas.requests import (
     BatchPricingRequest,
     BondInput,
+    CurveBatchPricingRequest,
     CurvePricingRequest,
     PricingRequest,
 )
@@ -32,6 +34,12 @@ from bondforge.exceptions import (
 )
 from bondforge.instruments import Bond
 from bondforge.market_data import CurveRegistry
+from bondforge.market_data.errors import (
+    CurveError,
+    CurveNotFoundError,
+    CurveValidationError,
+    ExtrapolationError,
+)
 from bondforge.pricing import price_bond, price_bond_from_curve
 
 logger = logging.getLogger(__name__)
@@ -175,16 +183,12 @@ def calculate_curve_pricing(
     )
 
 
-def calculate_batch_pricing(
-    request: BatchPricingRequest,
-    calendar_provider: CalendarProvider,
+def _calculate_batch[RequestT: (PricingRequest, CurvePricingRequest)](
+    request: BatchPricingRequest | CurveBatchPricingRequest,
+    request_model: type[RequestT],
+    calculate_item: Callable[[RequestT], PricingResponse],
 ) -> BatchPricingResponse:
-    """Price each item independently while preserving input order.
-
-    Schema failures and known domain validation failures are isolated to their
-    item. Unexpected calculation failures are sanitized and do not abort the
-    remaining items.
-    """
+    """Run independently validated items through a selected pricing service."""
     items: list[BatchPricingItemResponse] = []
     succeeded = 0
     validation_errors = 0
@@ -192,8 +196,8 @@ def calculate_batch_pricing(
 
     for index, raw_item in enumerate(request.requests):
         try:
-            pricing_request = PricingRequest.model_validate(raw_item)
-            result = calculate_pricing(pricing_request, calendar_provider)
+            pricing_request = request_model.model_validate(raw_item)
+            result = calculate_item(pricing_request)
         except ValidationError as exc:
             validation_errors += 1
             field_errors = [
@@ -228,6 +232,32 @@ def calculate_batch_pricing(
                     ),
                 )
             )
+        except CurveNotFoundError:
+            validation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="VALIDATION",
+                        code="CURVE_NOT_FOUND",
+                        message="Requested curve was not found",
+                    ),
+                )
+            )
+        except CurveValidationError:
+            validation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="VALIDATION",
+                        code="CURVE_VALIDATION_ERROR",
+                        message="Curve validation failed",
+                    ),
+                )
+            )
         except (BondValidationError, InvalidCurrencyError, UnsupportedCurrencyError):
             validation_errors += 1
             items.append(
@@ -238,6 +268,32 @@ def calculate_batch_pricing(
                         category="VALIDATION",
                         code="VALIDATION_ERROR",
                         message="Bond input validation failed",
+                    ),
+                )
+            )
+        except ExtrapolationError:
+            calculation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="CALCULATION",
+                        code="EXTRAPOLATION_ERROR",
+                        message="Curve extrapolation is not permitted",
+                    ),
+                )
+            )
+        except CurveError:
+            calculation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="CALCULATION",
+                        code="CURVE_ERROR",
+                        message="A curve calculation failed",
                     ),
                 )
             )
@@ -255,7 +311,6 @@ def calculate_batch_pricing(
                 )
             )
         except Exception:
-            # A single unexpected item failure must not abort the rest of the batch.
             logger.exception("Unexpected batch pricing failure", extra={"item_index": index})
             calculation_errors += 1
             items.append(
@@ -290,4 +345,29 @@ def calculate_batch_pricing(
             validation_errors=validation_errors,
             calculation_errors=calculation_errors,
         ),
+    )
+
+
+def calculate_batch_pricing(
+    request: BatchPricingRequest,
+    calendar_provider: CalendarProvider,
+) -> BatchPricingResponse:
+    """Calculate an ordered batch of yield-based bond prices."""
+    return _calculate_batch(
+        request,
+        PricingRequest,
+        lambda item: calculate_pricing(item, calendar_provider),
+    )
+
+
+def calculate_curve_batch_pricing(
+    request: CurveBatchPricingRequest,
+    calendar_provider: CalendarProvider,
+    curve_registry: CurveRegistry,
+) -> BatchPricingResponse:
+    """Calculate an ordered batch of curve-based bond prices."""
+    return _calculate_batch(
+        request,
+        CurvePricingRequest,
+        lambda item: calculate_curve_pricing(item, calendar_provider, curve_registry),
     )

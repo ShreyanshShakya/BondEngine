@@ -539,3 +539,19 @@ class BatchPricingRequest(BaseModel):
             "item validation failures do not reject other items."
         ),
     )
+
+
+class CurveBatchPricingRequest(BaseModel):
+    """Top-level curve batch request; items are validated independently."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requests: list[object] = Field(
+        ...,
+        min_length=1,
+        max_length=10_000,
+        description=(
+            "Ordered curve-based pricing requests. Each item follows CurvePricingRequest; "
+            "item validation failures do not reject other items."
+        ),
+    )
