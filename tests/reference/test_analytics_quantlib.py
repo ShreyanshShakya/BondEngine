@@ -6,9 +6,9 @@ import pytest
 
 ql = pytest.importorskip("QuantLib")
 
-from bondforge.analytics import calculate_analytics
-from bondforge.calendars import standard_calendar
-from bondforge.instruments import Bond
+from bondforge.analytics import calculate_analytics  # noqa: E402
+from bondforge.calendars import standard_calendar  # noqa: E402
+from bondforge.instruments import Bond  # noqa: E402
 
 
 def qdate(value: date):
@@ -63,14 +63,26 @@ def test_fixed_rate_duration_and_convexity_match_quantlib():
         100.0,
         qdate(issue),
     )
-    ql_yield = ql.InterestRate(
-        yield_rate, day_counter, ql.Compounded, ql.Semiannual
-    )
     ql_macaulay = ql.BondFunctions.duration(
-        reference, ql_yield, ql.Duration.Macaulay, qdate(settlement)
+        reference,
+        yield_rate,
+        day_counter,
+        ql.Compounded,
+        ql.Semiannual,
+        ql.Duration.Macaulay,
+        False,
+        qdate(settlement),
+        qdate(settlement),
     )
     ql_convexity = ql.BondFunctions.convexity(
-        reference, ql_yield, qdate(settlement)
+        reference,
+        yield_rate,
+        day_counter,
+        ql.Compounded,
+        ql.Semiannual,
+        False,
+        qdate(settlement),
+        qdate(settlement),
     )
     assert ours.macaulay_duration == pytest.approx(ql_macaulay, abs=1e-8)
     assert ours.convexity == pytest.approx(ql_convexity, abs=1e-8)
