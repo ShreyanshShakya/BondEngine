@@ -1,7 +1,7 @@
 # BondForge – Market Data Engine Specification
 
 **Version:** 1.2.1  
-**Status:** Curve and currency-registry semantics specified; BF-04/BF-05 updates applied. Zero-rate and discount-factor curve runtime, four interpolation methods, in-memory registry, and curve-based pricing are implemented in PR #21; CI validation is pending. Forward/par curves, flat-forward interpolation, persistence, and vendor ingestion remain deferred. See [validation status](09_validation_status.md).  
+**Status:** Curve and currency-registry semantics specified; BF-04/BF-05 updates applied. Zero-rate and discount-factor curve runtime, four interpolation methods, in-memory registry, and curve-based pricing are implemented in PR #21; CI passed: 235 base tests, 285 QuantLib-enabled tests, and 86/86 day-count regression cases. Three interpolation methods passed direct QuantLib 1.44 comparisons; cubic spline has deterministic unit coverage. Forward/par curves, flat-forward interpolation, persistence, and vendor ingestion remain deferred. See [validation status](09_validation_status.md).  
 **Phase:** 1 – Financial Specification Hardening and Validation
 
 ---
