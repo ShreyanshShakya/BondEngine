@@ -1,5 +1,4 @@
-import math  # noqa: I001
-from datetime import date
+from datetime import date  # noqa: I001
 
 import pytest
 
