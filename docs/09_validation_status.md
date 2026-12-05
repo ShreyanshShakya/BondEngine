@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-05  
-**Repository baseline:** Phase 8.7 mixed-workload benchmark merge (PR #43); Phases 6, 7 and Phase 8 implementation PRs #31–#43 are merged to `main`.
+**Repository baseline:** Final Phase 8 validation baseline, `main` at `4f7fac943f8d3dde440f49b2ce52b5e355a441d2` (PR #49); Phases 6, 7 and Phase 8 PRs #31–#49 are merged to `main`.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -24,7 +24,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
 | Phase 7 | Ordered curve-based batch pricing API | Implemented and merged (PR #30; both CI workflows passed) |
-| Phase 8 | Final validation and production hardening | In progress; Phases 8.1–8.7 implementation work merged; final execution, evidence refresh, security and deployment hardening remain |
+| Phase 8 | Final validation and production hardening | Implementation and configured final CI validation complete; production readiness remains deployment-dependent and is not claimed |
 
 ## 2. Latest verified CI evidence
 
@@ -128,6 +128,21 @@ This is a dedicated day-count validation result. It must not be represented as c
 - All five implementation PRs are merged. Per the agreed workflow, execution of the new benchmark suite and final code-quality cleanup are deferred to the final validation pass. **No new Phase 8.7 benchmark measurements or performance SLO claims are established yet.**
 - Benchmark methodology, commands, measurement limitations and pending evidence are documented in [Phase 8.7 Performance Benchmark Register](10_phase_8_7_performance_benchmarks.md).
 
+
+### Final validation on main — PR #49 merge commit
+
+All three merge-triggered workflows completed successfully on `main` commit `4f7fac943f8d3dde440f49b2ce52b5e355a441d2` (2026-12-05):
+
+| Workflow | Run | Result | Evidence |
+|---|---:|---|---|
+| Tests (Python 3.12) | [47546591641](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47546591641) | Success | **426 passed, 7 skipped, 3 warnings**; dependency consistency, Ruff lint/format, core strict Mypy, strict API Mypy, sdist/wheel build, wheel inspection and clean-install import all passed |
+| Day-count validation | [47546591638](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47546591638) | Success | **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported**; 72/72 day-count cases executed |
+| Performance benchmarks | [47546591625](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47546591625) | Success | 32 pytest-benchmark cases completed; 4/4 CurveRegistry memory measurements passed; evidence artifact uploaded |
+
+The performance artifact is `bondforge-performance-4f7fac943f8d3dde440f49b2ce52b5e355a441d2` (run 47546591625; retained through 2027-03-05). It records Python 3.12.16, Linux x86_64, an Azure-hosted AMD EPYC 9V74 virtualized runner with 4 visible CPUs, and 15 GiB reported memory. Detailed measurements and limitations are recorded in [the Phase 8.7 Performance Benchmark Register](10_phase_8_7_performance_benchmarks.md).
+
+This closes the configured final CI validation pass for the stated commit. It does not establish production readiness, network-level capacity, or production SLOs.
+
 ## 3. Functional and reference-validation coverage
 
 | Area | Current evidence | Remaining limitation |
@@ -169,8 +184,8 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 
 ## 6. Deferred work and production-readiness boundary
 
-The following remain planned or explicitly deferred:
-1. Final Phase 8 validation pass: execute the full test suite and all new performance benchmarks; complete Ruff lint/format, strict Mypy, packaging/build and QuantLib reference workflows; fix and rerun all failures on the final candidate commit. Then complete a final API security and deployment review against the target environment. Application-level security, a controlled-environment container baseline, and an operational runbook are implemented; external identity, ingress, durable state, monitoring, and recovery controls remain deployment-specific.
+The configured final Phase 8 validation pass is complete on the commit recorded above. The following remain planned or explicitly deferred:
+1. Target-environment production readiness: external identity, TLS/ingress, rate limiting, durable curve state, monitoring, backup/recovery, operational ownership and environment-specific security review. The merged container baseline and runbook are not substitutes for these controls.
 2. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
 3. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 4. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
