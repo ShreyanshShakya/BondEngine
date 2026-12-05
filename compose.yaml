@@ -1,0 +1,19 @@
+services:
+  bondforge-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bondforge-api:local
+    init: true
+    restart: unless-stopped
+    ports:
+      # Local-only publication. Put a TLS/authentication gateway in front
+      # before making this service reachable from another host or network.
+      - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
