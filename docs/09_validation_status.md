@@ -27,7 +27,7 @@ This is the authoritative implementation and validation register. It distinguish
 
 ## 2. Latest verified CI evidence
 
-The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561dec7b0388474d23d5ef`. The current main baseline for this PR is Phase 5C merge commit `310c4fbf4a519079b4bd786a53b43c130f9cc80f`.
+The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561dec7b0388474d23d5ef`. Phase 5D merged in commit `1730ab2e3582448f8411936cd03e67634bb383f3`. The Phase 6 branch has not yet been merged.
 
 ### Main package/test workflow
 - Workflow run: [47501284003](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47501284003) (Phase 5B baseline)
