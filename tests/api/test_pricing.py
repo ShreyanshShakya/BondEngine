@@ -67,7 +67,6 @@ def test_fixed_rate_pricing_returns_string_money_and_invariant(client) -> None:
 
 
 
-
 def test_api_result_matches_core_pricing_engine(client) -> None:
     payload = _fixed_rate_payload()
     response = client.post("/v1/pricing", json=payload)
@@ -164,9 +163,7 @@ def test_non_finite_yield_is_rejected(client, value: str) -> None:
         ("MONTHLY", "-12"),
     ],
 )
-def test_yield_compounding_domain_is_enforced(
-    client, compounding: str, yield_rate: str
-) -> None:
+def test_yield_compounding_domain_is_enforced(client, compounding: str, yield_rate: str) -> None:
     payload = _fixed_rate_payload()
     payload["compounding"] = compounding
     payload["yield_rate"] = yield_rate
