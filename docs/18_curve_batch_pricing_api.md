@@ -52,7 +52,7 @@ A valid top-level batch returns HTTP 200 even if some or all items fail. The res
 
 - `index`: zero-based input position.
 - `status`: `SUCCESS` or `FAILED`.
-- `result`: the same `PricingResponse` schema as `POST /v1/pricing/curve`, including `discount_curve_id), or null.
+- `result`: the same `PricingResponse` schema as `POST /v1/pricing/curve`, including `discount_curve_id`, or null.
 - `error`: sanitized item error, or null.
 
 Summary fields are `total`, `succeeded`, `failed`, `validation_errors`, and `calculation_errors`. The response enforces:
