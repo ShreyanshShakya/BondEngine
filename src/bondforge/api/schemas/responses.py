@@ -94,3 +94,55 @@ class AnalyticsResponse(BaseModel):
     convexity: str = Field(..., description="Convexity as decimal string")
     dv01: str = Field(..., description="DV01 as decimal string")
     price_sensitivity: SensitivityResponse = Field(..., description="Price sensitivity analysis")
+
+
+class BatchFieldError(BaseModel):
+    """Sanitized field-level error for one batch item."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    message: str
+
+
+class BatchItemError(BaseModel):
+    """Error information for a failed batch item."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: str = Field(..., description="VALIDATION or CALCULATION")
+    code: str = Field(..., description="Machine-readable item error code")
+    message: str = Field(..., description="Sanitized item error message")
+    field_errors: list[BatchFieldError] = Field(default_factory=list)
+
+
+class BatchPricingItemResponse(BaseModel):
+    """Result for one input item; index preserves original request ordering."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    index: int = Field(..., ge=0)
+    status: str = Field(..., description="SUCCESS or FAILED")
+    result: PricingResponse | None = None
+    error: BatchItemError | None = None
+
+
+class BatchPricingSummary(BaseModel):
+    """Aggregate batch outcome counts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total: int = Field(..., ge=0)
+    succeeded: int = Field(..., ge=0)
+    failed: int = Field(..., ge=0)
+    validation_errors: int = Field(..., ge=0)
+    calculation_errors: int = Field(..., ge=0)
+
+
+class BatchPricingResponse(BaseModel):
+    """Ordered per-item outcomes and aggregate counts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    results: list[BatchPricingItemResponse]
+    summary: BatchPricingSummary
