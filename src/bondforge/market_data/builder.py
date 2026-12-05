@@ -14,6 +14,7 @@ from dateutil.relativedelta import relativedelta
 from scipy.interpolate import CubicSpline
 
 from ..currencies.registry import CurrencyPrecisionRegistry, DEFAULT_CURRENCY_REGISTRY
+from ..exceptions import InvalidCurrencyError, UnsupportedCurrencyError
 from ..day_count import year_fraction
 from ..enums import (
     CompoundingFrequency,
@@ -59,7 +60,7 @@ def parse_tenor(valuation_date: date, tenor: str) -> date:
     return valuation_date + relativedelta(years=amount)
 
 
-def _curve_year_fraction(
+def curve_year_fraction(
     start: date,
     end: date,
     convention: DayCountConvention,
@@ -172,7 +173,7 @@ def _build_curve(
     try:
         normalized_currency = registry.normalize_code(currency)
         registry.get(normalized_currency)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, InvalidCurrencyError, UnsupportedCurrencyError) as exc:
         normalized_currency = ""
         issues.append(CurveValidationIssue("INVALID_CURRENCY", str(exc)))
 
@@ -257,7 +258,7 @@ def _build_curve(
             if pillar <= valuation_date:
                 raise ValueError("tenor must produce a positive pillar date")
             quote = _as_decimal(item.value)
-            time = float(_curve_year_fraction(valuation_date, pillar, selected_day_count))
+            time = float(curve_year_fraction(valuation_date, pillar, selected_day_count))
             if not math.isfinite(time) or time <= 0:
                 raise ValueError("tenor must produce a finite positive curve time")
             normalized_nodes.append((tenor, quote, pillar, time))
@@ -325,9 +326,7 @@ def _build_curve(
 
     if selected_type is CurveType.ZERO_RATES and any(not math.isfinite(rate) for rate in zero_rates):
         issues.append(CurveValidationIssue("INVALID_VALUE", "zero rates must be finite"))
-    if selected_type is CurveType.DISCOUNT_FACTORS and len(discount_factors) != len(curve_nodes):
-        pass
-
+    
     if issues:
         result = CurveValidationResult(
             curve_id=normalized_id,
