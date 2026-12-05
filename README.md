@@ -5,8 +5,8 @@
 [![Phase](https://img.shields.io/badge/Phase-7%20Curve%20Batch%20API-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–6 are implemented and merged. Phase 6 provides ordered, per-item-isolated yield-based batch pricing through `POST /v1/pricing/batch`. Its CI, strict typing, formatting, packaging, and QuantLib day-count validation checks passed on the merged PR head.  
-> **Next:** implement Phase 7 curve-based batch pricing, then complete Phase 8 validation and production hardening.  
+> **Status:** Phases 1–7 are implemented and merged. Phase 6 provides ordered yield-based batch pricing through `POST /v1/pricing/batch`; Phase 7 provides ordered curve-based batch pricing through `POST /v1/pricing/curve/batch`. Both phases passed their PR CI checks, including tests, lint/format, strict typing, packaging, and QuantLib day-count validation.  
+> **Next:** Phase 8 validation and production hardening.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
@@ -129,7 +129,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **5C** | Curve-Based Pricing API | `POST /v1/pricing/curve` with CurveRegistry injection | Implemented and merged (PR #27) |
 | **5D** | Yield Solver and Analytics API | `POST /v1/yield/solve` and `POST /v1/analytics` | Implemented and merged (PR #28) |
 | **6** | Batch Processing | Ordered yield-based batch pricing, per-item outcomes, parity and performance tests | Implemented and merged (PR #29; CI passed) |
-| **7** | Curve-Based Batch Pricing | Ordered curve-based batch pricing, per-item isolation, curve error classification, parity and regression tests | In progress |
+| **7** | Curve-Based Batch Pricing | Ordered curve-based batch pricing, per-item isolation, curve error classification, parity and regression tests | Implemented and merged (PR #30; CI passed) |
 | **8** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
 
 ---
@@ -220,13 +220,13 @@ mypy --strict src/bondforge
 python -m build
 ```
 
-> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and HTTP APIs for single pricing, curve pricing, yield solving, analytics, and batch yield pricing are implemented. Curve-based batch pricing and broader validation/production hardening remain.
+> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and HTTP APIs for single pricing, curve pricing, yield solving, analytics, and both yield-based and curve-based batch pricing are implemented. Broader validation and production hardening remain.
 
 ---
 
 ## Planned Implementation Workflow (Phase 2+)
 
-> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and current API endpoints are implemented; curve-based batch pricing is in progress.
+> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and current API endpoints are implemented; broader validation and production hardening remain.
 
 ```bash
 # Run property tests (when implemented)
@@ -336,4 +336,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, single-pricing APIs, and yield-based batch pricing are merged. Curve-based batch pricing and final production validation remain.*
+*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, single-pricing APIs, yield-based batch pricing, and curve-based batch pricing are merged. Final validation and production hardening remain.*
