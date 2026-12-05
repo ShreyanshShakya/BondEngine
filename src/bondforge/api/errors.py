@@ -11,10 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from bondforge.exceptions import (
     BondForgeError,
-    InvalidCurrencyError,
     BondValidationError,
     CalculationError,
     ConfigurationError,
+    InvalidCurrencyError,
     UnsupportedCurrencyError,
 )
 from bondforge.market_data.errors import (

@@ -1,5 +1,3 @@
-# BondForge API Foundation
-
 """API foundation module for BondForge.
 
 This module provides the FastAPI application factory and core API infrastructure.
