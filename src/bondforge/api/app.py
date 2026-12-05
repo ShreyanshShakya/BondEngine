@@ -52,7 +52,6 @@ def _configured_weekend_only_calendars() -> tuple[HolidayCalendar, ...]:
     return tuple(calendars)
 
 
-
 def _configured_official_calendars() -> tuple[HolidayCalendar, ...]:
     """Load explicitly selected bundled market calendars."""
     configured = os.environ.get(_OFFICIAL_CALENDARS_ENV, "")
