@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   build-image:
-    name: Build API image
+    name: Build and smoke-test API image
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,3 +41,61 @@ jobs:
           docker image inspect bondforge-api:ci \
             --format 'User={{.Config.User}} Entrypoint={{json .Config.Entrypoint}} Cmd={{json .Config.Cmd}}'
           test "$(docker image inspect bondforge-api:ci --format '{{.Config.User}}')" = "10001:10001"
+
+      - name: Run hardened container and verify HTTP contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_name="bondforge-api-smoke-${GITHUB_RUN_ID}"
+          cleanup() {
+            docker rm --force "$container_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run --detach \
+            --name "$container_name" \
+            --publish 127.0.0.1:18000:8000 \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            bondforge-api:ci
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --silent --show-error --fail http://127.0.0.1:18000/health >/tmp/bondforge-health.json; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            docker logs "$container_name"
+            echo "API did not become healthy within 60 seconds" >&2
+            exit 1
+          fi
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("/tmp/bondforge-health.json").read_text())
+          assert payload.get("status") == "healthy", payload
+          assert isinstance(payload.get("version"), str), payload
+          print(f"Health response verified: {payload}")
+          PY
+
+          curl --silent --show-error --dump-header /tmp/bondforge-headers.txt \
+            --output /dev/null http://127.0.0.1:18000/health
+          for header in \
+            "Cache-Control: no-store" \
+            "X-Content-Type-Options: nosniff" \
+            "X-Frame-Options: DENY" \
+            "Referrer-Policy: no-referrer"; do
+            grep --ignore-case --fixed-strings "$header" /tmp/bondforge-headers.txt
+          done
+
+          test "$(docker inspect --format '{{.Config.User}}' "$container_name")" = "10001:10001"
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$container_name")" = "true"
+          docker inspect --format '{{json .HostConfig.CapDrop}}' "$container_name" | grep --fixed-strings '"ALL"'
+          docker inspect --format '{{json .HostConfig.SecurityOpt}}' "$container_name" | grep --fixed-strings 'no-new-privileges:true'
