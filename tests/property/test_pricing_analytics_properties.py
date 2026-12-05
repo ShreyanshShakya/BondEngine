@@ -40,16 +40,25 @@ def _bond(face_value: int, coupon_rate: Decimal) -> Bond:
 @given(
     face_value=st.integers(min_value=100, max_value=100_000),
     coupon_rate=st.decimals(
-        min_value=Decimal("0.001"), max_value=Decimal("0.15"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.001"),
+        max_value=Decimal("0.15"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
     lower_yield=st.decimals(
-        min_value=Decimal("-0.005"), max_value=Decimal("0.15"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("-0.005"),
+        max_value=Decimal("0.15"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
     yield_spread=st.decimals(
-        min_value=Decimal("0.001"), max_value=Decimal("0.10"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.001"),
+        max_value=Decimal("0.10"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
 )
 def test_positive_cashflow_price_is_strictly_decreasing_in_yield(
@@ -77,12 +86,18 @@ def test_positive_cashflow_price_is_strictly_decreasing_in_yield(
 @given(
     face_value=st.integers(min_value=100, max_value=100_000),
     coupon_rate=st.decimals(
-        min_value=Decimal("0.001"), max_value=Decimal("0.15"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.001"),
+        max_value=Decimal("0.15"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
     yield_rate=st.decimals(
-        min_value=Decimal("-0.005"), max_value=Decimal("0.20"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("-0.005"),
+        max_value=Decimal("0.20"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
 )
 def test_reported_dirty_clean_accrued_identity_and_principal_conservation(
@@ -109,8 +124,11 @@ def test_reported_dirty_clean_accrued_identity_and_principal_conservation(
 @given(
     face_value=st.integers(min_value=100, max_value=50_000),
     coupon_rate=st.decimals(
-        min_value=Decimal("0.005"), max_value=Decimal("0.12"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.005"),
+        max_value=Decimal("0.12"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
     yield_rate=st.decimals(
         min_value=Decimal("0.001"), max_value=Decimal("0.15"), places=3,
