@@ -205,7 +205,7 @@ def test_official_calendar_api_rejects_dates_outside_dataset_coverage() -> None:
     client = TestClient(create_app(calendars=[official_calendar("US")]))
     payload = _pricing_payload()
     payload["bond"]["calendar"] = "US"
-    payload["bond"]["issue_date"] = "2026-01-01"
+    payload["bond"]["issue_date"] = "2024-01-01"
     payload["bond"]["maturity_date"] = "2028-01-03"
     payload["settlement_date"] = "2027-01-04"
 
