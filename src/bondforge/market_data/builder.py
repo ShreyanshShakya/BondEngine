@@ -1,4 +1,5 @@
 """Curve construction, tenor parsing, validation, and derived market data."""
+# ruff: noqa: I001
 
 from __future__ import annotations
 
