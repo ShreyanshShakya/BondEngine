@@ -181,9 +181,9 @@ This feature branch adds source-attributed, versioned JSON snapshots and a bound
 
 | Code | Exact scope | Source | Coverage |
 |---|---|---|---|
-| US | SIFMA-recommended full-day closes for US-dollar fixed-income markets; early closes are excluded from the holiday set | SIFMA | 2026–2027 |
-| UK | England and Wales bank holidays only | GOV.UK | 2026–2028 |
-| TARGET | ECB dates explicitly marked as TARGET closing days; other ECB public holidays are excluded | ECB | 2026–2028 |
+| US | SIFMA-recommended full-day closes for US-dollar fixed-income markets; early closes are excluded from the holiday set | SIFMA | 2024–2027 |
+| UK | England and Wales bank holidays only | GOV.UK | 2024–2028 |
+| TARGET | ECB dates explicitly marked as TARGET closing days; other ECB public holidays are excluded | ECB | 2024–2028 |
 
 Implementation contract:
 - Dataset files are packaged JSON resources with schema version, dataset version, source attribution, retrieval date, scope, coverage bounds and sorted ISO dates.
@@ -202,7 +202,7 @@ Independent source pages consulted: SIFMA holiday schedule, GOV.UK bank holidays
 |---|---|---|
 | Currency precision | Registry and Decimal rounding tests passed in merged CI | Broader currency-feed update governance remains operational work |
 | Day-count | Seven conventions; 86-case harness passed; 39 QuantLib-mapped numeric comparisons passed | No known pending day-count harness cases |
-| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; this PR adds source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2026–2027, UK 2026–2028, TARGET 2026–2028; ongoing annual source review and dataset extension remain required |
+| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; this PR adds source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2024–2027, UK 2024–2028, TARGET 2024–2028; ongoing annual source review and dataset extension remain required |
 | Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 8 |
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
