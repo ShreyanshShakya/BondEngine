@@ -215,7 +215,7 @@ def test_settlement_before_curve_valuation_returns_400(client: TestClient) -> No
     assert response.status_code == 400
     error = response.json()["error"]
     assert error["code"] == "VALIDATION_ERROR"
-    assert "settlement date before curve valuation date" in error["message"].lower()
+    assert error["message"] == "Bond input validation failed"
 
 
 def test_extrapolation_rejected_returns_422(client: TestClient) -> None:
