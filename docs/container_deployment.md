@@ -48,15 +48,23 @@ The current API creates an empty in-memory curve registry at process startup and
 
 ## Calendar bootstrap
 
-The Compose service sets `BONDFORGE_WEEKEND_ONLY_CALENDARS` to `CUSTOM` by default. Override it with a comma-separated list of calendar codes (`US`, `UK`, `TARGET`, `CUSTOM`) when starting Compose:
+The Compose service sets `BONDFORGE_WEEKEND_ONLY_CALENDARS` to `CUSTOM` by default. Override it with a comma-separated list of weekend-only calendar codes (`US`, `UK`, `TARGET`, `CUSTOM`) when starting Compose:
 
 ```bash
-BONDFORGE_WEEKEND_ONLY_CALENDARS="CUSTOM,US" docker compose up --build -d
+BONDFORGE_WEEKEND_ONLY_CALENDARS="CUSTOM" docker compose up --build -d
 ```
 
-Set the variable to an empty string to disable bootstrap calendars. In Python, passing `calendars=[]` to `create_app()` also explicitly disables them; passing populated `HolidayCalendar` objects overrides the environment setting.
+To load the bundled, source-attributed market datasets, set the separate `BONDFORGE_OFFICIAL_CALENDARS` variable:
 
-**Important financial limitation:** environment-created calendars contain weekend rules only and no public-holiday dates. The default `CUSTOM` calendar is suitable for local smoke tests and development, not for representing an authoritative US, UK, TARGET, or other market holiday schedule. Production integrations must inject calendars populated from an authoritative holiday source. The API intentionally does not invent or bundle incomplete holiday tables.
+```bash
+BONDFORGE_WEEKEND_ONLY_CALENDARS="CUSTOM" BONDFORGE_OFFICIAL_CALENDARS="US,UK,TARGET" docker compose up --build -d
+```
+
+The official dataset definitions and coverage are deliberately specific: US is SIFMA-recommended US-dollar fixed-income full closes (2024–2027), UK is England and Wales bank holidays (2024–2028), and TARGET is only the ECB dates marked as TARGET closing days (2024–2028). These are not NYSE, all-UK-jurisdiction, or all-ECB-public-holiday calendars. Early closes are not encoded as holidays.
+
+Do not select the same code in both environment variables. Set either variable to an empty string to disable that bootstrap. In Python, passing `calendars=[]` to `create_app()` explicitly disables both settings; explicit populated `HolidayCalendar` injection overrides them.
+
+**Coverage boundary:** official calendars fail closed with HTTP 422 / `CALENDAR_DATA_OUT_OF_RANGE` outside their published date range. Schedule generation adjusts every coupon payment date, including dates before settlement, so the entire schedule must fit within the dataset coverage. Extend the versioned data files before pricing a schedule that crosses a boundary. These bundled snapshots require annual source review and do not update automatically.
 
 ## Configuration and observability
 

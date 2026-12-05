@@ -7,7 +7,13 @@ from .analytics import (
     calculate_analytics,
     solve_yield,
 )
-from .calendars import HolidayCalendar, adjust_business_day, standard_calendar
+from .calendars import (
+    CalendarDataRangeError,
+    HolidayCalendar,
+    adjust_business_day,
+    official_calendar,
+    standard_calendar,
+)
 from .demand import DemandElasticityParameters, ElasticityResult, calculate_demand_elasticity
 from .instruments import Bond
 from .market_data import (
@@ -36,6 +42,7 @@ __all__ = [
     "AnalyticsResult",
     "Bond",
     "CashFlow",
+    "CalendarDataRangeError",
     "ContractualCouponPeriod",
     "CurveIdentity",
     "CurveNode",
@@ -55,6 +62,7 @@ __all__ = [
     "calculate_analytics",
     "calculate_demand_elasticity",
     "generate_coupon_schedule",
+    "official_calendar",
     "price_bond",
     "price_bond_from_curve",
     "solve_yield",

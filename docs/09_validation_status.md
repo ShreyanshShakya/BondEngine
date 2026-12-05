@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-06  
-**Repository baseline:** `main` at PR #53 merge commit `b79d20edc290c71866860a074bce1a6d5b2953c8`; the configured Phase 8 validation baseline and subsequent calendar-bootstrap and demand-elasticity extensions are merged.
+**Repository baseline:** `main` at PR #54 merge commit `d65eba4442d1f947f0c7037d92fcc22e1a095710`; the configured Phase 8 validation baseline and subsequent calendar-bootstrap and demand-elasticity extensions are merged.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -174,13 +174,46 @@ All merge-triggered workflows passed on the PR #53 merge commit:
 
 The 455-test result is the latest verified package-suite count on the PR #53 merge commit. Seven skipped tests are not counted as passes. The dedicated day-count workflow remains a separate validation scope; it does not establish comprehensive QuantLib validation of pricing, curves, yield solving or analytics.
 
+
+### Official holiday calendar datasets — implementation proposed in this PR
+
+PR #55 adds source-attributed, versioned JSON snapshots and a bounded loader. The implementation is CI-validated on PR head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`; PR #55 remains open and is not yet merged.
+
+| Code | Exact scope | Source | Coverage |
+|---|---|---|---|
+| US | SIFMA-recommended full-day closes for US-dollar fixed-income markets; early closes are excluded from the holiday set | SIFMA | 2024–2027 |
+| UK | England and Wales bank holidays only | GOV.UK | 2024–2028 |
+| TARGET | ECB dates explicitly marked as TARGET closing days; other ECB public holidays are excluded | ECB | 2024–2028 |
+
+Implementation contract:
+- Dataset files are packaged JSON resources with schema version, dataset version, source attribution, retrieval date, scope, coverage bounds and sorted ISO dates.
+- `official_calendar(code)` returns an immutable `HolidayCalendar` with source/version/coverage metadata.
+- A date outside the bundled range raises `CalendarDataRangeError`; no weekend-only fallback is used for a bounded official calendar.
+- API bootstrap is opt-in through `BONDFORGE_OFFICIAL_CALENDARS`; existing weekend-only bootstrap remains separate. Explicit calendar injection takes precedence.
+- The current coverage is intentionally finite. Every adjusted payment date in a schedule must fall inside the selected official calendar's range; dataset expansion is required before using schedules that cross a boundary.
+- The SIFMA data represents recommended US-dollar fixed-income market full closes, not NYSE trading days or a statutory federal holiday list. Early closes remain business days for this boolean calendar API, consistent with SIFMA's note that early closes do not change settlement closing times.
+- UK data is England and Wales only. TARGET data includes only ECB entries explicitly marked as TARGET closing days.
+
+Independent source pages consulted: SIFMA holiday schedule and archive, GOV.UK bank holidays, and the ECB public-holiday page.
+PR #55 CI evidence on tested head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Tests (Python 3.12) | [47563796244](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796244) | Success; **468 passed, 7 skipped, 4 warnings**; Ruff lint/format, core/API strict Mypy, distribution build, wheel resource inspection and clean-install imports passed |
+| Day-count validation | [47563796111](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796111) | Success; package suite **576 passed, 4 warnings**; dedicated day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed) |
+| Container Build | [47563796080](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796080) | Success; API image build and smoke test passed |
+| Performance benchmarks | [47563796132](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796132) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed |
+
+The Tests workflow's wheel inspection explicitly verifies all three JSON holiday resources are present in the built wheel; the clean-install check loads each calendar from the installed wheel. These results are scoped to the exact PR head above. Any subsequent code changes require fresh CI evidence before merge.
+
+
 ## 3. Functional and reference-validation coverage
 
 | Area | Current evidence | Remaining limitation |
 |---|---|---|
 | Currency precision | Registry and Decimal rounding tests passed in merged CI | Broader currency-feed update governance remains operational work |
 | Day-count | Seven conventions; 86-case harness passed; 39 QuantLib-mapped numeric comparisons passed | No known pending day-count harness cases |
-| Calendars and schedules | Runtime tests passed; schedule reference cases were included in the Phase 2C QuantLib-enabled run; configurable weekend-only bootstrap is merged for US, UK, TARGET and CUSTOM codes | Bootstrap contains weekends only; official market-holiday datasets and calendar-specific observance rules are not bundled |
+| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; this PR adds source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2024–2027, UK 2024–2028, TARGET 2024–2028; ongoing annual source review and dataset extension remain required |
 | Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 8 |
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
@@ -217,7 +250,7 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 
 The configured final Phase 8 validation pass is complete on the commit recorded above. The following remain planned or explicitly deferred:
 1. Target-environment production readiness: external identity, TLS/ingress, rate limiting, durable curve state, monitoring, backup/recovery, operational ownership and environment-specific security review. The merged container baseline and runbook are not substitutes for these controls.
-2. Official holiday datasets and market-specific observance rules for supported markets. The US/UK/TARGET bootstrap currently provides weekends only; the calendar code alone does not make it an official market calendar.
+2. Extend official holiday datasets beyond their initial coverage and review source changes annually; US/UK/TARGET weekend-only bootstrap remains available separately for development.
 3. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 4. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
 

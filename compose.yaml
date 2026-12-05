@@ -6,6 +6,7 @@ services:
     image: bondforge-api:local
     environment:
       BONDFORGE_WEEKEND_ONLY_CALENDARS: ${BONDFORGE_WEEKEND_ONLY_CALENDARS-CUSTOM}
+      BONDFORGE_OFFICIAL_CALENDARS: ${BONDFORGE_OFFICIAL_CALENDARS-}
     init: true
     restart: unless-stopped
     ports:

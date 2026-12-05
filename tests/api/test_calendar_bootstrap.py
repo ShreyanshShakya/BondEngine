@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,7 +11,7 @@ from bondforge.api.app import create_app
 from bondforge.enums import CalendarCode
 
 
-def _pricing_payload() -> dict[str, object]:
+def _pricing_payload() -> dict[str, Any]:
     return {
         "bond": {
             "bond_id": "DOCKER-BOOTSTRAP-001",
@@ -35,6 +37,7 @@ def test_default_app_bootstraps_custom_weekend_only_calendar(
 ) -> None:
     """A default app is usable for CUSTOM-calendar requests without extra wiring."""
     monkeypatch.delenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", raising=False)
+    monkeypatch.delenv("BONDFORGE_OFFICIAL_CALENDARS", raising=False)
     app = create_app()
 
     assert CalendarCode.CUSTOM in app.state.calendar_provider
@@ -62,6 +65,7 @@ def test_empty_environment_value_disables_default_calendar_bootstrap(
 ) -> None:
     """An explicitly empty setting disables environment bootstrap."""
     monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "")
     assert len(create_app().state.calendar_provider) == 0
 
 
@@ -144,3 +148,68 @@ def test_default_app_resolves_calendar_before_missing_curve() -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "CURVE_NOT_FOUND"
+
+
+def test_environment_can_bootstrap_official_market_calendars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Official datasets can be selected explicitly without weekend-only aliases."""
+    monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "CUSTOM")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "US, UK, TARGET")
+
+    provider = create_app().state.calendar_provider
+
+    assert len(provider) == 4
+    assert provider.get(CalendarCode.US).holidays
+    assert provider.get(CalendarCode.UK).holidays
+    assert provider.get(CalendarCode.TARGET).holidays
+
+
+def test_explicit_calendar_injection_overrides_both_environment_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Explicit injection bypasses both weekend-only and official bootstrap."""
+    monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "CUSTOM")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "US")
+
+    provider = create_app(calendars=[]).state.calendar_provider
+
+    assert len(provider) == 0
+
+
+def test_official_bootstrap_rejects_custom_calendar_code(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CUSTOM requires explicit caller-provided dates, not an official dataset."""
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "CUSTOM")
+
+    with pytest.raises(ValueError, match="Invalid official calendar code"):
+        create_app()
+
+
+def test_same_calendar_cannot_be_bootstrapped_twice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The provider rejects a code selected as both weekend-only and official."""
+    monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "US")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "US")
+
+    with pytest.raises(ValueError, match="Duplicate calendar code"):
+        create_app()
+
+
+def test_official_calendar_api_rejects_dates_outside_dataset_coverage() -> None:
+    """A request beyond bundled dates returns a documented client error."""
+    from bondforge.calendars import official_calendar
+
+    client = TestClient(create_app(calendars=[official_calendar("US")]))
+    payload = _pricing_payload()
+    payload["bond"]["calendar"] = "US"
+    payload["bond"]["issue_date"] = "2024-01-01"
+    payload["bond"]["maturity_date"] = "2028-01-03"
+    payload["settlement_date"] = "2027-01-04"
+
+    response = client.post("/v1/pricing", json=payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "CALENDAR_DATA_OUT_OF_RANGE"

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from bondforge.calendars import CalendarDataRangeError
 from bondforge.exceptions import (
     BondForgeError,
     BondValidationError,
@@ -184,6 +185,19 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     # Domain-specific exception handlers (subclass-specific first)
+
+    @app.exception_handler(CalendarDataRangeError)
+    async def calendar_data_range_handler(
+        request: Request, exc: CalendarDataRangeError
+    ) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        return _create_error_response(
+            code="CALENDAR_DATA_OUT_OF_RANGE",
+            message="Requested date is outside the bundled calendar data coverage",
+            request_id=request_id,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
+
     @app.exception_handler(CalendarNotFoundError)
     async def calendar_not_found_handler(
         request: Request, exc: CalendarNotFoundError

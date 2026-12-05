@@ -62,7 +62,9 @@ The current health endpoint is a process-level check, not a readiness contract f
 
 The current application initializes an empty in-memory curve registry. The default Docker configuration bootstraps a weekend-only `CUSTOM` calendar through `BONDFORGE_WEEKEND_ONLY_CALENDARS`; calendar and curve registries are process-local, and there is no public curve-management or durable persistence endpoint.
 
-The bootstrap setting accepts comma-separated calendar codes (`US`, `UK`, `TARGET`, `CUSTOM`). These generated calendars contain weekend rules only, not official public holidays. They support local smoke tests; production deployments must inject complete, authoritative holiday calendars. An empty environment value disables bootstrap. Explicit `create_app(calendars=...)` injection takes precedence over the environment.
+The weekend-only bootstrap setting accepts comma-separated calendar codes (`US`, `UK`, `TARGET`, `CUSTOM`) and remains intended for local smoke tests. The separate `BONDFORGE_OFFICIAL_CALENDARS` setting can load bundled, bounded datasets: US SIFMA fixed-income full closes (2024–2027), UK England and Wales bank holidays (2024–2028), and TARGET ECB closing days (2024–2028). Do not select the same code in both settings. Explicit `create_app(calendars=...)` injection takes precedence over both.
+
+Official datasets fail closed outside their coverage with `CALENDAR_DATA_OUT_OF_RANGE` (HTTP 422). Since schedule generation adjusts every coupon payment date, the entire schedule must fit within the selected dataset's coverage, including dates before settlement. Extend the source-backed dataset before pricing bonds whose issue/maturity schedule crosses the coverage boundary. The files are snapshots, not auto-updating feeds; assign an owner to review SIFMA, GOV.UK and ECB sources and version annual updates. SIFMA early closes are not encoded as holidays.
 
 Consequences:
 

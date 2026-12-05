@@ -36,7 +36,7 @@ pip install -e ".[api,dev]"
 
 ```python
 from bondforge.api.app import create_app
-from bondforge.calendars import standard_calendar
+from bondforge.calendars import official_calendar, standard_calendar
 from bondforge.market_data import CurveRegistry
 
 app = create_app(
@@ -46,17 +46,18 @@ app = create_app(
 ```
 
 Both arguments are optional. When omitted, the application creates a new
-in-memory `CurveRegistry` and bootstraps weekend-only calendars from the
-`BONDFORGE_WEEKEND_ONLY_CALENDARS` environment variable (default: `CUSTOM`).
-The value is a comma-separated list of `US`, `UK`, `TARGET`, and `CUSTOM`.
-An empty value disables bootstrap. Passing an explicit `calendars` iterable,
-including `calendars=[]`, takes precedence over the environment setting.
+in-memory `CurveRegistry`, bootstraps weekend-only calendars from
+`BONDFORGE_WEEKEND_ONLY_CALENDARS` (default: `CUSTOM`), and optionally loads
+bundled market datasets named by `BONDFORGE_OFFICIAL_CALENDARS` (default: empty).
+Both settings accept comma-separated calendar codes. Explicit `calendars`
+injection, including `calendars=[]`, takes precedence over both settings.
 
-Environment-created calendars contain weekend rules only; they do not include
-official public holidays. They are intended for local development and smoke
-tests. Production callers must inject `HolidayCalendar` instances populated
-from authoritative holiday data. The application does not bundle incomplete
-market holiday tables.
+The official datasets are bounded and source-attributed: US SIFMA fixed-income
+full closes (2024–2027), UK England and Wales bank holidays (2024–2028), and
+TARGET dates explicitly marked as closing days by the ECB (2024–2028). A date
+outside a dataset's coverage returns `CALENDAR_DATA_OUT_OF_RANGE` (HTTP 422).
+The caller must ensure every adjusted payment date is within the selected
+dataset's coverage. Weekend-only bootstrap remains unsuitable for production.
 
 The module also exposes a default `app` instance for Uvicorn:
 
@@ -172,7 +173,8 @@ codes. Its internal mapping is wrapped in `MappingProxyType`, so registrations
 cannot be mutated after construction.
 
 A lookup for an unregistered code raises `CalendarNotFoundError`, which the
-HTTP layer maps to `404 CALENDAR_NOT_FOUND`.
+HTTP layer maps to `404 CALENDAR_NOT_FOUND`. A date outside a bounded official
+dataset raises `CalendarDataRangeError`, mapped to `422 CALENDAR_DATA_OUT_OF_RANGE`.
 
 ### CurveRegistry
 
@@ -222,6 +224,7 @@ The current foundation maps implemented exceptions as follows:
 | `InvalidCurrencyError` | 400 | `INVALID_CURRENCY` |
 | `UnsupportedCurrencyError` | 400 | `UNSUPPORTED_CURRENCY` |
 | `CalendarNotFoundError` | 404 | `CALENDAR_NOT_FOUND` |
+| `CalendarDataRangeError` | 422 | `CALENDAR_DATA_OUT_OF_RANGE` |
 | `CurveNotFoundError` | 404 | `CURVE_NOT_FOUND` |
 | `CurveValidationError` | 400 | `CURVE_VALIDATION_ERROR` |
 | `ExtrapolationError` | 422 | `EXTRAPOLATION_ERROR` |

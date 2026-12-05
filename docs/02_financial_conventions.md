@@ -336,12 +336,16 @@ return adjusted
 
 ### 4.1 Supported Calendar Codes
 
-| Code | Name | Weekend Days | Source |
-|------|------|--------------|--------|
-| `US` | United States | Sat(5), Sun(6) | Federal Reserve |
-| `UK` | United Kingdom | Sat(5), Sun(6) | Bank of England |
-| `TARGET` | Eurozone TARGET | Sat(5), Sun(6) | ECB |
-| `CUSTOM` | User-defined | Configurable | User-supplied |
+All built-in calendars use Saturday (5) and Sunday (6) as weekend days. The bundled official datasets have explicit coverage bounds and source-specific definitions:
+
+| Code | Dataset definition | Source | Bundled coverage |
+|------|--------------------|--------|------------------|
+| `US` | US-dollar fixed-income market full-day close recommendations; early closes are not holidays | SIFMA | 2024–2027 |
+| `UK` | England and Wales bank holidays; excludes Scotland and Northern Ireland | GOV.UK | 2024–2028 |
+| `TARGET` | Only ECB dates explicitly marked as TARGET closing days | ECB | 2024–2028 |
+| `CUSTOM` | Caller-defined holidays and weekend days | Caller | Unbounded unless caller supplies its own policy |
+
+These codes are not generic country calendars. In particular, US is not the NYSE calendar, UK is not a combined calendar for all UK jurisdictions, and TARGET closures are not the same as all ECB public holidays.
 
 ### 4.2 Calendar JSON Format
 
@@ -383,14 +387,20 @@ Business-Day Adjustment (apply_convention)
 
 **Implementation rule:** Calendar management is separate from business-day adjustment logic. New calendars are added by registering JSON files without modifying pricing code.
 
-### 4.4 Initial Holiday Coverage
+### 4.4 Bundled Dataset Coverage and Runtime Contract
 
-- **US**: Federal holidays 2024–2030 (observed dates)
-- **UK**: Bank holidays 2024–2030
-- **TARGET**: ECB holidays 2024–2030
-- **CUSTOM**: Empty by default; user supplies all holidays
+The package includes JSON datasets under `src/bondforge/resources/holidays/`. Each dataset records its schema version, calendar code, dataset version, coverage interval, source name, source URL, retrieval date, scope, and sorted ISO holiday dates.
 
-**Disclaimer:** Calendars are provided for testing and development. Production use requires validation against official sources.
+- **US**: SIFMA-recommended full-day closes for US-dollar fixed-income markets, 2024–2027.
+- **UK**: England and Wales bank holidays, 2024–2028.
+- **TARGET**: ECB calendar entries explicitly marked as TARGET closing days, 2024–2028.
+- **CUSTOM**: No bundled dataset; callers provide holiday dates and weekend rules.
+
+Use `official_calendar(code)` to load a bundled dataset. The returned immutable `HolidayCalendar` exposes `valid_from`, `valid_through`, `data_source`, and `data_version`. A business-day query outside the dataset's coverage raises `CalendarDataRangeError`; it does not silently assume that an unlisted date is a business day. This also means a bond schedule using an official calendar must have all adjusted payment dates within that calendar's coverage. Extend the datasets before pricing schedules that cross the supported boundary.
+
+The API can explicitly bootstrap bundled calendars using `BONDFORGE_OFFICIAL_CALENDARS=US,UK,TARGET`. The existing `BONDFORGE_WEEKEND_ONLY_CALENDARS` setting remains separate and weekend-only. Selecting the same code in both settings is rejected. Explicit `create_app(calendars=...)` injection overrides both settings.
+
+**Operational rule:** Holiday files are versioned source snapshots, not self-updating feeds. Review the source before each annual update, record the retrieval date and source scope, update the coverage interval, and add independent date-level regression cases. SIFMA recommendations may change; they are not statutory guarantees. Early-close information is not represented by the boolean business-day API.
 
 ---
 

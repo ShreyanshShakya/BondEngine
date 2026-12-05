@@ -622,6 +622,7 @@ class ErrorDetail(BaseModel):
 | `SOLVER_DID_NOT_CONVERGE` | 422 | Yield solver failed |
 | `CALCULATION_ERROR` | 500 | Internal calculation failure |
 | `CALENDAR_NOT_FOUND` | 404 | Calendar code not registered |
+| `CALENDAR_DATA_OUT_OF_RANGE` | 422 | Requested date is outside the bundled official calendar dataset coverage |
 | `CURVE_NOT_FOUND` | 404 | Discount curve ID not found |
 | `CURVE_VALIDATION_ERROR` | 400 | Curve validation failed |
 | `MISSING_CURVE_ID` | 400 | discount_curve_id required for CURVE_BASED |
