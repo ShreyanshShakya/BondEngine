@@ -22,7 +22,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5B | Yield-based fixed-rate/zero-coupon pricing endpoint `POST /v1/pricing` | Implemented and merged (PR #25) |
 | Phase 5C | Curve-based pricing API | Implemented and merged (PR #27) |
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
-| Phase 6 | Batch processing | Planned |
+| Phase 6 | Ordered yield-based batch pricing API | In progress on `feat/phase-6-batch-processing`; CI evidence pending |
 | Phase 7 | Final validation and production hardening | Planned |
 
 ## 2. Latest verified CI evidence
