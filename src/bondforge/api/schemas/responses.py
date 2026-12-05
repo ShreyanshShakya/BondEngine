@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 MonetaryString = Annotated[str, Field(..., description="Monetary value as decimal string")]
+
+
 class HealthResponse(BaseModel):
     """Health check response."""
 
