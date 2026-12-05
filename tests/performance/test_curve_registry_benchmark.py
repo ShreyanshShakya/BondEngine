@@ -84,4 +84,3 @@ def test_curve_registry_list_snapshot_benchmark(
         iterations=1,
         warmup_rounds=1,
     )
-
