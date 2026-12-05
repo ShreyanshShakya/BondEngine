@@ -60,7 +60,7 @@ To load the bundled, source-attributed market datasets, set the separate `BONDFO
 BONDFORGE_WEEKEND_ONLY_CALENDARS="CUSTOM" BONDFORGE_OFFICIAL_CALENDARS="US,UK,TARGET" docker compose up --build -d
 ```
 
-The official dataset definitions and coverage are deliberately specific: US is SIFMA-recommended US-dollar fixed-income full closes (2026–2027), UK is England and Wales bank holidays (2026–2028), and TARGET is only the ECB dates marked as TARGET closing days (2026–2028). These are not NYSE, all-UK-jurisdiction, or all-ECB-public-holiday calendars. Early closes are not encoded as holidays.
+The official dataset definitions and coverage are deliberately specific: US is SIFMA-recommended US-dollar fixed-income full closes (2024–2027), UK is England and Wales bank holidays (2024–2028), and TARGET is only the ECB dates marked as TARGET closing days (2024–2028). These are not NYSE, all-UK-jurisdiction, or all-ECB-public-holiday calendars. Early closes are not encoded as holidays.
 
 Do not select the same code in both environment variables. Set either variable to an empty string to disable that bootstrap. In Python, passing `calendars=[]` to `create_app()` explicitly disables both settings; explicit populated `HolidayCalendar` injection overrides them.
 
