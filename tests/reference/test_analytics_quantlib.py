@@ -70,8 +70,6 @@ def test_fixed_rate_duration_and_convexity_match_quantlib():
         ql.Compounded,
         ql.Semiannual,
         ql.Duration.Macaulay,
-        False,
-        qdate(settlement),
         qdate(settlement),
     )
     ql_convexity = ql.BondFunctions.convexity(
@@ -80,8 +78,6 @@ def test_fixed_rate_duration_and_convexity_match_quantlib():
         day_counter,
         ql.Compounded,
         ql.Semiannual,
-        False,
-        qdate(settlement),
         qdate(settlement),
     )
     assert ours.macaulay_duration == pytest.approx(ql_macaulay, abs=1e-8)
