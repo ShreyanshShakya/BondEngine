@@ -166,3 +166,24 @@ def test_domain_exception_mapping_and_message_safety(
     assert payload["message"] == safe_message
     assert "PRIVATE_" not in payload["message"]
     assert payload["request_id"] == response.headers["X-Request-ID"]
+
+
+
+def test_unexpected_error_response_has_request_id_header() -> None:
+    """ServerErrorMiddleware responses retain the correlation ID header."""
+    app = create_app()
+
+    def raise_unexpected_error() -> None:
+        raise RuntimeError("PRIVATE_TRACE_DETAIL")
+
+    app.add_api_route("/test/unexpected-error", raise_unexpected_error, methods=["GET"])
+    request_id = "correlation-test-123"
+    response = TestClient(app, raise_server_exceptions=False).get(
+        "/test/unexpected-error",
+        headers={"X-Request-ID": request_id},
+    )
+
+    assert response.status_code == 500
+    assert response.headers["X-Request-ID"] == request_id
+    assert response.json()["error"]["request_id"] == request_id
+    assert "PRIVATE_TRACE_DETAIL" not in response.text
