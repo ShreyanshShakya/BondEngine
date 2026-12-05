@@ -30,17 +30,21 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         incoming_id = request.headers.get(REQUEST_ID_HEADER)
 
         # Validate and normalize
-        if incoming_id and REQUEST_ID_PATTERN.fullmatch(incoming_id):
+        if incoming_id is not None and REQUEST_ID_PATTERN.fullmatch(incoming_id):
             request_id = incoming_id
         else:
-            # Generate new UUID4
             request_id = str(uuid4())
-            # Log invalid ID (only when supplied and invalid, not when missing)
-            if incoming_id:
+            if incoming_id is not None:
+                if not incoming_id:
+                    reason = "empty"
+                elif len(incoming_id) > 64:
+                    reason = "too_long"
+                else:
+                    reason = "invalid_characters"
+                # Never log the untrusted header value.
                 logger.warning(
-                    "Invalid X-Request-ID header: %s. Generated replacement request ID: %s",
-                    "invalid characters",
-                    request_id,
+                    "Rejected invalid X-Request-ID header",
+                    extra={"request_id": request_id, "reason": reason},
                 )
 
         # Store in request state
