@@ -1,4 +1,4 @@
-"""Request ID middleware for request correlation."""
+"""Request ID and response security middleware."""
 
 from __future__ import annotations
 
@@ -11,25 +11,30 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
-# Module logger
 logger = logging.getLogger(__name__)
 
-# Request ID validation pattern
 REQUEST_ID_PATTERN = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 REQUEST_ID_HEADER = "X-Request-ID"
 REQUEST_ID_STATE_KEY = "request_id"
 
+# API responses contain financial inputs/results and should not be cached by
+# browsers or intermediary shared caches.
+SECURITY_RESPONSE_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
-    """Middleware to generate and propagate request correlation IDs."""
+    """Propagate request IDs and apply baseline response security headers."""
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        # Read incoming request ID
         incoming_id = request.headers.get(REQUEST_ID_HEADER)
 
-        # Validate and normalize
         if incoming_id is not None and REQUEST_ID_PATTERN.fullmatch(incoming_id):
             request_id = incoming_id
         else:
@@ -47,14 +52,12 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
                     extra={"request_id": request_id, "reason": reason},
                 )
 
-        # Store in request state
         request.state.request_id = request_id
-
-        # Process request
         response = await call_next(request)
 
-        # Add request ID to response headers
         response.headers[REQUEST_ID_HEADER] = request_id
+        for header, value in SECURITY_RESPONSE_HEADERS.items():
+            response.headers[header] = value
 
         return response
 
