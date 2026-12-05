@@ -11,7 +11,11 @@ from bondforge.enums import CalendarCode
 @pytest.mark.parametrize(
     ("code", "expected_name", "expected_end"),
     [
-        (CalendarCode.US, "US Fixed Income (SIFMA full-close recommendations)", date(2027, 12, 31)),
+        (
+            CalendarCode.US,
+            "US Fixed Income (SIFMA full-close recommendations)",
+            date(2027, 12, 31),
+        ),
         (CalendarCode.UK, "UK England and Wales Bank Holidays", date(2028, 12, 31)),
         (CalendarCode.TARGET, "TARGET closing days", date(2028, 12, 31)),
     ],
