@@ -1,6 +1,6 @@
 # BondForge – High-Precision Bond Pricing Engine
 
-[![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Phase](https://img.shields.io/badge/Status-Post--Phase%208%20Validation-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
@@ -181,7 +181,7 @@ make run
 
 The script builds the image, waits for the health endpoint, calls POST /v1/pricing using examples/sample_pricing_request.json, checks the response and verifies dirty price = clean price + accrued interest. Docker and Make are required. The CI container workflow runs this same command.
 
-The evaluator can inspect the API contract at http://127.0.0.1:18080/docs while the demonstration is running. The script removes its demo container on exit.
+The evaluator can inspect the API contract at http://127.0.0.1:18080/docs while the demonstration is running. The script removes its demo container on exit. The exact runtime and development dependency versions are recorded in requirements-runtime.lock and requirements-dev.lock; the Docker base image is pinned by digest.
 
 **Assignment report:** [SUBMISSION.md](SUBMISSION.md) (complete the roll number and frozen commit SHA before submission).
 
