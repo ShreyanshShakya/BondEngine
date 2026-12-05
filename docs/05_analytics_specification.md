@@ -365,12 +365,12 @@ class AnalyticsResult:
 ```python
 @dataclass
 class ElasticityResult:
-    reference_price: str
-    reference_quantity: str
-    elasticity: str
-    current_price: str
-    implied_quantity: str
-    revenue_at_current: str
+    reference_price: Decimal
+    reference_quantity: Decimal
+    elasticity: Decimal
+    current_price: Decimal
+    implied_quantity: Decimal
+    revenue_at_current: Decimal
     # No optimal_price - no interior maximum for constant elasticity
 ```
 
