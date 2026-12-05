@@ -27,8 +27,8 @@ def test_official_dataset_metadata_and_coverage(
 
     assert calendar.name == expected_name
     assert calendar.data_source is not None
-    assert calendar.data_version == "2026.1"
-    assert calendar.valid_from == date(2026, 1, 1)
+    assert calendar.data_version == "2026.2"
+    assert calendar.valid_from == date(2024, 1, 1)
     assert calendar.valid_through == expected_end
     assert calendar.holidays
 
@@ -36,6 +36,8 @@ def test_official_dataset_metadata_and_coverage(
 def test_us_sifma_full_closes_and_early_close_treatment() -> None:
     calendar = official_calendar("US")
 
+    assert not calendar.is_business_day(date(2024, 1, 15))
+    assert not calendar.is_business_day(date(2025, 4, 18))
     assert not calendar.is_business_day(date(2026, 1, 19))
     assert not calendar.is_business_day(date(2027, 3, 26))
     # SIFMA's 2026 Good Friday recommendation is an early close, not a full close.
@@ -45,6 +47,7 @@ def test_us_sifma_full_closes_and_early_close_treatment() -> None:
 def test_uk_calendar_uses_england_and_wales_bank_holidays() -> None:
     calendar = official_calendar("UK")
 
+    assert not calendar.is_business_day(date(2024, 3, 29))
     assert not calendar.is_business_day(date(2026, 4, 3))
     assert not calendar.is_business_day(date(2027, 12, 28))
     assert calendar.is_business_day(date(2027, 3, 17))
@@ -53,6 +56,7 @@ def test_uk_calendar_uses_england_and_wales_bank_holidays() -> None:
 def test_target_uses_only_ecb_marked_target_closing_days() -> None:
     calendar = official_calendar("TARGET")
 
+    assert not calendar.is_business_day(date(2024, 3, 29))
     assert not calendar.is_business_day(date(2027, 3, 26))
     assert not calendar.is_business_day(date(2027, 3, 29))
     # Ascension Day is an ECB public holiday but is not marked as a TARGET close.
