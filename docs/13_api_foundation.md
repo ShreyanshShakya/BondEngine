@@ -45,9 +45,18 @@ app = create_app(
 )
 ```
 
-Both arguments are optional. When omitted, the application receives an empty
-calendar provider and a new in-memory `CurveRegistry`. No implicit weekend-only
-calendar is created.
+Both arguments are optional. When omitted, the application creates a new
+in-memory `CurveRegistry` and bootstraps weekend-only calendars from the
+`BONDFORGE_WEEKEND_ONLY_CALENDARS` environment variable (default: `CUSTOM`).
+The value is a comma-separated list of `US`, `UK`, `TARGET`, and `CUSTOM`.
+An empty value disables bootstrap. Passing an explicit `calendars` iterable,
+including `calendars=[]`, takes precedence over the environment setting.
+
+Environment-created calendars contain weekend rules only; they do not include
+official public holidays. They are intended for local development and smoke
+tests. Production callers must inject `HolidayCalendar` instances populated
+from authoritative holiday data. The application does not bundle incomplete
+market holiday tables.
 
 The module also exposes a default `app` instance for Uvicorn:
 
