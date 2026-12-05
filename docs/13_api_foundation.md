@@ -1,10 +1,13 @@
-# BondForge API Foundation
+# BondForge API Foundation and Pricing Integration
 
 ## 1. Scope and architecture
 
-Phase 5A adds a thin FastAPI adapter around the existing synchronous BondForge
-engine. It does not implement pricing, yield-solving, analytics, curve-management,
-batch, authentication, persistence, or market-data endpoints.
+Phase 5A established the FastAPI application, dependency-injection, request
+correlation, health, and standardized error-handling foundation. Phase 5B adds
+the first financial endpoint, yield-based single-bond pricing, as a thin adapter
+around the existing synchronous BondForge pricing engine. Yield solving,
+analytics, curve-management, batch, authentication, persistence, and
+market-data endpoints remain deferred.
 
 FastAPI and Uvicorn are optional dependencies. Importing `bondforge` and using
 the core financial modules does not require either package. Importing
@@ -56,7 +59,7 @@ Importing `bondforge.api.app` without the API extra raises the normal
 `ModuleNotFoundError` for the missing optional dependency. This does not affect
 imports of the core `bondforge` package.
 
-## 4. Implemented endpoint
+## 4. Implemented endpoints
 
 ### `GET /health`
 
@@ -71,6 +74,23 @@ Returns HTTP 200 with the package version:
 
 The endpoint is a process-level liveness response. It does not perform financial
 calculations or external dependency checks.
+
+### `POST /v1/pricing`
+
+Calculates a fixed-rate or zero-coupon bond price from a supplied yield. The
+request schema validates finite decimal-string inputs, instrument/coupon
+consistency, periodic-compounding yield domain, and ex-coupon limits. The
+service resolves the caller-registered calendar and delegates all financial
+calculations to `bondforge.pricing.price_bond()`.
+
+The response uses typed `PricingResponse` and `CashFlowResponse` models.
+Monetary values and year fractions are serialized as strings. Dirty price and
+accrued interest are rounded by the core currency registry; clean price is
+derived from those rounded values, preserving
+`dirty_price = clean_price + accrued_interest`.
+
+See [Phase 5B pricing API implementation](14_pricing_api_implementation.md)
+for the request/response contract, validation rules, and milestone scope.
 
 ## 5. Dependency injection
 
@@ -161,7 +181,7 @@ calculation code, it must offload that call with
 
 The following are outside Phase 5A:
 
-- Pricing, yield-solving, analytics, curve-management, and batch endpoints
+- Yield-solving, analytics, curve-management, and batch endpoints
 - Authentication and authorization
 - CORS policy and rate limiting
 - Database persistence
