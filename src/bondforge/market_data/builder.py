@@ -126,7 +126,12 @@ def _discount_from_zero(rate: float, time: float, compounding: CompoundingFreque
             raise ValueError(
                 f"zero rate {rate} is outside the {compounding.value} compounding domain"
             )
-        value = base ** (-periods * time)
+        try:
+            value = base ** (-periods * time)
+        except OverflowError as exc:
+            raise ValueError(
+                "zero-rate quote produces discount-factor overflow"
+            ) from exc
     if not math.isfinite(value) or value <= 0:
         raise ValueError("zero-rate quote produces a non-finite or non-positive discount factor")
     return value
@@ -142,7 +147,10 @@ def _implied_zero_rate(
     periods = _periods(compounding)
     if periods is None:
         raise ValueError("unsupported compounding convention")
-    return periods * (discount_factor ** (-1.0 / (periods * time)) - 1.0)
+    try:
+        return periods * (discount_factor ** (-1.0 / (periods * time)) - 1.0)
+    except OverflowError as exc:
+        raise ValueError("discount factor implies a zero-rate overflow") from exc
 
 
 def _normalize_node(raw: CurveNodeLike) -> CurveNodeInput:
@@ -326,7 +334,11 @@ def _build_curve(
                     CurveValidationIssue("NON_POSITIVE_DF", "discount factors must be positive")
                 )
                 break
-            zero_rates_list.append(_implied_zero_rate(df, time, selected_compounding))
+            try:
+                zero_rates_list.append(_implied_zero_rate(df, time, selected_compounding))
+            except (ValueError, OverflowError) as exc:
+                issues.append(CurveValidationIssue("INVALID_VALUE", str(exc)))
+                break
         zero_rates = tuple(zero_rates_list)
 
     if selected_type is CurveType.ZERO_RATES and any(
@@ -349,11 +361,17 @@ def _build_curve(
     periods = _periods(selected_compounding)
     for index in range(len(discount_factors) - 1):
         dt = times[index + 1] - times[index]
-        ratio = discount_factors[index] / discount_factors[index + 1]
-        if periods is None:
-            forward = math.log(ratio) / dt
-        else:
-            forward = periods * (ratio ** (1.0 / (periods * dt)) - 1.0)
+        try:
+            ratio = discount_factors[index] / discount_factors[index + 1]
+            if periods is None:
+                forward = math.log(ratio) / dt
+            else:
+                forward = periods * (ratio ** (1.0 / (periods * dt)) - 1.0)
+        except (OverflowError, ValueError, ZeroDivisionError) as exc:
+            issues.append(
+                CurveValidationIssue("INVALID_VALUE", f"derived forward rate failed: {exc}")
+            )
+            break
         if not math.isfinite(forward):
             issues.append(
                 CurveValidationIssue("INVALID_VALUE", "derived forward rate is not finite")
