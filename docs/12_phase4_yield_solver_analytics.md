@@ -48,6 +48,6 @@ The sensitivity scenarios apply a linearly increasing yield shift from the short
 
 ## Scope boundaries
 
-- Demand elasticity and revenue model remain deferred.
+- The theoretical constant-elasticity demand and revenue calculation is now implemented as an opt-in analytics extension. Runtime parameters are caller-supplied; empirical market calibration and optimal-price optimization remain deferred.
 - Curve/key-rate DV01, non-parallel market-curve shocks, and full key-rate duration are not included.
 - No API endpoints or batch processing are introduced in this phase. Phase 5B currently exposes yield-based pricing only; the yield and analytics API endpoints are scheduled for Phase 5D.
