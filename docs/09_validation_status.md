@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-05  
-**Repository baseline:** `main` at `310c4fbf4a519079b4bd786a53b43c130f9cc80f` (Phase 5C merge, PR #27).
+**Repository baseline:** Phase 5D merge `1730ab2e3582448f8411936cd03e67634bb383f3`; Phase 6 implementation is being developed on `feat/phase-6-batch-processing`.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -41,12 +41,12 @@ The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561de
 - Wheel-content inspection: passed
 - Clean-install import check: passed
 
-**Phase 5D PR-head local verification (not GitHub Actions CI):**
+**Historical Phase 5D verification (pre-merge):**
 - Original implementation head: `7f9750629a871531f5156d63bd3d8757d21633e6` (before review revisions)
 - Original local result: **397 passed** (372 existing + 25 Phase 5D integration tests)
 - Ruff lint/format, core/API strict Mypy, distribution build, and clean-install import were reported passed on that original head.
 - Review revisions add regression coverage and change exception handling; a fresh full local run is required before treating those original results as evidence for the revised head.
-- GitHub Actions for the revised PR head are tracked separately; no successful conclusion is claimed until the runs complete.
+- PR #28 was subsequently merged. Do not treat this historical pre-merge note as evidence for Phase 6.
 
 Five skipped tests are not counted as passes. Run 47501284003 is evidence for the Phase 5B baseline commit `60b65ff59654e59600561dec7b0388474d23d5ef`, not the current Phase 5C main head or the open Phase 5D PR.
 
@@ -72,7 +72,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
-| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), and analytics (`/v1/analytics`) are implemented; API tests and strict API typing are included in CI | Batch endpoints not implemented yet |
+| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), analytics (`/v1/analytics`), and batch yield pricing (`/v1/pricing/batch`) are implemented on the Phase 6 branch | Phase 6 CI, strict typing, packaging, and performance evidence remain to be verified |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
 | End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered | Production deployment, security controls, load/performance testing and operational runbooks remain |
 
