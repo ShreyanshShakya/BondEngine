@@ -15,7 +15,7 @@ from bondforge.enums import (
     DayCountConvention,
     InterpolationMethod,
 )
-from bondforge.market_data import build_curve, CurveRegistry
+from bondforge.market_data import CurveRegistry, build_curve
 
 
 VALUATION_DATE = "2026-12-05"
