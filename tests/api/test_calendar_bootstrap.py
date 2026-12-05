@@ -150,7 +150,6 @@ def test_default_app_resolves_calendar_before_missing_curve() -> None:
     assert response.json()["error"]["code"] == "CURVE_NOT_FOUND"
 
 
-
 def test_environment_can_bootstrap_official_market_calendars(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -197,7 +196,6 @@ def test_same_calendar_cannot_be_bootstrapped_twice(
 
     with pytest.raises(ValueError, match="Duplicate calendar code"):
         create_app()
-
 
 
 def test_official_calendar_api_rejects_dates_outside_dataset_coverage() -> None:
