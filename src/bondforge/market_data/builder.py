@@ -9,7 +9,6 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from enum import Enum
-from typing import TypeVar
 
 from dateutil.relativedelta import relativedelta
 from scipy.interpolate import CubicSpline
@@ -34,7 +33,6 @@ from .models import (
 
 type CurveNodeLike = CurveNodeInput | tuple[str, Decimal | str | int]
 
-EnumT = TypeVar("EnumT", bound=Enum)
 _TENOR_PATTERN = re.compile(r"([1-9][0-9]*)([DWMY])", re.ASCII)
 _SUPPORTED_CURVE_TYPES = {CurveType.ZERO_RATES, CurveType.DISCOUNT_FACTORS}
 _SUPPORTED_INTERPOLATIONS = {
@@ -99,7 +97,9 @@ def _as_decimal(value: Decimal | str | int) -> Decimal:
     return result
 
 
-def _enum_value(enum_type: type[EnumT], value: object, field_name: str) -> EnumT:
+def _enum_value[EnumT: Enum](
+    enum_type: type[EnumT], value: object, field_name: str
+) -> EnumT:
     try:
         return value if isinstance(value, enum_type) else enum_type(value)
     except (TypeError, ValueError) as exc:
