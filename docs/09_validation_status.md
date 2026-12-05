@@ -86,7 +86,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
-| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), analytics (`/v1/analytics`), and both batch pricing endpoints (`/v1/pricing/batch`, `/v1/pricing/curve/batch`) are merged | Curve batch CI and full performance evidence remain to be verified |
+| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), analytics (`/v1/analytics`), and both batch pricing endpoints (`/v1/pricing/batch`, `/v1/pricing/curve/batch`) are merged; Phase 7 CI passed | Full-scale load testing and broader independent pricing/curve reference validation remain |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
 | End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered | Production deployment, security controls, load/performance testing and operational runbooks remain |
 
@@ -118,9 +118,9 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 
 The following remain planned or explicitly deferred:
 1. Phase 8 broader property-based suites, QuantLib reference matrices, numerical-stability tests, end-to-end tests, performance/load testing, security review and deployment hardening.
-3. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
-4. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
-5. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
+2. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
+3. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
+4. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
 
 **Production readiness is not established.** Green CI validates the implemented code paths and configured checks; it does not replace market-data governance, operational controls, security review, load testing or the remaining acceptance matrix.
 
