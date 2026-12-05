@@ -13,6 +13,7 @@ from bondforge.market_data import CurveRegistry
 from .dependencies import CalendarProvider
 from .errors import register_exception_handlers
 from .middleware import RequestIDMiddleware
+from .routers.analytics import router as analytics_router
 from .routers.health import router as health_router
 from .routers.pricing import router as pricing_router
 
@@ -38,9 +39,8 @@ def create_app(
         description=(
             "HTTP interface for the BondForge fixed-income engine. "
             "This release exposes process health, yield-based single-bond pricing, "
-            "and curve-based single-bond pricing. "
-            "Yield solving, analytics, batch endpoints, and curve management are "
-            "reserved for later phases."
+            "curve-based single-bond pricing, yield solving, and bond analytics. "
+            "Batch endpoints and curve management are reserved for later phases."
         ),
         version=__version__,
         docs_url="/docs",
@@ -50,6 +50,10 @@ def create_app(
             {
                 "name": "Pricing",
                 "description": ("Yield-based and curve-based bond pricing endpoints"),
+            },
+            {
+                "name": "Analytics",
+                "description": "Yield solving and bond risk analytics endpoints",
             },
         ],
     )
@@ -77,6 +81,7 @@ def create_app(
     # Register routers
     app.include_router(health_router)
     app.include_router(pricing_router)
+    app.include_router(analytics_router)
 
     return app
 

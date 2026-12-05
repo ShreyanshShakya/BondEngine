@@ -111,6 +111,41 @@ resolved curve identifier.
 See [Phase 5C curve pricing API implementation](15_curve_pricing_api.md)
 for the request/response contract, validation rules, and milestone scope.
 
+### `POST /v1/yield/solve`
+
+Solves for the yield to maturity (YTM) of a bond given its market dirty price.
+The request contains a bond specification, settlement date, market dirty price,
+compounding convention, and optional solver parameters (initial guess, tolerances,
+max iterations). The service resolves the caller-registered calendar and delegates
+all financial calculations to `bondforge.analytics.solve_yield()`.
+
+The response uses the typed `YieldSolverResponse` model. The solved yield,
+compounding, iteration count, convergence flag, final residual, and terminal
+solver status are all returned. All numeric values are serialized as strings.
+The four solver statuses (`CONVERGED`, `MAX_ITER`, `DOMAIN_ERROR`, `BRACKET_FAILED`)
+are exposed directly. A `converged: false` result still returns the solver's best
+estimate — always check the `converged` flag.
+
+See [Phase 5D yield solver API implementation](16_yield_solver_api.md)
+for the request/response contract, validation rules, and milestone scope.
+
+### `POST /v1/analytics`
+
+Calculates comprehensive bond analytics including yield to maturity, Macaulay
+duration, modified duration, convexity, DV01, and price sensitivity under
+four standard yield-shock scenarios. The request contains a bond specification,
+settlement date, yield rate, and compounding convention. The service resolves
+the caller-registered calendar and delegates all financial calculations to
+`bondforge.analytics.calculate_analytics()`.
+
+The response uses the typed `AnalyticsResponse` and `SensitivityResponse` models.
+All numeric values are serialized as strings. The `price_sensitivity` object
+contains base price, four shocked scenarios (`PARALLEL_UP_100BP`, `PARALLEL_DOWN_100BP`,
+`STEEPENING`, `FLATTENING`), price changes, DV01, and convexity adjustment.
+
+See [Phase 5D analytics API implementation](17_analytics_api.md)
+for the request/response contract, validation rules, and milestone scope.
+
 ## 5. Dependency injection
 
 ### CalendarProvider
@@ -177,12 +212,10 @@ The current foundation maps implemented exceptions as follows:
 | Other `CurveError` | 400 | `CURVE_ERROR` |
 | `CalculationError` | 500 | `CALCULATION_ERROR` |
 | `ConfigurationError` | 500 | `CONFIGURATION_ERROR` |
+| Unexpected `ValueError` (not classified as request validation) | 500 | `INTERNAL_ERROR` |
 | Other `BondForgeError` or unexpected exception | 500 | `INTERNAL_ERROR` |
 
-Client-facing messages for domain and unexpected failures are stable and do
-not include raw exception text. Unexpected exceptions are logged server-side
-with the request ID; stack traces are not returned to clients. Pydantic field
-validation messages are retained in `details.field_errors`.
+Request-field and domain constraints are validated at the Pydantic boundary. An unexpected `ValueError` from a calculation is not treated as a client error and falls through to the sanitized 500 handler. Client-facing messages for unexpected failures do not include raw exception text. Unexpected exceptions are logged server-side with the request ID; stack traces are not returned to clients. Pydantic field validation messages are retained in `details.field_errors`.
 
 The wider error-code catalogue in `docs/06_api_schema.md` also defines codes
 for future pricing, yield, and curve endpoints. Those endpoint-specific codes
@@ -211,7 +244,7 @@ The following are outside the implemented Phase 5A/5B scope:
 
 Repository CI validates the core package and API separately:
 
-- Latest main CI: 312 tests passed, 5 skipped.
+- Last documented main CI baseline (Phase 5B): 312 tests passed, 5 skipped. Phase 5D PR checks are tracked separately.
 - Ruff lint and format checks passed.
 - Core strict Mypy and dedicated API strict Mypy passed.
 - Distribution build, wheel-content inspection, and clean-install import passed.

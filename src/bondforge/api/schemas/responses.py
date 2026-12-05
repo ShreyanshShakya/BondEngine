@@ -49,3 +49,48 @@ class PricingResponse(BaseModel):
         default_factory=list,
         description="Typed cash-flow details with monetary values serialized as strings",
     )
+
+
+class SensitivityResponse(BaseModel):
+    """Response schema for price sensitivity analysis."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    base_price: str = Field(..., description="Base dirty price as decimal string")
+    shocked_prices: dict[str, str] = Field(
+        ..., description="Shocked prices by scenario name as decimal strings"
+    )
+    price_changes: dict[str, str] = Field(
+        ..., description="Price changes by scenario name as decimal strings"
+    )
+    dv01: str = Field(..., description="DV01 as decimal string")
+    convexity_adjustment: str = Field(..., description="Convexity adjustment as decimal string")
+
+
+class YieldSolverResponse(BaseModel):
+    """Response schema for yield solving."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    yield_rate: str = Field(..., description="Solved yield rate as decimal string")
+    compounding: str = Field(..., description="Compounding frequency used")
+    iterations: int = Field(..., description="Number of iterations performed")
+    converged: bool = Field(..., description="Whether the solver converged")
+    final_residual: str = Field(..., description="Final residual as decimal string")
+    status: str = Field(
+        ...,
+        description="Solver terminal status (CONVERGED, MAX_ITER, DOMAIN_ERROR, BRACKET_FAILED)",
+    )
+
+
+class AnalyticsResponse(BaseModel):
+    """Response schema for bond analytics."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    yield_to_maturity: str = Field(..., description="Yield to maturity as decimal string")
+    macaulay_duration: str = Field(..., description="Macaulay duration as decimal string")
+    modified_duration: str = Field(..., description="Modified duration as decimal string")
+    convexity: str = Field(..., description="Convexity as decimal string")
+    dv01: str = Field(..., description="DV01 as decimal string")
+    price_sensitivity: SensitivityResponse = Field(..., description="Price sensitivity analysis")
