@@ -105,9 +105,8 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 ## 6. Deferred work and production-readiness boundary
 
 The following remain planned or explicitly deferred:
-1. Phase 5D PR #28 review, merge, and successful CI verification.
-2. Phase 6 batch request semantics, per-item outcomes, stable ordering, parity and performance.
-3. Phase 7 broader property-based suites, QuantLib reference matrices, numerical-stability tests, end-to-end tests, performance/load testing, security review and deployment hardening.
+1. Phase 6 full CI verification, API/core parity, request-size boundary tests, and performance benchmark evidence.
+2. Phase 7 broader property-based suites, QuantLib reference matrices, numerical-stability tests, end-to-end tests, performance/load testing, security review and deployment hardening.
 4. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
 5. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 6. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
