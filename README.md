@@ -5,7 +5,7 @@
 [![Phase](https://img.shields.io/badge/Phase-5D%20API%20PR%20Open-yellow.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–4 and Phases 5A–5C are implemented and merged. Phase 5D adds `POST /v1/yield/solve` and `POST /v1/analytics` and is under review in [PR #28](https://github.com/ShreyanshShakya/BondEngine/pull/28). The Phase 5D branch reported 397 local tests passing before review revisions; these are not main-branch CI results. The last documented main CI baseline is 312 passed and 5 skipped; the dedicated day-count workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
+> **Status:** Phases 1–4 and Phases 5A–5C are implemented and merged. Phase 5D adds `POST /v1/yield/solve` and `POST /v1/analytics` and is under review in [PR #28](https://github.com/ShreyanshShakya/BondEngine/pull/28). The original Phase 5D branch reported 397 local tests passing before review revisions; those results must be rerun after the current changes and are not main-branch CI results. The last documented main CI baseline is 312 passed and 5 skipped; the dedicated day-count workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
 > **Next:** complete Phase 5D review and CI, then Phase 6 batch processing API.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
