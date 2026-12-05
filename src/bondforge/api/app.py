@@ -38,9 +38,7 @@ def _configured_weekend_only_calendars() -> tuple[HolidayCalendar, ...]:
     for item in configured.split(","):
         code_text = item.strip().upper()
         if not code_text:
-            raise ValueError(
-                f"{_WEEKEND_ONLY_CALENDARS_ENV} contains an empty calendar code"
-            )
+            raise ValueError(f"{_WEEKEND_ONLY_CALENDARS_ENV} contains an empty calendar code")
         try:
             code = CalendarCode(code_text)
         except ValueError as exc:
