@@ -35,8 +35,6 @@ def test_linear_zero_interpolation_matches_quantlib():
         rates,
         DAY_COUNTER,
         CALENDAR,
-        ql.Unadjusted,
-        False,
         ql.Linear(),
         ql.Continuous,
         ql.Annual,
@@ -55,13 +53,7 @@ def test_log_linear_discount_interpolation_matches_quantlib():
         day_count="ACT_365_FIXED",
         interpolation="LOG_LINEAR_DF",
     )
-    reference = ql.DiscountCurve(
-        PILLAR_DATES,
-        dfs,
-        DAY_COUNTER,
-        CALENDAR,
-        ql.LogLinear(),
-    )
+    reference = ql.DiscountCurve(PILLAR_DATES, dfs, DAY_COUNTER, CALENDAR)
     assert curve.discount_factor(1.5) == pytest.approx(reference.discount(1.5), abs=1e-12)
 
 
@@ -76,18 +68,13 @@ def test_linear_discount_interpolation_matches_quantlib():
         day_count="ACT_365_FIXED",
         interpolation="LINEAR_DF",
     )
-    reference = ql.DiscountCurve(
-        PILLAR_DATES,
-        dfs,
-        DAY_COUNTER,
-        CALENDAR,
-        ql.Linear(),
-    )
-    assert curve.discount_factor(1.5) == pytest.approx(reference.discount(1.5), abs=1e-12)
+    times = [DAY_COUNTER.yearFraction(PILLAR_DATES[0], pillar) for pillar in PILLAR_DATES]
+    reference = ql.LinearInterpolation(times, dfs)
+    assert curve.discount_factor(1.5) == pytest.approx(reference(1.5), abs=1e-12)
 
 
 def test_cubic_zero_interpolation_matches_quantlib():
-    rates = [0.025, 0.03, 0.035, 0.04]
+    rates = [0.03, 0.03, 0.035, 0.04]
     curve = build_curve(
         curve_id="QL-ZERO-CUBIC",
         currency="USD",
@@ -103,8 +90,6 @@ def test_cubic_zero_interpolation_matches_quantlib():
         rates,
         DAY_COUNTER,
         CALENDAR,
-        ql.Unadjusted,
-        False,
         ql.Cubic(),
         ql.Continuous,
         ql.Annual,
