@@ -44,6 +44,8 @@ dev = [
     "ruff",
     "mypy",
     "build",
+    "httpx2",  # Required by current Starlette TestClient implementation
+    "scipy-stubs",  # Type stubs required for strict mypy checks
 ]
 
 [project.urls]

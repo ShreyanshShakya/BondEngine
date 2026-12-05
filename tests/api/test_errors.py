@@ -168,7 +168,6 @@ def test_domain_exception_mapping_and_message_safety(
     assert payload["request_id"] == response.headers["X-Request-ID"]
 
 
-
 def test_unexpected_error_response_has_request_id_header() -> None:
     """ServerErrorMiddleware responses retain the correlation ID header."""
     app = create_app()

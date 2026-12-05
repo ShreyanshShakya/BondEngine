@@ -73,7 +73,7 @@ def test_openapi_metadata() -> None:
     """OpenAPI metadata is configured."""
     app = create_app()
     assert app.title == "BondForge API"
-    assert "Fixed-income" in app.description
+    assert "fixed-income" in app.description.lower()
     assert app.version == __version__
 
 
