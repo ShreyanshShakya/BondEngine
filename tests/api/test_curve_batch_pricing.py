@@ -164,6 +164,36 @@ def test_curve_batch_isolates_extrapolation_failure() -> None:
     assert body["summary"]["succeeded"] == 1
 
 
+def test_curve_batch_isolates_currency_and_valuation_date_failures() -> None:
+    client = _client()
+    currency_mismatch = _curve_payload("CURVE-BATCH-CURRENCY")
+    currency_bond = currency_mismatch["bond"]
+    assert isinstance(currency_bond, dict)
+    currency_bond["currency"] = "EUR"
+
+    before_valuation = _curve_payload("CURVE-BATCH-BEFORE-VALUATION")
+    before_valuation["settlement_date"] = "2026-12-04"
+
+    response = client.post(
+        "/v1/pricing/curve/batch",
+        json={
+            "requests": [
+                currency_mismatch,
+                before_valuation,
+                _curve_payload("CURVE-BATCH-VALID"),
+            ]
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["results"][0]["error"]["code"] == "VALIDATION_ERROR"
+    assert body["results"][1]["error"]["code"] == "VALIDATION_ERROR"
+    assert body["results"][2]["status"] == "SUCCESS"
+    assert body["summary"]["validation_errors"] == 2
+    assert body["summary"]["succeeded"] == 1
+
+
 def test_curve_batch_accepts_non_object_item_as_item_validation_error() -> None:
     response = _client().post(
         "/v1/pricing/curve/batch",
