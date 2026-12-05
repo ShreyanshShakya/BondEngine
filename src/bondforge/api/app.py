@@ -39,8 +39,9 @@ def create_app(
         description=(
             "HTTP interface for the BondForge fixed-income engine. "
             "This release exposes process health, yield-based single-bond pricing, "
-            "curve-based single-bond pricing, yield solving, and bond analytics. "
-            "Batch endpoints and curve management are reserved for later phases."
+            "curve-based single-bond pricing, yield solving, bond analytics, "
+            "and ordered batch yield-based pricing. "
+            "Curve management is reserved for a later phase."
         ),
         version=__version__,
         docs_url="/docs",
