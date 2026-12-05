@@ -306,7 +306,9 @@ def solve_yield(
             )
             iterations += result.iterations
             residual = abs(objective(root))
-            if residual <= max(PRICE_ABSOLUTE_TOLERANCE, PRICE_RELATIVE_TOLERANCE * target):
+            if result.converged and residual <= max(
+                PRICE_ABSOLUTE_TOLERANCE, PRICE_RELATIVE_TOLERANCE * target
+            ):
                 return YieldResult(
                     Decimal(str(root)), selected, iterations, True, residual, SolverStatus.CONVERGED
                 )
