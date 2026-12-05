@@ -290,7 +290,7 @@ class SensitivityResult:
 
 ---
 
-## 5. Demand Elasticity Model (Theoretical)
+## 5. Demand Elasticity Model (Theoretical; Runtime Implemented)
 
 ### 5.1 Constant Elasticity Specification
 
@@ -322,7 +322,7 @@ R(P) = P × Q(P) = Q₀ × P₀ × (P / P₀)^(ε + 1)
 
 **Important:** With constant elasticity `ε < -1`, revenue `R(P)` is strictly increasing as `P → 0`. There is **no finite interior revenue-maximizing price** without additional constraints (e.g., minimum price, maximum quantity, or a different demand model).
 
-**Decision:** The MVP includes demand estimation and revenue calculation at a supplied price. Optimal price finding is deferred until a more realistic demand model (e.g., linear, logit, or calibrated) is specified and validated.
+**Implementation:** The core engine evaluates demand and revenue at a supplied clean price through `calculate_demand_elasticity()`. The optional analytics API uses the bond's calculated clean price when a `demand_elasticity` object is supplied. Reference price, reference quantity, and elasticity are configurable per request; documented defaults apply only when the optional object is present and its fields are omitted. Optimal price finding remains deferred until a more realistic demand model (e.g., linear, logit, or calibrated) is specified and validated.
 
 ### 5.4 Model Validation vs Calibration
 
@@ -332,7 +332,7 @@ R(P) = P × Q(P) = Q₀ × P₀ × (P / P₀)^(ε + 1)
 | Method | Analytical properties, edge cases | Regression, maximum likelihood |
 | Scope | Phase 1 specification | Future phase (not in MVP) |
 
-**Decision:** Phase 1 defines the *theoretical model*; empirical calibration is explicitly deferred.
+**Decision:** The runtime implements the *theoretical model* and validates its mathematical properties. Empirical calibration to observed trading data is explicitly deferred.
 
 ---
 
@@ -345,7 +345,8 @@ def calculate_analytics(
     yield_rate: Decimal,
     compounding: CompoundingFrequency,
     *,
-    ex_coupon_days: int = 0
+    ex_coupon_days: int = 0,
+    demand_elasticity: DemandElasticityParameters | None = None,
 ) -> AnalyticsResult:
 
 @dataclass
