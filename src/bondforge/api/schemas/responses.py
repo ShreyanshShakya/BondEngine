@@ -84,6 +84,19 @@ class YieldSolverResponse(BaseModel):
     )
 
 
+class ElasticityResponse(BaseModel):
+    """Theoretical constant-elasticity demand result; no optimal price is implied."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reference_price: str = Field(..., description="Reference clean price P0")
+    reference_quantity: str = Field(..., description="Reference quantity Q0")
+    elasticity: str = Field(..., description="Price elasticity epsilon")
+    current_price: str = Field(..., description="Current clean price")
+    implied_quantity: str = Field(..., description="Quantity implied by the demand curve")
+    revenue_at_current: str = Field(..., description="Current price multiplied by implied quantity")
+
+
 class AnalyticsResponse(BaseModel):
     """Response schema for bond analytics."""
 
@@ -95,6 +108,9 @@ class AnalyticsResponse(BaseModel):
     convexity: str = Field(..., description="Convexity as decimal string")
     dv01: str = Field(..., description="DV01 as decimal string")
     price_sensitivity: SensitivityResponse = Field(..., description="Price sensitivity analysis")
+    demand_elasticity: ElasticityResponse | None = Field(
+        default=None, description="Optional theoretical demand and revenue estimate"
+    )
 
 
 class BatchFieldError(BaseModel):
