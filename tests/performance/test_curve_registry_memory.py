@@ -25,7 +25,6 @@ from bondforge.enums import (
 )
 from bondforge.market_data import CurveRegistry, build_curve
 
-
 REGISTRY_SIZES = (10, 100, 1_000, 5_000)
 
 
