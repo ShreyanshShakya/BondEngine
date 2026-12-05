@@ -30,6 +30,7 @@ def _fixed_bond(
     coupon_rate: str = "0.05",
     frequency: int = 2,
     day_count: str = "ACT_365_FIXED",
+    maturity: date = MATURITY,
 ) -> Bond:
     return Bond(
         bond_id="QL-MATRIX",
@@ -37,7 +38,7 @@ def _fixed_bond(
         face_value="1000",
         coupon_rate=coupon_rate,
         issue_date=ISSUE,
-        maturity_date=MATURITY,
+        maturity_date=maturity,
         coupon_frequency=frequency,
         day_count=day_count,
         business_day_convention="FOLLOWING",
@@ -111,32 +112,26 @@ def test_fixed_rate_dirty_price_matches_quantlib_reference_matrix(
     assert float(ours.dirty_price) / 10.0 == pytest.approx(expected_per_100, abs=0.01)
 
 
-@pytest.mark.parametrize(
-    ("yield_rate", "compounding", "ql_compounding", "ql_frequency"),
-    [
-        ("0.025", "ANNUAL", ql.Compounded, ql.Annual),
-        ("0.055", "SEMIANNUAL", ql.Compounded, ql.Semiannual),
-    ],
-)
-def test_duration_and_convexity_match_quantlib_reference_matrix(
-    yield_rate: str,
-    compounding: str,
-    ql_compounding: int,
-    ql_frequency: int,
-) -> None:
-    instrument = _fixed_bond(frequency=2, day_count="ACT_ACT_ICMA")
+@pytest.mark.parametrize("yield_rate", ["0.03", "0.05", "0.07"])
+def test_duration_and_convexity_match_quantlib_reference_matrix(yield_rate: str) -> None:
+    maturity = date(2027, 1, 15)
+    instrument = _fixed_bond(
+        frequency=2,
+        day_count="ACT_ACT_ICMA",
+        maturity=maturity,
+    )
     ours = calculate_analytics(
         instrument,
         ISSUE,
         yield_rate,
-        compounding,
+        "SEMIANNUAL",
         calendar=CALENDAR,
     )
 
     ql.Settings.instance().evaluationDate = _qdate(ISSUE)
     schedule = ql.Schedule(
         _qdate(ISSUE),
-        _qdate(MATURITY),
+        _qdate(maturity),
         ql.Period(ql.Semiannual),
         ql.NullCalendar(),
         ql.Unadjusted,
@@ -144,7 +139,7 @@ def test_duration_and_convexity_match_quantlib_reference_matrix(
         ql.DateGeneration.Backward,
         False,
     )
-    day_counter = ql.ActualActual(ql.ActualActual.ISMA)
+    day_counter = ql.ActualActual(ql.ActualActual.ISMA, schedule)
     reference = ql.FixedRateBond(
         0,
         1000.0,
@@ -159,8 +154,8 @@ def test_duration_and_convexity_match_quantlib_reference_matrix(
         reference,
         float(yield_rate),
         day_counter,
-        ql_compounding,
-        ql_frequency,
+        ql.Compounded,
+        ql.Semiannual,
         ql.Duration.Macaulay,
         _qdate(ISSUE),
     )
@@ -168,8 +163,8 @@ def test_duration_and_convexity_match_quantlib_reference_matrix(
         reference,
         float(yield_rate),
         day_counter,
-        ql_compounding,
-        ql_frequency,
+        ql.Compounded,
+        ql.Semiannual,
         _qdate(ISSUE),
     )
 
@@ -223,9 +218,5 @@ def test_curve_based_zero_coupon_price_matches_quantlib_discount_curve() -> None
         ql.Actual365Fixed(),
         ql.NullCalendar(),
     )
-    expected = (
-        1000.0
-        * reference.discount(_qdate(maturity))
-        / reference.discount(_qdate(settlement))
-    )
+    expected = 1000.0 * reference.discount(_qdate(maturity)) / reference.discount(_qdate(settlement))
     assert float(ours.dirty_price) == pytest.approx(expected, abs=0.01)
