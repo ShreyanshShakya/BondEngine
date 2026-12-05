@@ -13,8 +13,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
 RUN python -m pip install --upgrade pip \
-    && python -m pip install ".[api]" \
-    && python -m pip cache purge
+    && python -m pip install ".[api]"
 
 # Run as an unprivileged identity; the app does not need a writable workdir.
 RUN groupadd --system --gid 10001 bondforge \
