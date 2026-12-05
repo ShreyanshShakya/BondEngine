@@ -110,7 +110,14 @@ class DiscountCurve:
                 raise InterpolationError(
                     "INTERPOLATION_FAILURE: zero rate outside compounding domain"
                 )
-            result = base ** (-periods * time)
+            try:
+                result = base ** (-periods * time)
+            except OverflowError as exc:
+                from .errors import InterpolationError
+
+                raise InterpolationError(
+                    "INTERPOLATION_FAILURE: discount factor overflow"
+                ) from exc
         self._require_valid_df(result)
         return result
 
@@ -201,4 +208,11 @@ class DiscountCurve:
         periods = self._periods()
         if periods is None:
             raise ValueError("unsupported compounding convention")
-        return float(periods * (df ** (-1.0 / (periods * t)) - 1.0))
+        try:
+            return float(periods * (df ** (-1.0 / (periods * t)) - 1.0))
+        except OverflowError as exc:
+            from .errors import InterpolationError
+
+            raise InterpolationError(
+                "INTERPOLATION_FAILURE: implied zero rate overflow"
+            ) from exc
