@@ -120,7 +120,7 @@ def test_long_dated_analytics_remain_finite_inside_supported_domain() -> None:
         "CONTINUOUS",
         calendar=CALENDAR,
     )
-    assert result.macaulay_duration == pytest.approx(50.0, abs=0.01)
+    assert result.macaulay_duration == pytest.approx(18262 / 365, abs=1e-10)
     assert result.modified_duration == pytest.approx(result.macaulay_duration)
     assert result.convexity > 0
     assert result.dv01.is_finite()
