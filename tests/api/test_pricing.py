@@ -66,7 +66,6 @@ def test_fixed_rate_pricing_returns_string_money_and_invariant(client) -> None:
             assert isinstance(cash_flow[field], str)
 
 
-
 def test_api_result_matches_core_pricing_engine(client) -> None:
     payload = _fixed_rate_payload()
     response = client.post("/v1/pricing", json=payload)
@@ -105,6 +104,7 @@ def test_api_result_matches_core_pricing_engine(client) -> None:
         assert Decimal(api_cash_flow["coupon_amount"]) == core_cash_flow.coupon_amount
         assert Decimal(api_cash_flow["principal_amount"]) == core_cash_flow.principal_amount
         assert Decimal(api_cash_flow["total_amount"]) == core_cash_flow.total_amount
+
 
 def test_zero_coupon_pricing_is_supported(client) -> None:
     payload = _fixed_rate_payload()
