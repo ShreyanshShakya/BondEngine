@@ -9,7 +9,6 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import TypeAlias
 
-import numpy as np
 from dateutil.relativedelta import relativedelta
 from scipy.interpolate import CubicSpline
 
