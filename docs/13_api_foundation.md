@@ -244,7 +244,7 @@ The following are outside the implemented Phase 5A/5B scope:
 
 Repository CI validates the core package and API separately:
 
-- Latest main CI: 312 tests passed, 5 skipped.
+- Last documented main CI baseline (Phase 5B): 312 tests passed, 5 skipped. Phase 5D PR checks are tracked separately.
 - Ruff lint and format checks passed.
 - Core strict Mypy and dedicated API strict Mypy passed.
 - Distribution build, wheel-content inspection, and clean-install import passed.
