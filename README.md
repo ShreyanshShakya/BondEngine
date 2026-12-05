@@ -133,7 +133,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **7** | Curve-Based Batch Pricing | Ordered curve-based batch pricing, per-item isolation, curve error classification, parity and regression tests | Implemented and merged (PR #30; CI passed) |
 | **8** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Configured validation pass complete; production readiness remains deployment-dependent |
 | **Post-Phase 8** | Calendar bootstrap | Configurable weekend-only calendar codes US, UK, TARGET and CUSTOM; explicit injected calendars take precedence | Implemented (PRs #51–#52) |
-| **Post-Phase 8** | Official holiday datasets | Versioned US SIFMA fixed-income, UK England & Wales, and TARGET closure data; strict coverage bounds | Implementation proposed in this PR; source-specific scopes and update requirements documented |
+| **Post-Phase 8** | Official holiday datasets | Versioned US SIFMA fixed-income, UK England & Wales, and TARGET closure data; strict coverage bounds | Implemented in PR #55; CI passed on tested code head; merge pending |
 | **Post-Phase 8** | Demand elasticity analytics | Optional constant-elasticity demand and revenue calculation with caller-supplied parameters and generalization tests | Implemented (PR #53); empirical calibration and optimization deferred |
 
 ---
