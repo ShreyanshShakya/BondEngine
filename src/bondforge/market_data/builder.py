@@ -175,9 +175,7 @@ def _build_curve(
         )
     if not isinstance(valuation_date, date) or isinstance(valuation_date, datetime):
         issues.append(
-            CurveValidationIssue(
-                "INVALID_VALUATION_DATE", "valuation_date must be datetime.date"
-            )
+            CurveValidationIssue("INVALID_VALUATION_DATE", "valuation_date must be datetime.date")
         )
     try:
         normalized_currency = registry.normalize_code(currency)
@@ -206,9 +204,7 @@ def _build_curve(
         issues.append(CurveValidationIssue("INVALID_DAY_COUNT", str(exc)))
 
     try:
-        selected_interpolation = _enum_value(
-            InterpolationMethod, interpolation, "interpolation"
-        )
+        selected_interpolation = _enum_value(InterpolationMethod, interpolation, "interpolation")
         if selected_interpolation not in _SUPPORTED_INTERPOLATIONS:
             issues.append(
                 CurveValidationIssue(
@@ -243,9 +239,7 @@ def _build_curve(
     if not isinstance(selected_timestamp, datetime):
         issues.append(CurveValidationIssue("INVALID_TIMESTAMP", "timestamp must be datetime"))
     elif selected_timestamp.tzinfo is None or selected_timestamp.utcoffset() is None:
-        issues.append(
-            CurveValidationIssue("INVALID_TIMESTAMP", "timestamp must be timezone-aware")
-        )
+        issues.append(CurveValidationIssue("INVALID_TIMESTAMP", "timestamp must be timezone-aware"))
 
     raw_nodes = list(nodes) if isinstance(nodes, Sequence) else []
     if len(raw_nodes) < 2:
@@ -274,9 +268,7 @@ def _build_curve(
                 raise ValueError("tenor must produce a finite positive curve time")
             normalized_nodes.append((tenor, quote, pillar, time))
         except (TypeError, ValueError, OverflowError) as exc:
-            issues.append(
-                CurveValidationIssue("INVALID_NODE", f"nodes[{index}]: {exc}")
-            )
+            issues.append(CurveValidationIssue("INVALID_NODE", f"nodes[{index}]: {exc}"))
 
     normalized_nodes.sort(key=lambda item: item[3])
     for left, right in zip(normalized_nodes, normalized_nodes[1:], strict=False):
@@ -289,9 +281,7 @@ def _build_curve(
             )
 
     tenor_range = (
-        f"{normalized_nodes[0][0]} - {normalized_nodes[-1][0]}"
-        if normalized_nodes
-        else ""
+        f"{normalized_nodes[0][0]} - {normalized_nodes[-1][0]}" if normalized_nodes else ""
     )
     if issues:
         result = CurveValidationResult(
