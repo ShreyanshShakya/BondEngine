@@ -71,5 +71,3 @@ def test_linear_discount_interpolation_matches_quantlib():
     times = [DAY_COUNTER.yearFraction(PILLAR_DATES[0], pillar) for pillar in PILLAR_DATES]
     reference = ql.LinearInterpolation(times, dfs)
     assert curve.discount_factor(1.5) == pytest.approx(reference(1.5), abs=1e-12)
-
-
