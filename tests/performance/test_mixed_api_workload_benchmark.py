@@ -2,7 +2,8 @@
 
 Run with:
     pytest tests/performance/test_mixed_api_workload_benchmark.py -v --benchmark-only
-    pytest tests/performance/test_mixed_api_workload_benchmark.py -v --benchmark-only --benchmark-json=mixed-workload-results.json
+    pytest tests/performance/test_mixed_api_workload_benchmark.py -v --benchmark-only \
+        --benchmark-json=mixed-workload-results.json
 
 Requests are issued through an in-process FastAPI TestClient. This is a
 repeatable application-path baseline, not a network-level or production load
@@ -14,13 +15,12 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from bondforge.api.app import create_app
 from bondforge.calendars import standard_calendar
-
 
 CONCURRENCY_LEVELS = (1, 2, 4, 8)
 REQUESTS_PER_RUN = 30

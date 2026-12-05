@@ -2,7 +2,8 @@
 
 Run with:
     pytest tests/performance/test_curve_registry_benchmark.py -v --benchmark-only
-    pytest tests/performance/test_curve_registry_benchmark.py -v --benchmark-only --benchmark-json=registry-results.json
+    pytest tests/performance/test_curve_registry_benchmark.py -v --benchmark-only \
+        --benchmark-json=registry-results.json
 
 The benchmarks isolate in-memory registry operations. They do not measure
 network access, persistence, or multi-process coordination, and introduce no
@@ -23,7 +24,6 @@ from bondforge.enums import (
     InterpolationMethod,
 )
 from bondforge.market_data import CurveRegistry, build_curve
-
 
 REGISTRY_SIZES = (10, 100, 1_000, 5_000)
 
@@ -84,4 +84,3 @@ def test_curve_registry_list_snapshot_benchmark(
         iterations=1,
         warmup_rounds=1,
     )
-

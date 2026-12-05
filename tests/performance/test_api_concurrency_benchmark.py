@@ -2,7 +2,8 @@
 
 Run with:
     pytest tests/performance/test_api_concurrency_benchmark.py -v --benchmark-only
-    pytest tests/performance/test_api_concurrency_benchmark.py -v --benchmark-only --benchmark-json=concurrency-results.json
+    pytest tests/performance/test_api_concurrency_benchmark.py -v --benchmark-only \
+        --benchmark-json=concurrency-results.json
 
 Each benchmark submits independent requests through a shared in-process FastAPI
 TestClient using a bounded thread pool. Benchmark duration can be used to derive
@@ -16,8 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from time import perf_counter
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from bondforge.api.app import create_app
@@ -29,7 +30,6 @@ from bondforge.enums import (
     InterpolationMethod,
 )
 from bondforge.market_data import CurveRegistry, build_curve
-
 
 CONCURRENCY_LEVELS = (1, 2, 4, 8)
 REQUESTS_PER_RUN = 32

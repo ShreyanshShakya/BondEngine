@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from bondforge.api.app import create_app
@@ -25,7 +25,6 @@ from bondforge.enums import (
     InterpolationMethod,
 )
 from bondforge.market_data import CurveRegistry, build_curve
-
 
 BATCH_SIZES = (1, 25, 100, 500, 1_000)
 
