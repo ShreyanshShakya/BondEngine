@@ -152,6 +152,13 @@ All numeric values are serialized as strings. The `price_sensitivity` object
 contains base price, four shocked scenarios (`PARALLEL_UP_100BP`, `PARALLEL_DOWN_100BP`,
 `STEEPENING`, `FLATTENING`), price changes, DV01, and convexity adjustment.
 
+An optional `demand_elasticity` request object enables a theoretical constant-elasticity
+estimate. It accepts `reference_price` (default `100`), `reference_quantity` (default `1`),
+and strictly negative `elasticity` (default `-1`). When enabled, the service uses the
+calculated clean bond price as the current price and returns implied quantity and revenue.
+This is a mathematical scenario model, not market calibration; no optimal price is returned.
+Omitting the object leaves `demand_elasticity` null.
+
 See [Phase 5D analytics API implementation](17_analytics_api.md)
 for the request/response contract, validation rules, and milestone scope.
 
