@@ -263,10 +263,7 @@ def test_analytics_invalid_compounding_domain() -> None:
     error = response.json()["error"]
     assert error["code"] == "VALIDATION_ERROR"
     field_errors = error.get("details", {}).get("field_errors", [])
-    assert any(
-        "greater than -2" in item.get("message", "").lower()
-        for item in field_errors
-    )
+    assert any("greater than -2" in item.get("message", "").lower() for item in field_errors)
 
 
 def test_analytics_non_finite_yield() -> None:
