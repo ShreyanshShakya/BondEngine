@@ -181,7 +181,7 @@ make run
 
 The script builds the image, waits for the health endpoint, calls POST /v1/pricing using examples/sample_pricing_request.json, checks the response and verifies dirty price = clean price + accrued interest. Docker and Make are required. The CI container workflow runs this same command.
 
-The evaluator can inspect the API contract at http://127.0.0.1:18080/docs while the demonstration is running. The script removes its demo container on exit. The exact runtime and development dependency versions are recorded in requirements-runtime.lock and requirements-dev.lock; the Docker base image is pinned by digest.
+The script removes its demo container on exit. The exact runtime and development dependency versions are recorded in requirements-runtime.lock and requirements-dev.lock; the Docker base image is pinned by digest. To inspect the API interactively, run the image separately and open its /docs endpoint.
 
 **Assignment report:** [SUBMISSION.md](SUBMISSION.md) (complete the roll number and frozen commit SHA before submission).
 
@@ -257,7 +257,7 @@ pytest tests/property/ -v
 pytest tests/reference/ -v
 
 # Start API server after installing the API extra
-uvicorn bondforge.api:app --reload
+uvicorn bondforge.api.app:app --reload
 
 # Start dashboard (when implemented)
 streamlit run dashboard/app.py
