@@ -42,14 +42,11 @@ The last documented main CI baseline is Phase 5B commit `60b65ff59654e59600561de
 - Clean-install import check: passed
 
 **Phase 5D PR-head local verification (not GitHub Actions CI):**
-- Commit: `7f9750629a871531f5156d63bd3d8757d21633e6` (pre-review-fix head; rerun required after revisions)
-- Pytest: **397 passed** (372 existing + 25 Phase 5D integration tests)
-- Ruff lint: passed
-- Ruff format: passed
-- Core strict Mypy: passed
-- API strict Mypy (`mypy-api.ini`): passed
-- Distribution build and clean-install import: reported passed locally
-- GitHub Actions for PR #28: Tests and Day-count validation were in progress at the time of this register update; no successful conclusion is claimed.
+- Original implementation head: `7f9750629a871531f5156d63bd3d8757d21633e6` (before review revisions)
+- Original local result: **397 passed** (372 existing + 25 Phase 5D integration tests)
+- Ruff lint/format, core/API strict Mypy, distribution build, and clean-install import were reported passed on that original head.
+- Review revisions add regression coverage and change exception handling; a fresh full local run is required before treating those original results as evidence for the revised head.
+- GitHub Actions for the revised PR head are tracked separately; no successful conclusion is claimed until the runs complete.
 
 Five skipped tests are not counted as passes. The workflow result is evidence for the current main commit, not a claim that every optional reference or future acceptance suite has run.
 
