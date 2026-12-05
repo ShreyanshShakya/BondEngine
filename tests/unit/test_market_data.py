@@ -1,4 +1,4 @@
-import math
+import math  # noqa: I001
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
