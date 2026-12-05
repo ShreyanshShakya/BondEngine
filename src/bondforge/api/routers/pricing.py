@@ -66,7 +66,7 @@ def price_bond(
 
 @router.post(
     "/curve",
-    response_model=None,
+    response_model=PricingResponse,
     summary="Calculate curve-based bond price",
     description=(
         "Calculate the price of a bond using a registered discount curve. "

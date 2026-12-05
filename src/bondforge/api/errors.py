@@ -73,7 +73,7 @@ class ErrorEnvelope(BaseModel):
 # --- API-level exceptions ---
 
 
-class CalendarNotFoundError(BondForgeError):  # type: ignore[misc]
+class CalendarNotFoundError(BondForgeError):
     """Raised when a requested calendar is not registered."""
 
     def __init__(self, code: str) -> None:
@@ -174,7 +174,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="VALIDATION_ERROR",
-            message="Bond input validation failed",
+            message=str(exc),
             request_id=request_id,
             status_code=status.HTTP_400_BAD_REQUEST,
         )
@@ -234,18 +234,6 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(CalculationError)
     async def calculation_error_handler(request: Request, exc: CalculationError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
-        # Map extrapolation errors to 422
-        error_msg = str(exc).lower()
-        if (
-            "extrapolation" in error_msg
-            or "discount factor must be finite and positive" in error_msg
-        ):
-            return _create_error_response(
-                code="EXTRAPOLATION_ERROR",
-                message="Curve extrapolation is not permitted",
-                request_id=request_id,
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            )
         return _create_error_response(
             code="CALCULATION_ERROR",
             message="A financial calculation failed",

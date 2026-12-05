@@ -106,9 +106,6 @@ def calculate_curve_pricing(
     # Resolve calendar
     calendar = calendar_provider.get(request.bond.calendar)
 
-    # Resolve curve from registry (raises CurveNotFoundError if not found)
-    curve_registry.get(request.curve_id)
-
     # Convert bond input to core Bond model
     bond = _convert_bond_input(request.bond)
 

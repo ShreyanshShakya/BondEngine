@@ -148,7 +148,7 @@ def _implied_zero_rate(
     if periods is None:
         raise ValueError("unsupported compounding convention")
     try:
-        return periods * (discount_factor ** (-1.0 / (periods * time)) - 1.0)
+        return float(periods * (discount_factor ** (-1.0 / (periods * time)) - 1.0))
     except OverflowError as exc:
         raise ValueError("discount factor implies a zero-rate overflow") from exc
 

@@ -308,7 +308,7 @@ class CurvePricingRequest(BaseModel):
         ...,
         strict=True,
         min_length=1,
-        max_length=128,
+        max_length=64,
         description="Identifier of the registered discount curve to use for pricing",
     )
     ex_coupon_days: int | None = Field(
