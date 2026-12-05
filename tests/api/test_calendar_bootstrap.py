@@ -35,6 +35,7 @@ def test_default_app_bootstraps_custom_weekend_only_calendar(
 ) -> None:
     """A default app is usable for CUSTOM-calendar requests without extra wiring."""
     monkeypatch.delenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", raising=False)
+    monkeypatch.delenv("BONDFORGE_OFFICIAL_CALENDARS", raising=False)
     app = create_app()
 
     assert CalendarCode.CUSTOM in app.state.calendar_provider
@@ -144,3 +145,52 @@ def test_default_app_resolves_calendar_before_missing_curve() -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "CURVE_NOT_FOUND"
+
+
+
+def test_environment_can_bootstrap_official_market_calendars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Official datasets can be selected explicitly without weekend-only aliases."""
+    monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "CUSTOM")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "US, UK, TARGET")
+
+    provider = create_app().state.calendar_provider
+
+    assert len(provider) == 4
+    assert provider[CalendarCode.US].holidays
+    assert provider[CalendarCode.UK].holidays
+    assert provider[CalendarCode.TARGET].holidays
+
+
+def test_explicit_calendar_injection_overrides_both_environment_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Explicit injection bypasses both weekend-only and official bootstrap."""
+    monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "CUSTOM")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "US")
+
+    provider = create_app(calendars=[]).state.calendar_provider
+
+    assert len(provider) == 0
+
+
+def test_official_bootstrap_rejects_custom_calendar_code(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CUSTOM requires explicit caller-provided dates, not an official dataset."""
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "CUSTOM")
+
+    with pytest.raises(ValueError, match="Invalid official calendar code"):
+        create_app()
+
+
+def test_same_calendar_cannot_be_bootstrapped_twice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The provider rejects a code selected as both weekend-only and official."""
+    monkeypatch.setenv("BONDFORGE_WEEKEND_ONLY_CALENDARS", "US")
+    monkeypatch.setenv("BONDFORGE_OFFICIAL_CALENDARS", "US")
+
+    with pytest.raises(ValueError, match="Duplicate calendar code"):
+        create_app()
