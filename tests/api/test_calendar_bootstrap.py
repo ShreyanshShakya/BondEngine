@@ -94,3 +94,53 @@ def test_duplicate_environment_calendar_fails_fast(
 
     with pytest.raises(ValueError, match="Duplicate calendar code"):
         create_app()
+
+
+def test_default_app_supports_yield_solver_analytics_and_batch_pricing() -> None:
+    """Bootstrapped calendar enables the non-curve financial API paths."""
+    client = TestClient(create_app())
+    pricing_payload = _pricing_payload()
+
+    pricing_response = client.post("/v1/pricing", json=pricing_payload)
+    assert pricing_response.status_code == 200
+    dirty_price = pricing_response.json()["dirty_price"]
+
+    solver_payload = {
+        "bond": pricing_payload["bond"],
+        "settlement_date": pricing_payload["settlement_date"],
+        "market_dirty_price": dirty_price,
+        "compounding": pricing_payload["compounding"],
+    }
+    solver_response = client.post("/v1/yield/solve", json=solver_payload)
+    assert solver_response.status_code == 200
+    assert solver_response.json()["converged"] is True
+
+    analytics_payload = {
+        "bond": pricing_payload["bond"],
+        "settlement_date": pricing_payload["settlement_date"],
+        "yield_rate": pricing_payload["yield_rate"],
+        "compounding": pricing_payload["compounding"],
+    }
+    analytics_response = client.post("/v1/analytics", json=analytics_payload)
+    assert analytics_response.status_code == 200
+
+    batch_response = client.post(
+        "/v1/pricing/batch",
+        json={"requests": [pricing_payload, pricing_payload]},
+    )
+    assert batch_response.status_code == 200
+    assert batch_response.json()["summary"]["succeeded"] == 2
+
+
+def test_default_app_resolves_calendar_before_missing_curve() -> None:
+    """Curve pricing reaches curve lookup instead of failing calendar resolution."""
+    client = TestClient(create_app())
+    curve_payload = _pricing_payload()
+    curve_payload.pop("yield_rate")
+    curve_payload.pop("compounding")
+    curve_payload["curve_id"] = "MISSING-CURVE"
+
+    response = client.post("/v1/pricing/curve", json=curve_payload)
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "CURVE_NOT_FOUND"
