@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
 
+from bondforge.api.dependencies import CalendarProvider
 from bondforge.api.schemas.requests import BondInput, PricingRequest
+from bondforge.api.schemas.responses import CashFlowResponse, PricingResponse
 from bondforge.instruments import Bond
 from bondforge.pricing import price_bond
 
 
 def _convert_bond_input(bond_input: BondInput) -> Bond:
-    """Convert API BondInput to core Bond model."""
+    """Convert a validated API bond specification to the core Bond model."""
     return Bond(
         bond_id=bond_input.bond_id,
         instrument_type=bond_input.instrument_type,
@@ -34,55 +35,20 @@ def _convert_bond_input(bond_input: BondInput) -> Bond:
     )
 
 
-def _format_cash_flows(cash_flows: Any) -> list[dict[str, Any]]:
-    """Convert core CashFlow objects to response dictionaries with string serialization."""
-    formatted = []
-    for cf in cash_flows:
-        formatted.append(
-            {
-                "period": cf.period,
-                "payment_date": cf.payment_date,
-                "coupon_amount": str(cf.coupon_amount),
-                "principal_amount": str(cf.principal_amount),
-                "total_amount": str(cf.total_amount),
-                "year_fraction": str(cf.year_fraction),
-            }
-        )
-    return formatted
-
-
 def calculate_pricing(
     request: PricingRequest,
-    calendar_provider: Any,
-) -> dict[str, Any]:
-    """Calculate yield-based bond pricing.
-
-    Args:
-        request: Validated pricing request.
-        calendar_provider: Calendar provider for calendar resolution.
-
-    Returns:
-        Dictionary representation of the pricing response.
-
-    Raises:
-        CalendarNotFoundError: If the requested calendar is not registered.
-        BondValidationError: If bond input validation fails.
-        InvalidCurrencyError: If currency is not supported.
-        CalculationError: If pricing calculation fails.
-    """
-    # Resolve calendar
-    calendar_code = request.bond.calendar
-    calendar = calendar_provider.get(calendar_code)
-
-    # Convert bond input to core Bond model
+    calendar_provider: CalendarProvider,
+) -> PricingResponse:
+    """Calculate pricing by delegating all financial logic to the core engine."""
+    calendar = calendar_provider.get(request.bond.calendar)
     bond = _convert_bond_input(request.bond)
 
-    # Determine ex_coupon_days (request-level overrides bond-level)
-    ex_coupon_days = request.ex_coupon_days
-    if ex_coupon_days is None:
-        ex_coupon_days = bond.ex_coupon_days
+    ex_coupon_days = (
+        bond.ex_coupon_days
+        if request.ex_coupon_days is None
+        else request.ex_coupon_days
+    )
 
-    # Invoke core pricing engine
     result = price_bond(
         bond=bond,
         settlement_date=request.settlement_date,
@@ -92,28 +58,25 @@ def calculate_pricing(
         ex_coupon_days=ex_coupon_days,
     )
 
-    # Build response
-    cash_flows = _format_cash_flows(result.cash_flows)
+    cash_flows = [
+        CashFlowResponse(
+            period=cash_flow.period,
+            payment_date=cash_flow.payment_date,
+            coupon_amount=str(cash_flow.coupon_amount),
+            principal_amount=str(cash_flow.principal_amount),
+            total_amount=str(cash_flow.total_amount),
+            year_fraction=str(cash_flow.year_fraction),
+        )
+        for cash_flow in result.cash_flows
+    ]
 
-    response: dict[str, Any] = {
-        "bond_id": result.bond_id,
-        "currency": result.currency,
-        "settlement_date": result.settlement_date,
-        "pricing_method": result.pricing_method,
-        "clean_price": str(result.clean_price),
-        "dirty_price": str(result.dirty_price),
-        "accrued_interest": str(result.accrued_interest),
-        "cash_flows": [
-            {
-                "period": cf["period"],
-                "payment_date": cf["payment_date"],
-                "coupon_amount": cf["coupon_amount"],
-                "principal_amount": cf["principal_amount"],
-                "total_amount": cf["total_amount"],
-                "year_fraction": cf["year_fraction"],
-            }
-            for cf in cash_flows
-        ],
-    }
-
-    return response
+    return PricingResponse(
+        bond_id=result.bond_id,
+        currency=result.currency,
+        settlement_date=result.settlement_date,
+        pricing_method=result.pricing_method,
+        clean_price=str(result.clean_price),
+        dirty_price=str(result.dirty_price),
+        accrued_interest=str(result.accrued_interest),
+        cash_flows=cash_flows,
+    )
