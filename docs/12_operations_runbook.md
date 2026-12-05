@@ -60,7 +60,9 @@ The current health endpoint is a process-level check, not a readiness contract f
 
 ## 4. State lifecycle and scaling constraints
 
-The current application initializes an empty in-memory curve registry. Calendar and curve registries are process-local, and there is no public curve-management or durable persistence endpoint.
+The current application initializes an empty in-memory curve registry. The default Docker configuration bootstraps a weekend-only `CUSTOM` calendar through `BONDFORGE_WEEKEND_ONLY_CALENDARS`; calendar and curve registries are process-local, and there is no public curve-management or durable persistence endpoint.
+
+The bootstrap setting accepts comma-separated calendar codes (`US`, `UK`, `TARGET`, `CUSTOM`). These generated calendars contain weekend rules only, not official public holidays. They support local smoke tests; production deployments must inject complete, authoritative holiday calendars. An empty environment value disables bootstrap. Explicit `create_app(calendars=...)` injection takes precedence over the environment.
 
 Consequences:
 
