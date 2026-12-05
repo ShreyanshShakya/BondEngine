@@ -5,8 +5,8 @@
 [![Phase](https://img.shields.io/badge/Status-Post--Phase%208%20Validation-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–8 are implemented and merged, and the configured Phase 8 validation pass is complete. Subsequent merged extensions add configurable weekend-only calendar bootstrap and optional constant-elasticity demand/revenue analytics. This PR adds bounded, versioned holiday datasets for US fixed-income (SIFMA), UK England and Wales bank holidays, and TARGET closing days. The latest main-branch CI after PR #53 passed: 455 tests passed, 7 skipped; container build, day-count validation, and performance benchmarks also passed.  
-> **Calendar scope in this PR:** Official datasets are date-bounded (US 2024–2027; UK and TARGET 2024–2028). Out-of-range dates fail closed. US means SIFMA-recommended US-dollar fixed-income full closes; UK means England and Wales bank holidays; TARGET includes only ECB dates marked as TARGET closing days. These are not interchangeable with NYSE, Scotland/Northern Ireland, or all ECB public holidays.
+> **Status:** Phases 1–8 and post-Phase 8 extensions are merged, including configurable calendar bootstrap, optional constant-elasticity demand/revenue analytics, and source-attributed official holiday datasets (PR #55). Main commit 3547192 has successful Tests, Day-count validation, Container Build, and Performance benchmark workflows. The latest Tests result is recorded in the validation register.  
+> **Official calendar scope:** Official datasets are date-bounded (US 2024–2027; UK and TARGET 2024–2028). Out-of-range dates fail closed. US means SIFMA-recommended US-dollar fixed-income full closes; UK means England and Wales bank holidays; TARGET includes only ECB dates marked as TARGET closing days. These are not interchangeable with NYSE, Scotland/Northern Ireland, or all ECB public holidays.
 > **Important:** This does not establish production readiness; market calendars require ongoing source review and annual updates.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
@@ -14,7 +14,7 @@
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and an installable Python package (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, single yield/curve pricing APIs, yield-solving and analytics APIs, ordered yield-based and curve-based batch pricing APIs, and optional caller-parameterized constant-elasticity demand/revenue analytics are implemented. The configured Phase 8 validation pass is complete; the official calendar datasets introduced here are bounded and require ongoing maintenance. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, assignment-specific SUBMISSION.md, and an installable Python package (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, single yield/curve pricing APIs, yield-solving and analytics APIs, ordered yield-based and curve-based batch pricing APIs, and optional caller-parameterized constant-elasticity demand/revenue analytics are implemented. The configured Phase 8 validation pass is complete; the official calendar datasets introduced here are bounded and require ongoing maintenance. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
 **Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix (including 39 QuantLib-mapped numeric comparisons), two independent QuantLib dirty-price references, and three direct QuantLib curve-interpolation comparisons have passed. Phases 6 and 7 also passed their PR CI checks for tests, lint/format, strict typing, packaging, and day-count validation. Broader instrument/convention reference matrices, full property-based suites, and production operational validation remain. See the [validation status register](docs/09_validation_status.md).
 
@@ -33,7 +33,7 @@ BondForge is designed to address these through:
 1. **Specification-first development** – Financial definitions and acceptance requirements precede runtime implementation
 2. **Convention traceability** – Normative contracts require results to identify the conventions used
 3. **Independent reference validation** – all 39 configured QuantLib-mapped day-count numeric comparisons passed against QuantLib 1.44; broader pricing, curve, and yield comparisons remain pending
-4. **Property-based invariants** – Reproducible property-test contracts are defined; the runtime suites remain to be implemented
+4. **Property-based invariants** – Selected runtime property tests are implemented; the full specification-wide generated invariant matrix remains deferred
 5. **Hybrid precision model** – Decimal at boundaries, float64 for computation is the specified numerical policy
 
 ---
@@ -122,7 +122,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **1** | Core package foundation | Installable `src/` package, shared configuration, exceptions, enums, unit-test scaffolding and CI | Implemented; [CI run #8 passed](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47373139215) |
 | **2A** | Currency Precision Registry | ISO currency precision registry, JSON override and Decimal rounding | Implemented and merged in PR #17 |
 | **2B** | Production Day-Count Engine | Seven day-count conventions with Decimal results and QuantLib reference validation | Implemented and merged in PR #18 |
-| **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented and merged in PR #19; this PR adds bounded official market-holiday datasets. |
+| **2C** | Calendars and Coupon Schedule Engine | Forward/backward schedules, stubs, EOM, ICMA reference periods, payment adjustment and ex-coupon eligibility | Implemented and merged in PR #19; bounded official market-holiday datasets were added in PR #55. |
 | **2D** | Cash-Flow and Pricing Engine | Coupon/principal cash flows, accrued interest, yield-based clean/dirty pricing, zero-coupon pricing and specified rounding sequence | Implemented and merged in PR #20; CI passed (216 base tests, 263 QuantLib-enabled tests, 2 direct pricing references) |
 | **3** | Market Data and Curves | Zero-rate/discount-factor curves, validation, interpolation, registry and curve-based pricing | Implemented in PR #21; CI passed (235 base tests, 285 QuantLib-enabled tests, 3 direct curve interpolation references) |
 | **4** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Implemented and merged (PR #22) |
@@ -133,7 +133,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **7** | Curve-Based Batch Pricing | Ordered curve-based batch pricing, per-item isolation, curve error classification, parity and regression tests | Implemented and merged (PR #30; CI passed) |
 | **8** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Configured validation pass complete; production readiness remains deployment-dependent |
 | **Post-Phase 8** | Calendar bootstrap | Configurable weekend-only calendar codes US, UK, TARGET and CUSTOM; explicit injected calendars take precedence | Implemented (PRs #51–#52) |
-| **Post-Phase 8** | Official holiday datasets | Versioned US SIFMA fixed-income, UK England & Wales, and TARGET closure data; strict coverage bounds | Implemented in PR #55; CI passed on tested code head; merge pending |
+| **Post-Phase 8** | Official holiday datasets | Versioned US SIFMA fixed-income, UK England & Wales, and TARGET closure data; strict coverage bounds | Implemented and merged in PR #55; source-attributed datasets have bounded coverage and fail-closed range handling |
 | **Post-Phase 8** | Demand elasticity analytics | Optional constant-elasticity demand and revenue calculation with caller-supplied parameters and generalization tests | Implemented (PR #53); empirical calibration and optimization deferred |
 
 ---
@@ -171,6 +171,22 @@ The implementation sequence is split into focused milestones. Each milestone sho
 
 ---
 
+## Yubi Assignment Quick Start
+
+Build the Docker image, start the API with the hardened container settings, submit a sample fixed-rate bond request, and verify the dirty-price identity with one command:
+
+```bash
+make run
+```
+
+The script builds the image, waits for the health endpoint, calls POST /v1/pricing using examples/sample_pricing_request.json, checks the response and verifies dirty price = clean price + accrued interest. Docker and Make are required. The CI container workflow runs this same command.
+
+The evaluator can inspect the API contract at http://127.0.0.1:18080/docs while the demonstration is running. The script removes its demo container on exit.
+
+**Assignment report:** [SUBMISSION.md](SUBMISSION.md) (complete the roll number and frozen commit SHA before submission).
+
+---
+
 ## Installation & Development
 
 ```bash
@@ -186,8 +202,9 @@ python -m venv .venv
 source .venv/bin/activate
 
 # Upgrade pip and install development dependencies
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install --upgrade "pip==26.3"
+python -m pip install -r requirements-dev.lock
+python -m pip install --no-deps -e ".[api,dev]"
 ```
 
 ### Optional Extras
@@ -230,16 +247,16 @@ python -m build
 
 ## Planned Implementation Workflow (Phase 2+)
 
-> The commands below describe development and validation workflows. Core pricing, schedules, market data, analytics, and current API endpoints are implemented. The configured Phase 8 validation pass is complete; production deployment controls remain outstanding.
+> Core pricing, schedules, market data, analytics, and current API endpoints are implemented. Use make run for the evaluator-facing end-to-end sample. The configured Phase 8 validation pass is complete; production deployment controls remain outstanding.
 
 ```bash
-# Run property tests (when implemented)
+# Run selected property tests
 pytest tests/property/ -v
 
-# Run QuantLib reference validation (when implemented)
+# Run QuantLib reference validation
 pytest tests/reference/ -v
 
-# Start API server (when implemented)
+# Start API server after installing the API extra
 uvicorn bondforge.api:app --reload
 
 # Start dashboard (when implemented)
@@ -282,7 +299,7 @@ assert abs(our_price - ql_price) < TOLERANCE[convention]
 ```
 
 ### 2. Property-Based Testing (Hypothesis)
-The following invariants must be verified across bounded, reproducible generated inputs. The corresponding runtime test suite has not yet been implemented or executed:
+Selected bounded, reproducible property tests are implemented. The complete specification-wide property matrix remains a deferred extension:
 - Price monotonicity in yield
 - Dirty = Clean + Accrued Interest (after rounding sequence)
 - Zero-coupon has no intermediate coupons
@@ -340,4 +357,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, batch APIs, weekend-only calendar bootstrap, and optional demand-elasticity analytics are merged. Configured validation is complete; official market-calendar data is bounded by the published dataset coverage and does not establish production readiness.*
+*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, batch APIs, calendar bootstrap, official bounded holiday datasets, and optional demand-elasticity analytics are merged. Configured validation is complete; production readiness is not claimed.*
