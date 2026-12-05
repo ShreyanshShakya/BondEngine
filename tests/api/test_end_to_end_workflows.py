@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
+import bondforge.market_data as market_data
 from bondforge.api.app import create_app
 from bondforge.calendars import standard_calendar
 from bondforge.enums import (
@@ -15,8 +16,6 @@ from bondforge.enums import (
     DayCountConvention,
     InterpolationMethod,
 )
-from bondforge.market_data import CurveRegistry, build_curve
-
 
 VALUATION_DATE = "2026-12-05"
 
@@ -56,10 +55,10 @@ def _curve_payload(bond_id: str = "E2E-CURVE-001") -> dict[str, object]:
 
 
 def _client(*, with_curve: bool = False) -> TestClient:
-    registry = CurveRegistry()
+    registry = market_data.CurveRegistry()
     if with_curve:
         registry.add(
-            build_curve(
+            market_data.build_curve(
                 curve_id="USD-E2E-CURVE",
                 currency="USD",
                 valuation_date=date.fromisoformat(VALUATION_DATE),
