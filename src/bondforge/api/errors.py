@@ -73,6 +73,10 @@ class ErrorEnvelope(BaseModel):
 # --- API-level exceptions ---
 
 
+class APIValidationError(Exception):
+    """A known client-input validation failure raised by a core calculation."""
+
+
 class CalendarNotFoundError(BondForgeError):
     """Raised when a requested calendar is not registered."""
 
@@ -253,14 +257,16 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
-    # ValueError handler for core validation errors (domain, bounds, finite checks)
-    @app.exception_handler(ValueError)
-    async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+    # Only explicitly translated core input-validation failures are client errors.
+    # Arbitrary ValueError instances fall through to the sanitized 500 handler.
+    @app.exception_handler(APIValidationError)
+    async def api_validation_error_handler(
+        request: Request, exc: APIValidationError
+    ) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
-        # Map core validation ValueErrors to 400 VALIDATION_ERROR
         return _create_error_response(
             code="VALIDATION_ERROR",
-            message=str(exc),
+            message="Calculation parameters failed core validation",
             request_id=request_id,
             status_code=status.HTTP_400_BAD_REQUEST,
         )
