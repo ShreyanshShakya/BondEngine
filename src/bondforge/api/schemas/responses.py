@@ -3,21 +3,12 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-def _decimal_serializer(v: Decimal) -> str:
-    """Serialize Decimal as string to preserve precision."""
-    return str(v)
-
-
 MonetaryString = Annotated[str, Field(..., description="Monetary value as decimal string")]
-MonetaryDecimal = Annotated[Decimal, Field(..., serialization=lambda v: str(v))]
-
-
 class HealthResponse(BaseModel):
     """Health check response."""
 
@@ -52,10 +43,7 @@ class PricingResponse(BaseModel):
     clean_price: str = Field(..., description="Clean price as decimal string")
     dirty_price: str = Field(..., description="Dirty price as decimal string")
     accrued_interest: str = Field(..., description="Accrued interest as decimal string")
-    cash_flows: list[dict[str, Any]] = Field(
+    cash_flows: list[CashFlowResponse] = Field(
         default_factory=list,
-        description=(
-            "List of cash flows with period, payment_date, coupon_amount, "
-            "principal_amount, total_amount, year_fraction"
-        ),
+        description="Typed cash-flow details with monetary values serialized as strings",
     )
