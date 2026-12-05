@@ -57,7 +57,12 @@ def test_fixed_rate_pricing_returns_string_money_and_invariant(client) -> None:
     )
     assert body["cash_flows"]
     for cash_flow in body["cash_flows"]:
-        for field in ("coupon_amount", "principal_amount", "total_amount", "year_fraction"):
+        for field in (
+            "coupon_amount",
+            "principal_amount",
+            "total_amount",
+            "year_fraction",
+        ):
             assert isinstance(cash_flow[field], str)
 
 
@@ -119,11 +124,14 @@ def test_zero_coupon_pricing_is_supported(client) -> None:
     assert all(Decimal(item["coupon_amount"]) == 0 for item in body["cash_flows"])
 
 
-@pytest.mark.parametrize("field,value", [
-    ("face_value", "NaN"),
-    ("face_value", "Infinity"),
-    ("coupon_rate", "NaN"),
-])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("face_value", "NaN"),
+        ("face_value", "Infinity"),
+        ("coupon_rate", "NaN"),
+    ],
+)
 def test_non_finite_bond_decimals_are_rejected(client, field: str, value: str) -> None:
     payload = _fixed_rate_payload()
     bond = payload["bond"]
