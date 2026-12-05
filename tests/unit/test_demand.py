@@ -85,6 +85,4 @@ def test_invalid_demand_parameters_are_rejected(
 @pytest.mark.parametrize("price", ("0", "-1", "NaN", "Infinity"))
 def test_invalid_current_price_is_rejected(price: str) -> None:
     with pytest.raises(ValueError, match="current_price"):
-        calculate_demand_elasticity(
-            Decimal(price), DemandElasticityParameters()
-        )
+        calculate_demand_elasticity(Decimal(price), DemandElasticityParameters())
