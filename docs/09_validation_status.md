@@ -100,7 +100,7 @@ Merged in PR #28:
 - `POST /v1/yield/solve` for yield solving.
 - `POST /v1/analytics` for bond risk analytics.
 
-Phase 5D delegates financial calculations to the core analytics package. Numeric outputs are serialized as strings. Phase 6 batch endpoints remain planned. See [API foundation](13_api_foundation.md) and the Phase 5B–5D endpoint contracts.
+Phase 5D delegates financial calculations to the core analytics package. Numeric outputs are serialized as strings. Phase 6 adds `POST /v1/pricing/batch` on the active feature branch; see [the batch API contract](16_batch_pricing_api.md). See [API foundation](13_api_foundation.md) and the Phase 5B–5D endpoint contracts.
 
 ## 6. Deferred work and production-readiness boundary
 
