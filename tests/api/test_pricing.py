@@ -2,9 +2,22 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 import pytest
+
+from bondforge.calendars import standard_calendar
+from bondforge.enums import (
+    BusinessDayConvention,
+    CalendarCode,
+    CompoundingFrequency,
+    CouponFrequency,
+    DayCountConvention,
+    InstrumentType,
+)
+from bondforge.instruments import Bond
+from bondforge.pricing import price_bond
 
 
 def _fixed_rate_payload() -> dict[str, object]:
@@ -47,6 +60,47 @@ def test_fixed_rate_pricing_returns_string_money_and_invariant(client) -> None:
         for field in ("coupon_amount", "principal_amount", "total_amount", "year_fraction"):
             assert isinstance(cash_flow[field], str)
 
+
+
+
+def test_api_result_matches_core_pricing_engine(client) -> None:
+    payload = _fixed_rate_payload()
+    response = client.post("/v1/pricing", json=payload)
+    assert response.status_code == 200
+    actual = response.json()
+
+    bond = Bond(
+        bond_id="API-FIXED-001",
+        instrument_type=InstrumentType.FIXED_RATE,
+        face_value=Decimal("1000.00"),
+        coupon_rate=Decimal("0.05"),
+        issue_date=date(2024, 1, 1),
+        maturity_date=date(2026, 1, 1),
+        coupon_frequency=CouponFrequency.SEMIANNUAL,
+        day_count=DayCountConvention.ACT_365_FIXED,
+        business_day_convention=BusinessDayConvention.FOLLOWING,
+        calendar=CalendarCode.CUSTOM,
+        currency="USD",
+    )
+    expected = price_bond(
+        bond=bond,
+        settlement_date=date(2025, 1, 1),
+        yield_rate=Decimal("0.04"),
+        compounding=CompoundingFrequency.SEMIANNUAL,
+        calendar=standard_calendar("CUSTOM"),
+    )
+
+    assert Decimal(actual["clean_price"]) == expected.clean_price
+    assert Decimal(actual["dirty_price"]) == expected.dirty_price
+    assert Decimal(actual["accrued_interest"]) == expected.accrued_interest
+    assert len(actual["cash_flows"]) == len(expected.cash_flows)
+    for api_cash_flow, core_cash_flow in zip(
+        actual["cash_flows"], expected.cash_flows, strict=True
+    ):
+        assert api_cash_flow["payment_date"] == core_cash_flow.payment_date.isoformat()
+        assert Decimal(api_cash_flow["coupon_amount"]) == core_cash_flow.coupon_amount
+        assert Decimal(api_cash_flow["principal_amount"]) == core_cash_flow.principal_amount
+        assert Decimal(api_cash_flow["total_amount"]) == core_cash_flow.total_amount
 
 def test_zero_coupon_pricing_is_supported(client) -> None:
     payload = _fixed_rate_payload()
