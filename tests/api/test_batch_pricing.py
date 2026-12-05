@@ -144,7 +144,6 @@ def test_batch_pricing_keeps_decimal_outputs_as_strings() -> None:
     )
 
 
-
 def test_batch_pricing_rejects_more_than_maximum_items() -> None:
     response = _client().post(
         "/v1/pricing/batch",
