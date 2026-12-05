@@ -64,14 +64,14 @@ BondForge is designed to address these through:
 - Constant-elasticity demand model (theoretical, **no interior maximum**)
 
 ### Market Data
-- Zero-rate curves, discount factor curves
-- Multiple interpolation methods
-- Curve validation and registry
-- Curve-based pricing mode
+- Zero-rate and discount-factor curves implemented in Phase 3
+- Linear-zero, linear-DF, log-linear-DF, and cubic-spline interpolation
+- Curve validation, in-memory registry, and settlement-normalized curve-based pricing
+- Forward/par curves, flat-forward interpolation, persistence and vendor ingestion deferred
 
 ---
 
-## Target Architecture (Specified; Not Yet Implemented)
+## Target Architecture (Partially Implemented)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -155,7 +155,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | Numerics | NumPy | ≥1.26 |
 | Optimization | SciPy | ≥1.11 |
 | Dates | `datetime` + `dateutil` | stdlib + 2.8+ |
-| Reference | QuantLib | 1.44 pinned for day-count, schedule, and yield-based pricing reference checks; executed successfully in CI |
+| Reference | QuantLib | 1.44 pinned for day-count, schedule, yield-based pricing, and Phase 3 curve interpolation references |
 | API | FastAPI | ≥0.109 |
 | Dashboard | Streamlit | ≥1.31 |
 | Testing | pytest + Hypothesis | ≥7.4 / ≥6.99 |
