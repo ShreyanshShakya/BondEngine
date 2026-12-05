@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from bondforge.exceptions import (
     BondForgeError,
@@ -112,6 +113,7 @@ def _create_error_response(
     request_id: str,
     status_code: int,
     details: ErrorDetail | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Create standardized JSON error response."""
     response = ErrorResponse(
@@ -121,12 +123,25 @@ def _create_error_response(
         request_id=request_id,
     )
     envelope = ErrorEnvelope(error=response)
+    response_headers = dict(headers or {})
+    response_headers["X-Request-ID"] = request_id
     return JSONResponse(
         status_code=status_code,
         content=envelope.model_dump(mode="json", exclude_none=True),
-        headers={"X-Request-ID": request_id},
+        headers=response_headers,
     )
 
+
+_HTTP_ERROR_MESSAGES: dict[int, tuple[str, str]] = {
+    status.HTTP_400_BAD_REQUEST: ("BAD_REQUEST", "Request could not be processed"),
+    status.HTTP_401_UNAUTHORIZED: ("UNAUTHORIZED", "Authentication is required"),
+    status.HTTP_403_FORBIDDEN: ("FORBIDDEN", "Request is not permitted"),
+    status.HTTP_404_NOT_FOUND: ("NOT_FOUND", "Requested resource was not found"),
+    status.HTTP_405_METHOD_NOT_ALLOWED: ("METHOD_NOT_ALLOWED", "HTTP method is not allowed"),
+    status.HTTP_413_REQUEST_ENTITY_TOO_LARGE: ("REQUEST_TOO_LARGE", "Request body is too large"),
+    status.HTTP_415_UNSUPPORTED_MEDIA_TYPE: ("UNSUPPORTED_MEDIA_TYPE", "Unsupported media type"),
+    status.HTTP_429_TOO_MANY_REQUESTS: ("RATE_LIMITED", "Too many requests"),
+}
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +159,27 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_400_BAD_REQUEST,
             content=ErrorEnvelope(error=response).model_dump(mode="json", exclude_none=True),
             headers={"X-Request-ID": request_id},
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        """Normalize framework/route HTTP errors without exposing arbitrary detail text."""
+        request_id = getattr(request.state, "request_id", "unknown")
+        code, message = _HTTP_ERROR_MESSAGES.get(
+            exc.status_code,
+            (
+                "HTTP_ERROR" if 400 <= exc.status_code < 500 else "INTERNAL_ERROR",
+                "Request could not be processed"
+                if 400 <= exc.status_code < 500
+                else "An unexpected error occurred",
+            ),
+        )
+        return _create_error_response(
+            code=code,
+            message=message,
+            request_id=request_id,
+            status_code=exc.status_code,
+            headers=exc.headers,
         )
 
     # Domain-specific exception handlers (subclass-specific first)
