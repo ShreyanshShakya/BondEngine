@@ -161,6 +161,8 @@ def _price_and_derivative(
         modified = macaulay / base
         convexity = weighted_convexity / (pv * base * base)
         derivative = -modified * pv
+    if not all(math.isfinite(value) for value in (derivative, macaulay, modified, convexity)):
+        raise CalculationError("yield risk analytics produced a non-finite result")
     return pv, derivative, macaulay, convexity
 
 
