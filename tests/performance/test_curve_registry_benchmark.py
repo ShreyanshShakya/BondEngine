@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from bondforge.enums import (
