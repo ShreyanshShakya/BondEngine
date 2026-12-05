@@ -11,8 +11,8 @@ from bondforge.analytics import (
     calculate_analytics,
     solve_yield,
 )
-from bondforge.demand import DemandElasticityParameters
 from bondforge.api.dependencies import CalendarProvider
+from bondforge.demand import DemandElasticityParameters
 from bondforge.api.schemas.requests import AnalyticsRequest, BondInput, YieldSolverRequest
 from bondforge.api.schemas.responses import (
     AnalyticsResponse,
