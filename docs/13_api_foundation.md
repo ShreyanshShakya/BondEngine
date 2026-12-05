@@ -53,8 +53,8 @@ Both settings accept comma-separated calendar codes. Explicit `calendars`
 injection, including `calendars=[]`, takes precedence over both settings.
 
 The official datasets are bounded and source-attributed: US SIFMA fixed-income
-full closes (2026–2027), UK England and Wales bank holidays (2026–2028), and
-TARGET dates explicitly marked as closing days by the ECB (2026–2028). A date
+full closes (2024–2027), UK England and Wales bank holidays (2024–2028), and
+TARGET dates explicitly marked as closing days by the ECB (2024–2028). A date
 outside a dataset's coverage returns `CALENDAR_DATA_OUT_OF_RANGE` (HTTP 422).
 The caller must ensure every adjusted payment date is within the selected
 dataset's coverage. Weekend-only bootstrap remains unsuitable for production.
