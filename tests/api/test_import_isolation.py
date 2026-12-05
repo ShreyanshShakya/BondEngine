@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 
-def test_core_import_without_fastapi():
+def test_core_import_without_fastapi() -> None:
     """Core package imports without FastAPI installed."""
     result = subprocess.run(
         [
@@ -23,7 +23,7 @@ def test_core_import_without_fastapi():
     assert "0.1.0" in result.stdout
 
 
-def test_core_modules_import_without_fastapi():
+def test_core_modules_import_without_fastapi() -> None:
     """Core financial modules import without FastAPI."""
     result = subprocess.run(
         [
@@ -44,7 +44,7 @@ def test_core_modules_import_without_fastapi():
     assert "OK" in result.stdout
 
 
-def test_api_import_requires_fastapi():
+def test_api_import_requires_fastapi() -> None:
     """API module requires FastAPI."""
     try:
         from bondforge.api.app import create_app

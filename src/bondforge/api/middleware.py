@@ -35,16 +35,11 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         else:
             # Generate new UUID4
             request_id = str(uuid4())
-            # Log invalid/missing ID
+            # Log invalid ID (only when supplied and invalid, not when missing)
             if incoming_id:
                 logger.warning(
                     "Invalid X-Request-ID header: %s. Generated replacement request ID: %s",
-                    "invalid characters" if incoming_id else "missing",
-                    request_id,
-                )
-            else:
-                logger.warning(
-                    "Missing X-Request-ID header. Generated request ID: %s",
+                    "invalid characters",
                     request_id,
                 )
 

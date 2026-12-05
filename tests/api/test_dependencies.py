@@ -11,7 +11,7 @@ from bondforge.enums import CalendarCode
 from bondforge.market_data.registry import CurveRegistry
 
 
-def test_calendar_provider_registration():
+def test_calendar_provider_registration() -> None:
     """Calendars can be registered and retrieved."""
     calendar = standard_calendar("CUSTOM")
     provider = CalendarProvider([calendar])
@@ -19,20 +19,20 @@ def test_calendar_provider_registration():
     assert retrieved is calendar
 
 
-def test_calendar_provider_duplicate_rejected():
+def test_calendar_provider_duplicate_rejected() -> None:
     """Duplicate calendar codes are rejected."""
     calendar = standard_calendar("CUSTOM")
     with pytest.raises(ValueError, match="Duplicate calendar code"):
         CalendarProvider([standard_calendar("CUSTOM"), calendar])
 
 
-def test_calendar_provider_invalid_object_rejected():
+def test_calendar_provider_invalid_object_rejected() -> None:
     """Invalid objects are rejected."""
     with pytest.raises(TypeError):
         CalendarProvider(["not a calendar"])
 
 
-def test_calendar_provider_missing_calendar():
+def test_calendar_provider_missing_calendar() -> None:
     """Missing calendar raises CalendarNotFoundError."""
     provider = CalendarProvider([])
     with pytest.raises(CalendarNotFoundError) as exc_info:
@@ -40,7 +40,7 @@ def test_calendar_provider_missing_calendar():
     assert exc_info.value.code == "CUSTOM"
 
 
-def test_calendar_provider_immutability():
+def test_calendar_provider_immutability() -> None:
     """Provider is immutable after construction."""
     calendar = standard_calendar("CUSTOM")
     provider = CalendarProvider([calendar])
@@ -50,7 +50,7 @@ def test_calendar_provider_immutability():
     assert CalendarCode.US not in provider
 
 
-def test_curve_registry_creation():
+def test_curve_registry_creation() -> None:
     """CurveRegistry can be created without arguments."""
     registry = CurveRegistry()
     assert registry is not None

@@ -3,21 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any
 
 from fastapi import FastAPI
 
 from bondforge import __version__
 from bondforge.calendars import HolidayCalendar
+from bondforge.market_data import CurveRegistry
 
 from .dependencies import CalendarProvider
 from .errors import register_exception_handlers
 from .middleware import RequestIDMiddleware
 from .routers.health import router as health_router
-
-# Type aliases for financial engine types to avoid mypy checking those modules
-CurveRegistry = Any
-HolidayCalendar = Any
 
 
 def create_app(
@@ -83,6 +79,6 @@ def create_app(
 # This uses safe defaults and is only available when API dependencies are installed
 try:
     app = create_app()
-except Exception:
+except ImportError:
     # If API dependencies are not installed, app will be None
-    app = None  # type: ignore
+    app = None  # type: ignore[assignment]

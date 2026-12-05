@@ -27,10 +27,12 @@ from .models import (
     CurveIdentity,
     CurveNode,
     CurveNodeInput,
-    CurveNodeLike,
     CurveValidationResult,
     DiscountCurve,
 )
+
+# Type alias for curve node input (defined locally since not exported by models)
+type CurveNodeLike = CurveNodeInput | tuple[str, Decimal | str | int]
 
 _TENOR_PATTERN = re.compile(r"([1-9][0-9]*)([DWMY])", re.ASCII)
 _SUPPORTED_CURVE_TYPES = {CurveType.ZERO_RATES, CurveType.DISCOUNT_FACTORS}

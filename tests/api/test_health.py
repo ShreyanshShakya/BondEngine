@@ -8,7 +8,7 @@ from bondforge import __version__
 from bondforge.api.app import create_app
 
 
-def test_health_endpoint_returns_200():
+def test_health_endpoint_returns_200() -> None:
     """Health endpoint returns HTTP 200."""
     app = create_app()
     client = TestClient(app)
@@ -16,7 +16,7 @@ def test_health_endpoint_returns_200():
     assert response.status_code == 200
 
 
-def test_health_response_schema():
+def test_health_response_schema() -> None:
     """Health response has correct schema."""
     app = create_app()
     client = TestClient(app)
@@ -27,7 +27,7 @@ def test_health_response_schema():
     assert len(data) == 2  # Exactly two fields
 
 
-def test_health_version_matches_package():
+def test_health_version_matches_package() -> None:
     """Health version matches package version."""
     app = create_app()
     client = TestClient(app)
@@ -36,7 +36,7 @@ def test_health_version_matches_package():
     assert data["version"] == __version__
 
 
-def test_health_status_is_healthy():
+def test_health_status_is_healthy() -> None:
     """Health status is healthy."""
     app = create_app()
     client = TestClient(app)

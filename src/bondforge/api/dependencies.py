@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from typing import Any, Final, cast
+from types import MappingProxyType
+from typing import Final, cast
 
 from fastapi import Request
 
 from bondforge.api.errors import CalendarNotFoundError
-
-# Type aliases for financial engine types to avoid mypy checking those modules
-HolidayCalendar = Any
-CalendarCode = Any
-CurveRegistry = Any
+from bondforge.calendars import HolidayCalendar
+from bondforge.enums import CalendarCode
+from bondforge.market_data import CurveRegistry
 
 
 class CalendarProvider:
@@ -42,8 +41,10 @@ class CalendarProvider:
                 raise ValueError(f"Duplicate calendar code: {code}")
             calendar_map[code] = calendar
 
-        # Use a frozenset to ensure immutability
-        self._calendars: Final[dict[str, HolidayCalendar]] = calendar_map
+        # Use MappingProxyType to ensure genuine immutability
+        self._calendars: Final[MappingProxyType[str, HolidayCalendar]] = MappingProxyType(
+            calendar_map
+        )
 
     def get(self, code: CalendarCode) -> HolidayCalendar:
         """Retrieve a calendar by its code.

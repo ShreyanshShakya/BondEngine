@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 from uuid import UUID
 
 from fastapi.testclient import TestClient
@@ -17,18 +18,18 @@ def is_valid_request_id(value: str) -> bool:
     return bool(REQUEST_ID_PATTERN.fullmatch(value))
 
 
-def _create_test_app():
+def _create_test_app() -> Any:
     """Create an app with a test endpoint that accepts POST."""
     app = create_app()
 
     @app.post("/test/validation")
-    def test_validation_endpoint(data: dict):
+    def test_validation_endpoint(data: dict[str, Any]) -> dict[str, Any]:
         return {"received": data}
 
     return app
 
 
-def test_missing_request_id_generated():
+def test_missing_request_id_generated() -> None:
     """Missing request ID is generated."""
     app = create_app()
     client = TestClient(app)
@@ -42,7 +43,7 @@ def test_missing_request_id_generated():
     assert uuid_obj.version == 4
 
 
-def test_valid_request_id_preserved():
+def test_valid_request_id_preserved() -> None:
     """Valid incoming request ID is preserved."""
     app = create_app()
     client = TestClient(app)
@@ -52,7 +53,7 @@ def test_valid_request_id_preserved():
     assert response.headers.get("X-Request-ID") == valid_id
 
 
-def test_invalid_characters_replaced():
+def test_invalid_characters_replaced() -> None:
     """Invalid characters in request ID cause generation of new ID."""
     app = create_app()
     client = TestClient(app)
@@ -60,6 +61,7 @@ def test_invalid_characters_replaced():
     response = client.get("/health", headers={"X-Request-ID": invalid_id})
     assert response.status_code == 200
     request_id = response.headers.get("X-Request-ID")
+    assert request_id is not None
     assert request_id != invalid_id
     assert is_valid_request_id(request_id)
     # Verify it is a valid UUID4
@@ -67,18 +69,19 @@ def test_invalid_characters_replaced():
     assert uuid_obj.version == 4
 
 
-def test_empty_request_id_replaced():
+def test_empty_request_id_replaced() -> None:
     """Empty request ID is replaced."""
     app = create_app()
     client = TestClient(app)
     response = client.get("/health", headers={"X-Request-ID": ""})
     assert response.status_code == 200
     request_id = response.headers.get("X-Request-ID")
+    assert request_id is not None
     assert request_id != ""
     assert is_valid_request_id(request_id)
 
 
-def test_overlength_request_id_replaced():
+def test_overlength_request_id_replaced() -> None:
     """Overlength request ID is replaced."""
     app = create_app()
     client = TestClient(app)
@@ -86,31 +89,27 @@ def test_overlength_request_id_replaced():
     response = client.get("/health", headers={"X-Request-ID": long_id})
     assert response.status_code == 200
     request_id = response.headers.get("X-Request-ID")
+    assert request_id is not None
     assert request_id != long_id
     assert len(request_id) <= 64
     assert is_valid_request_id(request_id)
 
 
-def test_error_response_contains_request_id():
+def test_error_response_contains_request_id() -> None:
     """Error responses contain the request ID."""
-    app = create_app()
-
-    @app.post("/test/validation")
-    def test_validation_endpoint(data: dict):
-        return {"received": data}
-
+    app = _create_test_app()
     client = TestClient(app)
     # Trigger a validation error by sending invalid JSON
     response = client.post("/test/validation", content="invalid json")
-    assert response.status_code == 422  # FastAPI returns 422 for invalid JSON
+    assert response.status_code == 400  # Validation error returns 400
     assert "X-Request-ID" in response.headers
 
 
-def test_request_id_isolation():
+def test_request_id_isolation() -> None:
     """Multiple requests get independent request IDs."""
     app = create_app()
     client = TestClient(app)
-    ids = set()
+    ids: set[str] = set()
     for _ in range(10):
         response = client.get("/health")
         request_id = response.headers.get("X-Request-ID")
@@ -120,7 +119,7 @@ def test_request_id_isolation():
     assert len(ids) == 10
 
 
-def test_max_length_request_id_accepted():
+def test_max_length_request_id_accepted() -> None:
     """Request ID at maximum length (64) is accepted."""
     app = create_app()
     client = TestClient(app)

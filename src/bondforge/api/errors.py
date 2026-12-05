@@ -9,16 +9,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-# Type aliases for financial engine exception types to avoid mypy checking those modules
-BondForgeError = Any
-BondValidationError = Any
-CalculationError = Any
-ConfigurationError = Any
-UnsupportedCurrencyError = Any
-CurveError = Any
-CurveNotFoundError = Any
-CurveValidationError = Any
-ExtrapolationError = Any
+from bondforge.exceptions import (
+    BondForgeError,
+    BondValidationError,
+    CalculationError,
+    ConfigurationError,
+    UnsupportedCurrencyError,
+)
+from bondforge.market_data.errors import (
+    CurveError,
+    CurveNotFoundError,
+    CurveValidationError,
+    ExtrapolationError,
+)
 
 
 class FieldError(BaseModel):
@@ -132,7 +135,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         request_id = getattr(request.state, "request_id", "unknown")
         response = _transform_validation_errors(exc, request_id)
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_400_BAD_REQUEST,
             content=ErrorEnvelope(error=response).model_dump(mode="json", exclude_none=True),
         )
 
