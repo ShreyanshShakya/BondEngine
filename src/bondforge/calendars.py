@@ -96,11 +96,10 @@ def standard_calendar(
     holidays: Iterable[date] = (),
     weekend_days: Iterable[int] = (5, 6),
 ) -> HolidayCalendar:
-    """Create a named calendar with caller-supplied authoritative holidays.
+    """Create a named weekend calendar with caller-supplied holiday dates.
 
-    The package deliberately does not ship an incomplete holiday table. A
-    weekend-only calendar is useful for tests, but production callers should
-    provide the relevant official holiday set.
+    This factory does not load bundled market data. Use official_calendar for
+    the versioned, date-bounded US, UK, and TARGET datasets.
     """
     selected = code if isinstance(code, CalendarCode) else CalendarCode(code)
     if selected is CalendarCode.CUSTOM:
