@@ -86,7 +86,7 @@ def test_error_response_contains_correlated_request_id() -> None:
             BondValidationError("PRIVATE_BOND_DETAIL"),
             400,
             "VALIDATION_ERROR",
-            "PRIVATE_BOND_DETAIL",
+            "Bond input validation failed",
         ),
         (
             CurveNotFoundError("PRIVATE_CURVE_ID"),
@@ -164,10 +164,7 @@ def test_domain_exception_mapping_and_message_safety(
     payload = response.json()["error"]
     assert payload["code"] == error_code
     assert payload["message"] == safe_message
-    # For BondValidationError, we intentionally expose the actual error message
-    # (which may contain "PRIVATE_"). For other exceptions, we don't leak internal details.
-    if not isinstance(exception, BondValidationError):
-        assert "PRIVATE_" not in payload["message"]
+    assert "PRIVATE_" not in payload["message"]
     assert payload["request_id"] == response.headers["X-Request-ID"]
 
 
