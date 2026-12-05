@@ -36,9 +36,10 @@ def create_app(
     app = FastAPI(
         title="BondForge API",
         description=(
-            "HTTP foundation for the BondForge fixed-income engine. "
-            "This phase exposes process health, yield-based pricing, and shared "
-            "API infrastructure; financial endpoints are introduced in later phases."
+            "HTTP interface for the BondForge fixed-income engine. "
+            "This release exposes process health and yield-based single-bond pricing. "
+            "Curve-based pricing, yield solving, analytics, and batch endpoints are "
+            "reserved for later phases."
         ),
         version=__version__,
         docs_url="/docs",
