@@ -73,7 +73,7 @@ class ErrorEnvelope(BaseModel):
 # --- API-level exceptions ---
 
 
-class CalendarNotFoundError(BondForgeError):  # type: ignore[misc]
+class CalendarNotFoundError(BondForgeError):
     """Raised when a requested calendar is not registered."""
 
     def __init__(self, code: str) -> None:

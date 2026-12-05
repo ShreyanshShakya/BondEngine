@@ -25,5 +25,13 @@ class BondValidationError(BondForgeError):
     """Raised when bond instrument parameters fail validation."""
 
 
+class CurveSettlementDateError(BondValidationError, ValueError):
+    """Raised when settlement precedes the curve valuation date.
+
+    Also subclasses ValueError for compatibility with callers that previously
+    handled this specific pre-valuation condition as a ValueError.
+    """
+
+
 class CalculationError(BondForgeError):
     """Raised when a financial calculation fails or produces invalid results."""

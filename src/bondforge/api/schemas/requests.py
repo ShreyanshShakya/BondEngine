@@ -295,3 +295,52 @@ class PricingRequest(BaseModel):
                 f"Yield must be greater than {-frequency} for {compounding.name} compounding"
             )
         return value
+
+
+class CurvePricingRequest(BaseModel):
+    """Request schema for curve-based bond pricing."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bond: BondInput = Field(..., description="Bond specification")
+    settlement_date: date = Field(..., description="Settlement date for pricing")
+    curve_id: str = Field(
+        ...,
+        strict=True,
+        min_length=1,
+        max_length=64,
+        description="Identifier of the registered discount curve to use for pricing",
+    )
+    ex_coupon_days: int | None = Field(
+        default=None,
+        strict=True,
+        ge=0,
+        le=30,
+        description="Override bond-level ex-coupon days for this pricing (0–30)",
+    )
+
+    @field_validator("settlement_date")
+    @classmethod
+    def _validate_settlement_date(cls, v: date, info: ValidationInfo) -> date:
+        if "bond" in info.data:
+            bond = info.data["bond"]
+            if isinstance(bond, dict):
+                issue_date = bond.get("issue_date")
+                maturity_date = bond.get("maturity_date")
+            else:
+                issue_date = getattr(bond, "issue_date", None)
+                maturity_date = getattr(bond, "maturity_date", None)
+
+            if issue_date is not None and v < issue_date:
+                raise ValueError("Settlement date cannot be before issue date")
+            if maturity_date is not None and v > maturity_date:
+                raise ValueError("Settlement date cannot be after maturity date")
+        return v
+
+    @field_validator("curve_id")
+    @classmethod
+    def _validate_curve_id(cls, v: str) -> str:
+        normalized = v.strip()
+        if not normalized:
+            raise ValueError("curve_id must contain non-whitespace characters")
+        return normalized

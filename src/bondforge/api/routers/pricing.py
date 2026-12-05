@@ -1,13 +1,18 @@
-"""Pricing router for yield-based bond pricing."""
+"""Pricing router for yield-based and curve-based bond pricing."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from bondforge.api.dependencies import CalendarProvider, get_calendar_provider
-from bondforge.api.schemas.requests import PricingRequest
+from bondforge.api.dependencies import (
+    CalendarProvider,
+    CurveRegistry,
+    get_calendar_provider,
+    get_curve_registry,
+)
+from bondforge.api.schemas.requests import CurvePricingRequest, PricingRequest
 from bondforge.api.schemas.responses import PricingResponse
-from bondforge.api.services.pricing import calculate_pricing
+from bondforge.api.services.pricing import calculate_curve_pricing, calculate_pricing
 
 router = APIRouter(prefix="/v1/pricing", tags=["Pricing"])
 
@@ -56,4 +61,57 @@ def price_bond(
     # appropriate domain exceptions that are handled by the centralized
     # exception handlers.
     result = calculate_pricing(pricing_request, calendar_provider)
+    return result
+
+
+@router.post(
+    "/curve",
+    response_model=PricingResponse,
+    summary="Calculate curve-based bond price",
+    description=(
+        "Calculate the price of a bond using a registered discount curve. "
+        "Supports fixed-rate and zero-coupon bonds with all supported "
+        "day-count conventions, coupon frequencies, business-day conventions, "
+        "and registered calendars."
+    ),
+    responses={
+        200: {"description": "Successful pricing result"},
+        400: {
+            "description": (
+                "Validation error (malformed request, invalid inputs, unsupported currency, "
+                "currency mismatch, invalid settlement date)"
+            )
+        },
+        404: {"description": "Calendar or curve not found"},
+        422: {"description": "Extrapolation error (settlement beyond curve range)"},
+        500: {"description": "Internal calculation error"},
+    },
+)
+def price_bond_curve(
+    pricing_request: CurvePricingRequest,
+    calendar_provider: CalendarProvider = Depends(get_calendar_provider),  # noqa: B008
+    curve_registry: CurveRegistry = Depends(get_curve_registry),  # noqa: B008
+) -> PricingResponse:
+    """Calculate curve-based bond price.
+
+    Args:
+        pricing_request: Validated curve pricing request containing bond specification,
+            settlement date, curve ID, and optional ex-coupon override.
+        calendar_provider: Injected calendar provider for calendar resolution.
+        curve_registry: Injected curve registry for curve resolution.
+
+    Returns:
+        Pricing result with clean price, dirty price, accrued interest,
+        discount curve ID, and cash flows.
+
+    Raises:
+        400: Validation error, currency mismatch, invalid settlement date.
+        404: Calendar or curve not found.
+        422: Extrapolation error (settlement beyond curve range).
+        500: Calculation error or unexpected internal error.
+    """
+    # The calculate_curve_pricing function handles all business logic and raises
+    # appropriate domain exceptions that are handled by the centralized
+    # exception handlers.
+    result = calculate_curve_pricing(pricing_request, calendar_provider, curve_registry)
     return result

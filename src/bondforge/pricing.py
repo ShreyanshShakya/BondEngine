@@ -14,7 +14,7 @@ from .calendars import HolidayCalendar, adjust_business_day
 from .currencies.registry import CurrencyPrecisionRegistry, round_monetary
 from .day_count import year_fraction
 from .enums import CompoundingFrequency, InstrumentType
-from .exceptions import BondValidationError, CalculationError
+from .exceptions import BondValidationError, CalculationError, CurveSettlementDateError
 from .instruments import Bond
 from .market_data import CurveRegistry, curve_year_fraction
 from .schedule import CashFlow, CouponSchedule, _add_months, generate_coupon_schedule
@@ -377,7 +377,7 @@ def price_bond_from_curve(
 
     curve = curve_registry.get(discount_curve_id)
     if settlement_date < curve.identity.valuation_date:
-        raise ValueError("Settlement date before curve valuation date not supported")
+        raise CurveSettlementDateError("Settlement date before curve valuation date not supported")
 
     active_registry = registry
     normalized_bond_currency = (

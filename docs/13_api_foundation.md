@@ -92,6 +92,25 @@ derived from those rounded values, preserving
 See [Phase 5B pricing API implementation](14_pricing_api_implementation.md)
 for the request/response contract, validation rules, and milestone scope.
 
+### `POST /v1/pricing/curve`
+
+Calculates a fixed-rate or zero-coupon bond price using a registered discount
+curve. The request contains a bond specification, settlement date, and a curve
+identifier. The service resolves the registered curve from the injected
+`CurveRegistry`, resolves the caller-registered calendar, and delegates all
+financial calculations to `bondforge.pricing.price_bond_from_curve()`.
+
+The response uses the shared `PricingResponse` and `CashFlowResponse` models.
+Monetary values and year fractions are serialized as strings. Dirty price and
+accrued interest are rounded by the core currency registry; clean price is
+derived from those rounded values, preserving
+`dirty_price = clean_price + accrued_interest`. The `pricing_method` field
+is set to `CURVE_BASED`, and the `discount_curve_id` field echoes the
+resolved curve identifier.
+
+See [Phase 5C curve pricing API implementation](15_curve_pricing_api.md)
+for the request/response contract, validation rules, and milestone scope.
+
 ## 5. Dependency injection
 
 ### CalendarProvider

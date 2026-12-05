@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 
 from bondforge.calendars import standard_calendar
 from bondforge.enums import (
@@ -41,7 +42,7 @@ def _fixed_rate_payload() -> dict[str, object]:
     }
 
 
-def test_fixed_rate_pricing_returns_string_money_and_invariant(client) -> None:
+def test_fixed_rate_pricing_returns_string_money_and_invariant(client: TestClient) -> None:
     response = client.post("/v1/pricing", json=_fixed_rate_payload())
 
     assert response.status_code == 200
@@ -66,7 +67,7 @@ def test_fixed_rate_pricing_returns_string_money_and_invariant(client) -> None:
             assert isinstance(cash_flow[field], str)
 
 
-def test_api_result_matches_core_pricing_engine(client) -> None:
+def test_api_result_matches_core_pricing_engine(client: TestClient) -> None:
     payload = _fixed_rate_payload()
     response = client.post("/v1/pricing", json=payload)
     assert response.status_code == 200
@@ -106,7 +107,7 @@ def test_api_result_matches_core_pricing_engine(client) -> None:
         assert Decimal(api_cash_flow["total_amount"]) == core_cash_flow.total_amount
 
 
-def test_zero_coupon_pricing_is_supported(client) -> None:
+def test_zero_coupon_pricing_is_supported(client: TestClient) -> None:
     payload = _fixed_rate_payload()
     bond = payload["bond"]
     assert isinstance(bond, dict)
@@ -131,7 +132,7 @@ def test_zero_coupon_pricing_is_supported(client) -> None:
         ("coupon_rate", "NaN"),
     ],
 )
-def test_non_finite_bond_decimals_are_rejected(client, field: str, value: str) -> None:
+def test_non_finite_bond_decimals_are_rejected(client: TestClient, field: str, value: str) -> None:
     payload = _fixed_rate_payload()
     bond = payload["bond"]
     assert isinstance(bond, dict)
@@ -144,7 +145,7 @@ def test_non_finite_bond_decimals_are_rejected(client, field: str, value: str) -
 
 
 @pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
-def test_non_finite_yield_is_rejected(client, value: str) -> None:
+def test_non_finite_yield_is_rejected(client: TestClient, value: str) -> None:
     payload = _fixed_rate_payload()
     payload["yield_rate"] = value
 
@@ -163,7 +164,9 @@ def test_non_finite_yield_is_rejected(client, value: str) -> None:
         ("MONTHLY", "-12"),
     ],
 )
-def test_yield_compounding_domain_is_enforced(client, compounding: str, yield_rate: str) -> None:
+def test_yield_compounding_domain_is_enforced(
+    client: TestClient, compounding: str, yield_rate: str
+) -> None:
     payload = _fixed_rate_payload()
     payload["compounding"] = compounding
     payload["yield_rate"] = yield_rate
@@ -177,7 +180,7 @@ def test_yield_compounding_domain_is_enforced(client, compounding: str, yield_ra
 
 
 @pytest.mark.parametrize("field", ["bond", "request"])
-def test_ex_coupon_days_are_limited_to_core_domain(client, field: str) -> None:
+def test_ex_coupon_days_are_limited_to_core_domain(client: TestClient, field: str) -> None:
     payload = _fixed_rate_payload()
     if field == "bond":
         bond = payload["bond"]
@@ -192,7 +195,7 @@ def test_ex_coupon_days_are_limited_to_core_domain(client, field: str) -> None:
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_missing_calendar_is_reported_as_not_found(client) -> None:
+def test_missing_calendar_is_reported_as_not_found(client: TestClient) -> None:
     payload = _fixed_rate_payload()
     bond = payload["bond"]
     assert isinstance(bond, dict)
@@ -204,7 +207,7 @@ def test_missing_calendar_is_reported_as_not_found(client) -> None:
     assert response.json()["error"]["code"] == "CALENDAR_NOT_FOUND"
 
 
-def test_coupon_rate_must_match_instrument_type(client) -> None:
+def test_coupon_rate_must_match_instrument_type(client: TestClient) -> None:
     payload = _fixed_rate_payload()
     bond = payload["bond"]
     assert isinstance(bond, dict)

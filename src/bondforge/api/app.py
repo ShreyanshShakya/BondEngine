@@ -37,8 +37,9 @@ def create_app(
         title="BondForge API",
         description=(
             "HTTP interface for the BondForge fixed-income engine. "
-            "This release exposes process health and yield-based single-bond pricing. "
-            "Curve-based pricing, yield solving, analytics, and batch endpoints are "
+            "This release exposes process health, yield-based single-bond pricing, "
+            "and curve-based single-bond pricing. "
+            "Yield solving, analytics, batch endpoints, and curve management are "
             "reserved for later phases."
         ),
         version=__version__,
@@ -46,7 +47,10 @@ def create_app(
         redoc_url="/redoc",
         openapi_tags=[
             {"name": "Health", "description": "Process liveness endpoint"},
-            {"name": "Pricing", "description": "Yield-based bond pricing endpoints"},
+            {
+                "name": "Pricing",
+                "description": ("Yield-based and curve-based bond pricing endpoints"),
+            },
         ],
     )
 

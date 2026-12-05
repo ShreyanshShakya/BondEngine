@@ -1,14 +1,15 @@
-"""Pricing service for yield-based bond pricing API."""
+"""Pricing service for bond pricing API (yield-based and curve-based)."""
 
 from __future__ import annotations
 
 from decimal import Decimal
 
 from bondforge.api.dependencies import CalendarProvider
-from bondforge.api.schemas.requests import BondInput, PricingRequest
+from bondforge.api.schemas.requests import BondInput, CurvePricingRequest, PricingRequest
 from bondforge.api.schemas.responses import CashFlowResponse, PricingResponse
 from bondforge.instruments import Bond
-from bondforge.pricing import price_bond
+from bondforge.market_data import CurveRegistry
+from bondforge.pricing import price_bond, price_bond_from_curve
 
 
 def _convert_bond_input(bond_input: BondInput) -> Bond:
@@ -76,5 +77,74 @@ def calculate_pricing(
         clean_price=str(result.clean_price),
         dirty_price=str(result.dirty_price),
         accrued_interest=str(result.accrued_interest),
+        cash_flows=cash_flows,
+    )
+
+
+def calculate_curve_pricing(
+    request: CurvePricingRequest,
+    calendar_provider: CalendarProvider,
+    curve_registry: CurveRegistry,
+) -> PricingResponse:
+    """Calculate curve-based bond pricing by delegating to the core engine.
+
+    Args:
+        request: Validated curve pricing request.
+        calendar_provider: Calendar provider for calendar resolution.
+        curve_registry: Curve registry for curve resolution.
+
+    Returns:
+        PricingResponse with pricing results.
+
+    Raises:
+        CalendarNotFoundError: If the requested calendar is not registered.
+        CurveNotFoundError: If the requested curve is not registered.
+        BondValidationError: If bond input validation fails.
+        InvalidCurrencyError: If currency is not supported or mismatches curve.
+        CalculationError: If pricing calculation fails.
+    """
+    # Resolve calendar
+    calendar = calendar_provider.get(request.bond.calendar)
+
+    # Convert bond input to core Bond model
+    bond = _convert_bond_input(request.bond)
+
+    # Determine ex_coupon_days (request-level overrides bond-level)
+    ex_coupon_days = (
+        request.ex_coupon_days if request.ex_coupon_days is not None else bond.ex_coupon_days
+    )
+
+    # Invoke core curve pricing engine
+    result = price_bond_from_curve(
+        bond=bond,
+        settlement_date=request.settlement_date,
+        discount_curve_id=request.curve_id,
+        curve_registry=curve_registry,
+        calendar=calendar,
+        ex_coupon_days=ex_coupon_days,
+    )
+
+    # Build response using the same CashFlowResponse model
+    cash_flows = [
+        CashFlowResponse(
+            period=cash_flow.period,
+            payment_date=cash_flow.payment_date,
+            coupon_amount=str(cash_flow.coupon_amount),
+            principal_amount=str(cash_flow.principal_amount),
+            total_amount=str(cash_flow.total_amount),
+            year_fraction=str(cash_flow.year_fraction),
+        )
+        for cash_flow in result.cash_flows
+    ]
+
+    return PricingResponse(
+        bond_id=result.bond_id,
+        currency=result.currency,
+        settlement_date=result.settlement_date,
+        pricing_method=result.pricing_method,
+        clean_price=str(result.clean_price),
+        dirty_price=str(result.dirty_price),
+        accrued_interest=str(result.accrued_interest),
+        discount_curve_id=result.discount_curve_id,
         cash_flows=cash_flows,
     )
