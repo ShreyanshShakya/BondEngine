@@ -28,8 +28,8 @@ def _configured_weekend_only_calendars() -> tuple[HolidayCalendar, ...]:
     """Build explicitly configured weekend-only calendars for local/bootstrap use.
 
     The default CUSTOM calendar makes a fresh Docker image usable immediately.
-    No public-holiday data is bundled; production deployments should inject
-    calendars populated from authoritative holiday sources.
+    These generated instances contain no public-holiday dates. Select the
+    separate official-calendar setting to load bundled market datasets.
     """
     configured = os.environ.get(_WEEKEND_ONLY_CALENDARS_ENV, "CUSTOM")
     if not configured.strip():
