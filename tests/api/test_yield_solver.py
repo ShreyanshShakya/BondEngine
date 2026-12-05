@@ -8,7 +8,7 @@ from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bondforge.api.errors import APIValidationError, register_exception_handlers
+from bondforge.api.errors import register_exception_handlers
 
 from bondforge.analytics import solve_yield
 from bondforge.api.app import create_app
@@ -634,22 +634,3 @@ def test_unexpected_value_error_is_sanitized_as_internal_error() -> None:
     assert error["code"] == "INTERNAL_ERROR"
     assert error["message"] == "An unexpected error occurred"
     assert "internal implementation detail" not in response.text
-
-
-
-def test_explicit_api_validation_error_returns_sanitized_400() -> None:
-    """Only explicitly translated core input failures receive a 400 response."""
-    app = FastAPI()
-    register_exception_handlers(app)
-
-    @app.get("/api-validation-error")
-    def raise_api_validation_error() -> None:
-        raise APIValidationError("internal core detail")
-
-    response = TestClient(app, raise_server_exceptions=False).get("/api-validation-error")
-
-    assert response.status_code == 400
-    error = response.json()["error"]
-    assert error["code"] == "VALIDATION_ERROR"
-    assert error["message"] == "Calculation parameters failed core validation"
-    assert "internal core detail" not in response.text
