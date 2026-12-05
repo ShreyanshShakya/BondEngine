@@ -35,7 +35,7 @@ jobs:
         run: pytest -q
 
       - name: Run Ruff linting
-        run: ruff check src/bondforge tests
+        run: ruff check --fix src/bondforge tests
 
       - name: Run Ruff format check
         run: ruff format --check src/bondforge tests

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable
 
 from fastapi import FastAPI
 
 from bondforge import __version__
-from bondforge.calendars import HolidayCalendar
+from bondforge.calendars import HolidayCalendar, standard_calendar
+from bondforge.enums import CalendarCode
 from bondforge.market_data import CurveRegistry
 
 from .dependencies import CalendarProvider
@@ -16,6 +18,39 @@ from .middleware import RequestIDMiddleware
 from .routers.analytics import router as analytics_router
 from .routers.health import router as health_router
 from .routers.pricing import router as pricing_router
+
+
+_WEEKEND_ONLY_CALENDARS_ENV = "BONDFORGE_WEEKEND_ONLY_CALENDARS"
+
+
+def _configured_weekend_only_calendars() -> tuple[HolidayCalendar, ...]:
+    """Build explicitly configured weekend-only calendars for local/bootstrap use.
+
+    The default CUSTOM calendar makes a fresh Docker image usable immediately.
+    No public-holiday data is bundled; production deployments should inject
+    calendars populated from authoritative holiday sources.
+    """
+    configured = os.environ.get(_WEEKEND_ONLY_CALENDARS_ENV, "CUSTOM")
+    if not configured.strip():
+        return ()
+
+    calendars: list[HolidayCalendar] = []
+    for item in configured.split(","):
+        code_text = item.strip().upper()
+        if not code_text:
+            raise ValueError(
+                f"{_WEEKEND_ONLY_CALENDARS_ENV} contains an empty calendar code"
+            )
+        try:
+            code = CalendarCode(code_text)
+        except ValueError as exc:
+            valid_codes = ", ".join(code.value for code in CalendarCode)
+            raise ValueError(
+                f"Invalid calendar code {code_text!r} in {_WEEKEND_ONLY_CALENDARS_ENV}; "
+                f"valid codes: {valid_codes}"
+            ) from exc
+        calendars.append(standard_calendar(code))
+    return tuple(calendars)
 
 
 def create_app(
@@ -27,7 +62,9 @@ def create_app(
 
     Args:
         calendars: Optional iterable of HolidayCalendar instances to register.
-                   If None, no calendars are pre-registered.
+                   If None, weekend-only calendars are bootstrapped from
+                   BONDFORGE_WEEKEND_ONLY_CALENDARS (default: CUSTOM). Pass an
+                   empty iterable to explicitly disable calendar registration.
         curve_registry: Optional CurveRegistry instance. If None, a new
                         in-memory registry is created.
 
@@ -63,7 +100,7 @@ def create_app(
     if calendars is not None:
         calendar_provider = CalendarProvider(calendars)
     else:
-        calendar_provider = CalendarProvider([])
+        calendar_provider = CalendarProvider(_configured_weekend_only_calendars())
 
     # Initialize curve registry
     if curve_registry is None:
