@@ -434,6 +434,11 @@ class YieldSolverRequest(BaseModel):
                 raise ValueError("Settlement date must be before maturity date")
         return v
 
+    @field_validator("market_dirty_price", mode="before")
+    @classmethod
+    def _validate_market_dirty_price(cls, value: str) -> str:
+        return _validate_positive_decimal(value)
+
     @field_validator("initial_guess")
     @classmethod
     def _validate_initial_guess(cls, v: float | None, info: ValidationInfo) -> float | None:
@@ -498,11 +503,6 @@ class AnalyticsRequest(BaseModel):
             if maturity_date is not None and v >= maturity_date:
                 raise ValueError("Settlement date must be before maturity date")
         return v
-
-    @field_validator("market_dirty_price", mode="before")
-    @classmethod
-    def _validate_market_dirty_price(cls, value: str) -> str:
-        return _validate_positive_decimal(value)
 
     @field_validator("yield_rate", mode="before")
     @classmethod
