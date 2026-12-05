@@ -128,7 +128,7 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **5A–5B** | API Foundation and Yield-Based Pricing | FastAPI app, dependency injection, health/errors, and `POST /v1/pricing` | Implemented and merged (PR #24 / PR #25) |
 | **5C** | Curve-Based Pricing API | `POST /v1/pricing/curve` with CurveRegistry injection | Implemented and merged (PR #27) |
 | **5D** | Yield Solver and Analytics API | `POST /v1/yield/solve` and `POST /v1/analytics` | Implemented and merged (PR #28) |
-| **6** | Batch Processing | Batch pricing, per-item outcomes, parity and performance tests | Planned | 
+| **6** | Batch Processing | Ordered yield-based batch pricing, per-item outcomes, parity and performance tests | In progress | 
 | **7** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
 
 ---
