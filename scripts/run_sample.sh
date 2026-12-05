@@ -55,7 +55,7 @@ if missing:
 clean = Decimal(result["clean_price"])
 dirty = Decimal(result["dirty_price"])
 accrued = Decimal(result["accrued_interest"])
-if abs(dirty - clean - accrued) > Decimal("0.000001"):
+if dirty != clean + accrued:
     raise SystemExit("Dirty-price identity failed: dirty != clean + accrued interest")
 if not result["cash_flows"]:
     raise SystemExit("Pricing response contains no cash flows")
