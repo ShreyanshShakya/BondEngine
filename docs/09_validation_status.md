@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-05  
-**Overall status:** Phase 2A currency registry, Phase 2B day-count engine, and Phase 2C schedule/calendar runtime are merged. Phase 2D fixed-rate/zero-coupon yield-based pricing runtime is implemented in open PR #20 and both latest CI workflows passed.
+**Overall status:** Phase 2A–2D are merged and CI-verified. Phase 3 zero-rate/discount-factor curves, interpolation, in-memory registry, and curve-based pricing are implemented in open PR #21; CI validation is pending.
 
 This document is the authoritative status register for the repository. It separates specification work, static review, configured test cases, executed runtime tests, and independent reference results. A case being specified or configured is not evidence that it passed.
 
@@ -23,12 +23,12 @@ At the status date, the repository contains the README, eight normative specific
 - src/bondforge/calendars.py – immutable holiday calendar primitives and business-day adjustment
 - src/bondforge/schedule.py – contractual/adjusted coupon schedules, stub handling, ICMA reference periods, ex-coupon dates and cash-flow eligibility
 - src/bondforge/instruments.py – immutable validated fixed-rate and zero-coupon Bond model
-- src/bondforge/pricing.py – yield-based cash-flow PV, accrued interest, ex-coupon pricing, and currency-aware price finalization
+- src/bondforge/pricing.py – yield- and curve-based cash-flow PV, accrued interest, ex-coupon pricing, and currency-aware price finalization\n- src/bondforge/market_data/ – immutable curve models, tenor parsing, zero-rate/DF construction, interpolation, validation, and in-memory registry
 - src/bondforge/py.typed – PEP 561 type information marker
 - tests/unit/ – package, configuration, exceptions, enums, currency-registry, and day-count tests
 - tests/reference/test_day_count_quantlib.py – direct QuantLib reference comparisons for all seven day-count conventions
 - tests/reference/test_schedule_quantlib.py – optional QuantLib regular schedule date comparisons
-- tests/reference/test_pricing_quantlib.py – fixed-rate and zero-coupon dirty-price comparisons against QuantLib 1.44
+- tests/reference/test_pricing_quantlib.py – fixed-rate and zero-coupon dirty-price comparisons against QuantLib 1.44\n- tests/unit/test_market_data.py – curve construction, validation, interpolation, registry, and curve-pricing tests\n- tests/reference/test_market_data_quantlib.py – QuantLib interpolation comparisons
 - tests/unit/test_calendars.py and tests/unit/test_schedule.py – calendar and schedule runtime tests
 - tests/unit/test_instruments.py and tests/unit/test_pricing.py – bond validation and yield-based pricing tests
 - .github/workflows/tests.yml – GitHub Actions CI (pytest, Ruff, Mypy, build and wheel-content verification)
@@ -79,14 +79,14 @@ A PASS status is reserved for an actually executed numeric/assertion comparison.
 | GitHub Actions implementation workflow | **EXECUTED_PASS** | Both latest [PR #20 package CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47404176968) and [PR #20 validation CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47404177059) completed successfully. |
 | Schedule/calendar runtime | **IMPLEMENTED / EXECUTED_PASS** | PR #19 CI: 199 base tests passed (2 optional QuantLib modules skipped); 244 tests passed with QuantLib 1.44, including three direct QuantLib schedule date comparisons. Ruff lint/format, Mypy strict, build, wheel inspection and clean-install import passed. Official holiday data remains caller-supplied. |
 | Yield-based cash-flow pricing and accrued interest | **IMPLEMENTED / EXECUTED_PASS** | PR #20 adds Bond validation, fixed/zero-coupon yield PV, accrued interest, ex-coupon entitlement, and currency rounding. Latest CI: 216 base tests passed (3 optional QuantLib modules skipped); 263 tests passed with QuantLib 1.44. Two independent dirty-price comparisons (fixed-rate ACT/ACT ICMA and zero-coupon ACT/365 Fixed) passed. |
-| Curve construction/interpolation tests | **NOT_IMPLEMENTED** | Curve semantics and BF-04/BF-05 requirements are specified; no curve runtime/test suite is present. |
+| Zero-rate/discount-factor curve construction and interpolation | **EXECUTION_UNVERIFIED** | Phase 3 PR #21 implements curve construction, validation, four interpolation methods, and QuantLib reference tests; CI execution is pending. Forward/par curves and FLAT_FORWARD remain deferred. |
 | Yield-solver tests | **NOT_IMPLEMENTED** | BF-06 defines the solver contract; there is no solver runtime implementation or executable test suite. |
 | Duration, convexity, and sensitivity tests | **NOT_IMPLEMENTED** | Analytics acceptance requirements are specified; executable analytics tests are absent. |
 | API/Pydantic/FastAPI tests | **NOT_IMPLEMENTED** | Schema contracts are documented; API runtime and tests are absent. |
 | Currency precision registry | **IMPLEMENTED / EXECUTED_PASS** | Immutable registry, 155-code pinned ISO baseline, strict JSON overlay, fail-closed loading, diagnostics, and Decimal `ROUND_HALF_UP` rounding merged in PR #17; tests passed in [PR #17 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47393604906). |
 | Production day-count engine | **IMPLEMENTED / EXECUTED_PASS** | Seven conventions implemented in `bondforge.day_count`, returning Decimal year fractions. 207 tests passed with QuantLib 1.44; 42 direct QuantLib comparisons cover all seven conventions in [PR #18 CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47395654228). | 
 | Hypothesis/property-based suites ALG-01–ALG-08 | **PARTIAL / EXECUTED_PASS** | Independent Hypothesis oracles are implemented and executed for ACT/ACT ISDA and ACT/ACT ICMA; the full ALG-01–ALG-08 algorithm-family property suites remain pending. |
-| End-to-end pricing/reference parity | **PARTIAL / EXECUTED_PASS** | Two representative yield-based dirty-price cases passed direct QuantLib 1.44 comparison. Broad instrument/convention matrices and end-to-end pricing, curve, solver, and analytics parity remain pending. |
+| End-to-end pricing/reference parity | **PARTIAL / EXECUTED_PASS** | Two representative yield-based dirty-price cases passed direct QuantLib 1.44 comparison. Phase 3 adds curve-based pricing and interpolation references; execution is pending. Broad instrument/convention matrices, solver, and analytics parity remain pending. |
 
 ---
 
@@ -191,7 +191,7 @@ All nine configured 30/360 US boundary cases were executed and passed in the 86-
 
 ## 6. Phase and Delivery Status
 
-The v1.2.1 specification baseline and BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation and Phase 2A–2C runtimes are merged. Phase 2D yield-based fixed-rate/zero-coupon pricing is implemented in PR #20; latest CI passed with 216 base tests (3 optional QuantLib modules skipped) and 263 QuantLib-enabled tests. Two direct QuantLib dirty-price references passed. Official holiday data remains caller-supplied. Curve, solver, analytics, API, broader property-test, and full end-to-end acceptance requirements remain pending.
+The v1.2.1 specification baseline and BF-01–BF-13 remediation sequence are recorded in the repository. The package foundation and Phase 2A–2D runtimes are merged and CI-verified. Phase 3 zero-rate/discount-factor curves, four interpolation methods, registry, and curve-based pricing are implemented in PR #21; CI execution is pending. Official holiday data remains caller-supplied. Forward/par curves, persistence/vendor ingestion, solver, analytics, API, broader property-test, and full end-to-end acceptance requirements remain pending.
 
 Accordingly:
 - Do not label Phase 1 Complete while required property-test execution remains pending.
@@ -228,7 +228,7 @@ A validation report must preserve failures and incomplete states. A test suite t
 **Production day-count engine:** seven conventions implemented and CI-verified in PR #18; 42 direct QuantLib comparisons and Hypothesis properties for ACT/ACT ISDA and ACT/ACT ICMA passed.  
 **Coupon schedules and configurable calendar primitives:** implemented and merged in PR #19; 199 base tests and 244 QuantLib-enabled tests passed. Official holiday datasets are not bundled.  
 **Yield-based cash-flow pricing:** implemented in PR #20; 216 base tests and 263 QuantLib-enabled tests passed. Two direct QuantLib dirty-price references (fixed-rate and zero-coupon) passed in [PR #20 validation CI](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47404177059).
-**Yield-based pricing and accrued interest:** implemented and CI-verified in PR #20. **Curves, yield solver, analytics, and API:** not implemented.  
+**Yield-based pricing and accrued interest:** implemented and CI-verified in PR #20. **Zero-rate/discount-factor curves and curve-based pricing:** implemented in PR #21; validation pending. **Forward/par curves, yield solver, analytics, and API:** not implemented.  
 **Production readiness:** not established.
 
-The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. Phase 2C coupon schedule generation and configurable calendar primitives are implemented and CI-verified in PR #19. After review and merge, the next milestone is market data and curves. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
+The BF-01–BF-13 remediation sequence is recorded as merged, and PR #16's 30/360 US correction is included in the passing 86-case baseline. Phase 2A currency precision registry (PR #17) is merged. Phase 2B production day-count engine is implemented in PR #18 and its package and QuantLib validation workflows pass. Phase 2C coupon schedule generation and configurable calendar primitives are implemented and CI-verified in PR #19. After review and merge, the next milestone is the yield solver and analytics. The project must not claim full validation until all required pricing, curve, analytics, API, full property-based, and end-to-end evidence has been produced.
