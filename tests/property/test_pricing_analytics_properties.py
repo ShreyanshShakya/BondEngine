@@ -163,8 +163,11 @@ def test_yield_solver_round_trips_generated_price(
         allow_infinity=False,
     ),
     yield_rate=st.decimals(
-        min_value=Decimal("0.001"), max_value=Decimal("0.15"), places=3,
-        allow_nan=False, allow_infinity=False,
+        min_value=Decimal("0.001"),
+        max_value=Decimal("0.15"),
+        places=3,
+        allow_nan=False,
+        allow_infinity=False,
     ),
 )
 def test_positive_cashflow_bond_analytics_have_expected_signs(
