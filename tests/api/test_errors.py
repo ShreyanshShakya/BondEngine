@@ -158,7 +158,7 @@ def test_domain_exception_mapping_and_message_safety(
         raise exception
 
     app.add_api_route("/test/domain-error", raise_domain_error, methods=["GET"])
-    response = TestClient(app).get("/test/domain-error")
+    response = TestClient(app, raise_server_exceptions=False).get("/test/domain-error")
 
     assert response.status_code == status_code
     payload = response.json()["error"]

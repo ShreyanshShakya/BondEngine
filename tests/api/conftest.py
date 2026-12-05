@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import pytest
 
 from bondforge.api.app import create_app
 from bondforge.api.dependencies import CalendarProvider
