@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
+import bondforge.market_data as market_data
 from bondforge.api.app import create_app
 from bondforge.calendars import standard_calendar
 from bondforge.enums import (
@@ -15,8 +16,6 @@ from bondforge.enums import (
     DayCountConvention,
     InterpolationMethod,
 )
-import bondforge.market_data as market_data
-
 
 VALUATION_DATE = "2026-12-05"
 
