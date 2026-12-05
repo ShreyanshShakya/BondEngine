@@ -456,11 +456,11 @@ class AnalyticsRequest(BaseModel):
 
     bond: BondInput = Field(..., description="Bond specification")
     settlement_date: date = Field(..., description="Settlement date for analytics")
-    yield_rate: YieldRateString = Field(
-        ..., description="Yield rate as decimal string (e.g., '0.0475' for 4.75%)"
-    )
     compounding: CompoundingFrequency = Field(
         ..., description="Compounding frequency for the yield"
+    )
+    yield_rate: YieldRateString = Field(
+        ..., description="Yield rate as decimal string (e.g., '0.0475' for 4.75%)"
     )
     ex_coupon_days: int | None = Field(
         default=None,
@@ -498,6 +498,11 @@ class AnalyticsRequest(BaseModel):
             if maturity_date is not None and v >= maturity_date:
                 raise ValueError("Settlement date must be before maturity date")
         return v
+
+    @field_validator("market_dirty_price", mode="before")
+    @classmethod
+    def _validate_market_dirty_price(cls, value: str) -> str:
+        return _validate_positive_decimal(value)
 
     @field_validator("yield_rate", mode="before")
     @classmethod
