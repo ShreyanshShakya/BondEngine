@@ -218,5 +218,7 @@ def test_curve_based_zero_coupon_price_matches_quantlib_discount_curve() -> None
         ql.Actual365Fixed(),
         ql.NullCalendar(),
     )
-    expected = 1000.0 * reference.discount(_qdate(maturity)) / reference.discount(_qdate(settlement))
+    maturity_df = reference.discount(_qdate(maturity))
+    settlement_df = reference.discount(_qdate(settlement))
+    expected = 1000.0 * maturity_df / settlement_df
     assert float(ours.dirty_price) == pytest.approx(expected, abs=0.01)
