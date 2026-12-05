@@ -95,7 +95,10 @@ This is a dedicated day-count validation result. It must not be represented as c
 - Adds fixed-rate dirty-price comparisons across annual, semiannual, quarterly and monthly coupon frequencies and annual, semiannual and continuous yield compounding.
 - Adds duration/convexity reference comparisons across three yield/compounding scenarios.
 - Adds curve-based zero-coupon pricing parity against an independently constructed QuantLib discount curve.
-- Expected additions: 16 reference cases. These are not counted as passed until the QuantLib-enabled CI executes them.
+- The 16 new reference cases executed and passed under QuantLib 1.44 on PR head `8ff370a23e7d670698c9ba57e44c593052dcc7e9`.
+- Tests workflow run: [47527858745](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47527858745) — success; **372 passed, 6 skipped** on Python 3.12; Ruff lint/format, core/API strict Mypy, dependency consistency, distribution build, wheel inspection and clean-install import all passed.
+- QuantLib-enabled validation workflow: [47527858708](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47527858708) — success; **439 passed**, 2 warnings; QuantLib **1.44**; day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed).
+- The expanded matrix's 12 fixed-rate price combinations, 3 duration/convexity yield scenarios and 1 curve-based zero-coupon comparison all passed. The QuantLib day-count harness remains a separate 86-case validation set.
 
 ## 3. Functional and reference-validation coverage
 
