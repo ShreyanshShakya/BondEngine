@@ -69,9 +69,7 @@ def test_positive_cashflow_price_is_strictly_decreasing_in_yield(
 ) -> None:
     """For positive cash flows, increasing yield strictly decreases dirty price."""
     instrument = _bond(face_value, coupon_rate)
-    low = price_bond(
-        instrument, SETTLEMENT, lower_yield, "SEMIANNUAL", calendar=CALENDAR
-    )
+    low = price_bond(instrument, SETTLEMENT, lower_yield, "SEMIANNUAL", calendar=CALENDAR)
     high = price_bond(
         instrument,
         SETTLEMENT,
