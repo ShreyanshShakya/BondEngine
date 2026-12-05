@@ -95,6 +95,8 @@ Merged API endpoints on the current main baseline:
 - `GET /health`
 - `POST /v1/pricing` for yield-based pricing.
 - `POST /v1/pricing/curve` for curve-based pricing.
+- `POST /v1/yield/solve` for yield solving (PR #28).
+- `POST /v1/analytics` for bond risk analytics (PR #28).
 
 Merged in PR #28:
 - `POST /v1/yield/solve` for yield solving.
