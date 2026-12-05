@@ -194,3 +194,21 @@ def test_same_calendar_cannot_be_bootstrapped_twice(
 
     with pytest.raises(ValueError, match="Duplicate calendar code"):
         create_app()
+
+
+
+def test_official_calendar_api_rejects_dates_outside_dataset_coverage() -> None:
+    """A request beyond bundled dates returns a documented client error."""
+    from bondforge.calendars import official_calendar
+
+    client = TestClient(create_app(calendars=[official_calendar("US")]))
+    payload = _pricing_payload()
+    payload["bond"]["calendar"] = "US"
+    payload["bond"]["issue_date"] = "2026-01-01"
+    payload["bond"]["maturity_date"] = "2028-01-03"
+    payload["settlement_date"] = "2027-01-04"
+
+    response = client.post("/v1/pricing", json=payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "CALENDAR_DATA_OUT_OF_RANGE"
