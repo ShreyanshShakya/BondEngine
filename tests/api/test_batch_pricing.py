@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 
 from bondforge.api.app import create_app
@@ -165,7 +166,7 @@ def test_batch_pricing_rejects_unknown_top_level_fields() -> None:
 
 
 def test_batch_pricing_classifies_response_validation_error_as_internal(
-    monkeypatch: object,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Validation errors raised after input validation are internal failures."""
     from pydantic import ValidationError
