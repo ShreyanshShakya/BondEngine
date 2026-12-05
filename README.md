@@ -220,13 +220,13 @@ mypy --strict src/bondforge
 python -m build
 ```
 
-> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and HTTP APIs for single pricing, curve pricing, yield solving, analytics, and batch yield pricing are implemented. Remaining work includes broader validation and production hardening.
+> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and HTTP APIs for single pricing, curve pricing, yield solving, analytics, and batch yield pricing are implemented. Curve-based batch pricing and broader validation/production hardening remain.
 
 ---
 
 ## Planned Implementation Workflow (Phase 2+)
 
-> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and current API endpoints are implemented; batch workflows remain planned.
+> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and current API endpoints are implemented; curve-based batch pricing is in progress.
 
 ```bash
 # Run property tests (when implemented)
