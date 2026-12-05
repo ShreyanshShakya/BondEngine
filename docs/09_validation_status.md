@@ -214,7 +214,7 @@ The Tests workflow's wheel inspection explicitly verifies all three JSON holiday
 |---|---|---|
 | Currency precision | Registry and Decimal rounding tests passed in merged CI | Broader currency-feed update governance remains operational work |
 | Day-count | Seven conventions; 86-case harness passed; 39 QuantLib-mapped numeric comparisons passed | No known pending day-count harness cases |
-| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; this PR adds source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2024–2027, UK 2024–2028, TARGET 2024–2028; ongoing annual source review and dataset extension remain required |
+| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; PR #55 added source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2024–2027, UK 2024–2028, TARGET 2024–2028; ongoing annual source review and dataset extension remain required |
 | Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 8 |
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
