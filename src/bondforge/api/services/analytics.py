@@ -11,10 +11,12 @@ from bondforge.analytics import (
     calculate_analytics,
     solve_yield,
 )
+from bondforge.demand import DemandElasticityParameters
 from bondforge.api.dependencies import CalendarProvider
 from bondforge.api.schemas.requests import AnalyticsRequest, BondInput, YieldSolverRequest
 from bondforge.api.schemas.responses import (
     AnalyticsResponse,
+    ElasticityResponse,
     SensitivityResponse,
     YieldSolverResponse,
 )
@@ -152,10 +154,32 @@ def calculate_analytics_endpoint(
         compounding=request.compounding,
         calendar=calendar,
         ex_coupon_days=ex_coupon_days,
+        demand_elasticity=(
+            DemandElasticityParameters(
+                reference_price=Decimal(request.demand_elasticity.reference_price),
+                reference_quantity=Decimal(request.demand_elasticity.reference_quantity),
+                elasticity=Decimal(request.demand_elasticity.elasticity),
+            )
+            if request.demand_elasticity is not None
+            else None
+        ),
     )
 
     # Build response
     sensitivity_response = _convert_sensitivity_result(result.price_sensitivity)
+
+    elasticity_response = (
+        ElasticityResponse(
+            reference_price=str(result.demand_elasticity.reference_price),
+            reference_quantity=str(result.demand_elasticity.reference_quantity),
+            elasticity=str(result.demand_elasticity.elasticity),
+            current_price=str(result.demand_elasticity.current_price),
+            implied_quantity=str(result.demand_elasticity.implied_quantity),
+            revenue_at_current=str(result.demand_elasticity.revenue_at_current),
+        )
+        if result.demand_elasticity is not None
+        else None
+    )
 
     return AnalyticsResponse(
         yield_to_maturity=str(result.yield_to_maturity),
@@ -164,4 +188,5 @@ def calculate_analytics_endpoint(
         convexity=str(result.convexity),
         dv01=str(result.dv01),
         price_sensitivity=sensitivity_response,
+        demand_elasticity=elasticity_response,
     )
