@@ -6,7 +6,14 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from bondforge.enums import (
     BusinessDayConvention,
@@ -57,7 +64,9 @@ def _validate_yield_rate(value: str) -> str:
     return _validate_decimal_string(value)
 
 
-MonetaryString = Annotated[str, Field(..., strict=True, description="Monetary value as decimal string")]
+MonetaryString = Annotated[
+    str, Field(..., strict=True, description="Monetary value as decimal string")
+]
 RateString = Annotated[str, Field(..., strict=True, description="Rate as decimal string")]
 PositiveMonetaryString = Annotated[
     str, Field(..., strict=True, description="Positive monetary value as decimal string")
@@ -65,7 +74,9 @@ PositiveMonetaryString = Annotated[
 NonNegativeMonetaryString = Annotated[
     str, Field(..., strict=True, description="Non-negative monetary value as decimal string")
 ]
-YieldRateString = Annotated[str, Field(..., strict=True, description="Yield rate as decimal string")]
+YieldRateString = Annotated[
+    str, Field(..., strict=True, description="Yield rate as decimal string")
+]
 
 
 class BondInput(BaseModel):
@@ -73,7 +84,10 @@ class BondInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    bond_id: str = Field(..., strict=True, min_length=1, max_length=64, description="Unique identifier for the bond")
+    bond_id: str = Field(
+        ..., strict=True, min_length=1, max_length=64,
+        description="Unique identifier for the bond",
+    )
     instrument_type: InstrumentType = Field(..., description="Type of bond instrument")
     face_value: PositiveMonetaryString = Field(
         ..., description="Face value (principal) of the bond"
@@ -83,7 +97,9 @@ class BondInput(BaseModel):
     )
     issue_date: date = Field(..., description="Issue date of the bond")
     maturity_date: date = Field(..., description="Maturity date of the bond")
-    coupon_frequency: CouponFrequency = Field(..., description="Number of coupon payments per year")
+    coupon_frequency: CouponFrequency = Field(
+        ..., description="Number of coupon payments per year"
+    )
     day_count: DayCountConvention = Field(
         ..., description="Day count convention for accrual calculations"
     )
@@ -101,7 +117,9 @@ class BondInput(BaseModel):
         default=StubConvention.SHORT_FIRST,
         description="Convention for stub period handling",
     )
-    ex_coupon_days: int = Field(default=0, ge=0, le=30, description="Ex-coupon period in days (0–30)")
+    ex_coupon_days: int = Field(
+        default=0, strict=True, ge=0, le=30, description="Ex-coupon period in days (0–30)"
+    )
     ex_coupon_convention: ExCouponConvention = Field(
         default=ExCouponConvention.CALENDAR_DAYS,
         description="Convention for ex-coupon period",
@@ -139,7 +157,7 @@ class BondInput(BaseModel):
     def _validate_first_coupon_date(cls, v: date | None, info: ValidationInfo) -> date | None:
         if v is not None:
             if "issue_date" in info.data and v <= info.data["issue_date"]:
-                raise ValueError("First coupon date cannot be before issue date")
+                raise ValueError("First coupon date must be after issue date")
             if "maturity_date" in info.data and v > info.data["maturity_date"]:
                 raise ValueError("First coupon date cannot be after maturity date")
         return v
@@ -148,7 +166,7 @@ class BondInput(BaseModel):
     @classmethod
     def _validate_last_coupon_date(cls, v: date | None, info: ValidationInfo) -> date | None:
         if v is not None:
-            if "issue_date" in info.data and v < info.data["issue_date"]:
+            if "issue_date" in info.data and v <= info.data["issue_date"]:
                 raise ValueError("Last coupon date cannot be before issue date")
             if "maturity_date" in info.data and v > info.data["maturity_date"]:
                 raise ValueError("Last coupon date cannot be after maturity date")
@@ -162,14 +180,6 @@ class BondInput(BaseModel):
             if first is not None and v <= first:
                 raise ValueError("Last coupon date must be after first coupon date")
         return v
-
-    @field_validator("ex_coupon_days")
-    @classmethod
-    def _validate_ex_coupon_days(cls, v: int) -> int:
-        if v < 0:
-            raise ValueError("Ex-coupon days must be non-negative")
-        return v
-
 
     @field_validator("bond_id")
     @classmethod
@@ -221,6 +231,7 @@ class PricingRequest(BaseModel):
     )
     ex_coupon_days: int | None = Field(
         default=None,
+        strict=True,
         ge=0,
         le=30,
         description="Override bond-level ex-coupon days for this pricing (0–30)",
