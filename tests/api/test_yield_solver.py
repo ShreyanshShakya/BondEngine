@@ -8,10 +8,9 @@ from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bondforge.api.errors import register_exception_handlers
-
 from bondforge.analytics import solve_yield
 from bondforge.api.app import create_app
+from bondforge.api.errors import register_exception_handlers
 from bondforge.calendars import standard_calendar
 from bondforge.enums import (
     BusinessDayConvention,
