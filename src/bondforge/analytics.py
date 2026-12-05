@@ -14,6 +14,11 @@ from decimal import Decimal
 from scipy.optimize import brentq
 
 from .calendars import HolidayCalendar
+from .demand import (
+    DemandElasticityParameters,
+    ElasticityResult,
+    calculate_demand_elasticity,
+)
 from .enums import COMPOUNDING_PERIODS, CompoundingFrequency, InstrumentType, SolverStatus
 from .exceptions import BondValidationError, CalculationError
 from .instruments import Bond
@@ -24,6 +29,7 @@ from .pricing import (
     _validate_date,
     _year_fraction_for_cashflow,
     _zero_coupon_time,
+    price_bond,
 )
 from .schedule import CashFlow
 
@@ -65,6 +71,7 @@ class AnalyticsResult:
     convexity: float
     dv01: Decimal
     price_sensitivity: SensitivityResult
+    demand_elasticity: ElasticityResult | None = None
 
 
 def _cashflows_and_times(
@@ -342,8 +349,9 @@ def calculate_analytics(
     *,
     calendar: HolidayCalendar,
     ex_coupon_days: int | None = None,
+    demand_elasticity: DemandElasticityParameters | None = None,
 ) -> AnalyticsResult:
-    """Calculate Macaulay/modified duration, convexity, DV01, and repricing."""
+    """Calculate risk measures and optional caller-parameterized demand analytics."""
     selected = _selected_compounding(compounding)
     try:
         y_decimal = Decimal(str(yield_rate))
@@ -384,6 +392,18 @@ def calculate_analytics(
         dv01=Decimal(str(dv01_value)),
         convexity_adjustment=Decimal(str(0.5 * convexity * base * 0.0001**2)),
     )
+    elasticity_result = None
+    if demand_elasticity is not None:
+        clean_price = price_bond(
+            bond,
+            settlement_date,
+            y_decimal,
+            selected,
+            calendar=calendar,
+            ex_coupon_days=ex_coupon_days,
+        ).clean_price
+        elasticity_result = calculate_demand_elasticity(clean_price, demand_elasticity)
+
     return AnalyticsResult(
         yield_to_maturity=y_decimal,
         macaulay_duration=macaulay,
@@ -391,4 +411,5 @@ def calculate_analytics(
         convexity=convexity,
         dv01=Decimal(str(dv01_value)),
         price_sensitivity=sensitivity,
+        demand_elasticity=elasticity_result,
     )

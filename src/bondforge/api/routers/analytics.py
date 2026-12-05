@@ -75,7 +75,8 @@ def solve_yield_endpoint(
     description=(
         "Calculate comprehensive bond analytics including yield to maturity, "
         "Macaulay duration, modified duration, convexity, DV01, and price "
-        "sensitivity under multiple yield-shock scenarios. Supports fixed-rate "
+        "sensitivity under multiple yield-shock scenarios, with optional caller-configured "
+        "constant-elasticity demand and revenue estimates. Supports fixed-rate "
         "and zero-coupon bonds with all supported day-count conventions, "
         "coupon frequencies, business-day conventions, and registered calendars."
     ),

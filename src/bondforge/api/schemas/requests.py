@@ -454,6 +454,35 @@ class YieldSolverRequest(BaseModel):
         return v
 
 
+class DemandElasticityRequest(BaseModel):
+    """Optional constant-elasticity demand parameters supplied by the caller."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reference_price: PositiveMonetaryString = Field(
+        default="100", description="Reference clean price P0 as a positive decimal string"
+    )
+    reference_quantity: PositiveMonetaryString = Field(
+        default="1", description="Reference quantity Q0 as a positive decimal string"
+    )
+    elasticity: RateString = Field(
+        default="-1", description="Strictly negative price elasticity epsilon"
+    )
+
+    @field_validator("reference_price", "reference_quantity", mode="before")
+    @classmethod
+    def _validate_positive_inputs(cls, value: str) -> str:
+        return _validate_positive_decimal(value)
+
+    @field_validator("elasticity", mode="before")
+    @classmethod
+    def _validate_negative_elasticity(cls, value: str) -> str:
+        normalized = _validate_decimal_string(value)
+        if Decimal(normalized) >= 0:
+            raise ValueError("elasticity must be strictly negative")
+        return normalized
+
+
 class AnalyticsRequest(BaseModel):
     """Request schema for bond analytics calculation."""
 
@@ -473,6 +502,13 @@ class AnalyticsRequest(BaseModel):
         ge=0,
         le=30,
         description="Override bond-level ex-coupon days for this analytics (0–30)",
+    )
+    demand_elasticity: DemandElasticityRequest | None = Field(
+        default=None,
+        description=(
+            "Optional theoretical constant-elasticity demand calculation. "
+            "Reference parameters default to the documented normalized values."
+        ),
     )
 
     @field_validator("compounding", mode="before")

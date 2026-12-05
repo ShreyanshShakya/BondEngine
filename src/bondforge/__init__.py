@@ -8,6 +8,7 @@ from .analytics import (
     solve_yield,
 )
 from .calendars import HolidayCalendar, adjust_business_day, standard_calendar
+from .demand import DemandElasticityParameters, ElasticityResult, calculate_demand_elasticity
 from .instruments import Bond
 from .market_data import (
     CurveIdentity,
@@ -42,6 +43,8 @@ __all__ = [
     "CurveRegistry",
     "CurveValidationResult",
     "DiscountCurve",
+    "DemandElasticityParameters",
+    "ElasticityResult",
     "CouponSchedule",
     "HolidayCalendar",
     "PricingResult",
@@ -50,6 +53,7 @@ __all__ = [
     "adjust_business_day",
     "build_curve",
     "calculate_analytics",
+    "calculate_demand_elasticity",
     "generate_coupon_schedule",
     "price_bond",
     "price_bond_from_curve",

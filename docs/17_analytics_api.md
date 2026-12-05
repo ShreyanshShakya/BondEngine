@@ -34,7 +34,12 @@ Content-Type: application/json
   "settlement_date": "YYYY-MM-DD",
   "yield_rate": "string",
   "compounding": "ANNUAL | SEMIANNUAL | QUARTERLY | MONTHLY | CONTINUOUS",
-  "ex_coupon_days": 0
+  "ex_coupon_days": 0,
+  "demand_elasticity": {
+    "reference_price": "100",
+    "reference_quantity": "1",
+    "elasticity": "-1"
+  }
 }
 ```
 
@@ -52,6 +57,7 @@ All `BondInput` fields follow the same rules as `/v1/pricing`.
   - MONTHLY: yield > -12
   - CONTINUOUS: any finite real yield
 - `ex_coupon_days` (optional): Override bond-level ex-coupon days (0–30)
+- `demand_elasticity` (optional): Enables the theoretical constant-elasticity model. Its optional decimal-string fields default to reference price `100`, reference quantity `1`, and elasticity `-1`. Reference price and quantity must be positive; elasticity must be strictly negative. The calculated clean bond price is used as current price.
 
 ## 3. Response
 
@@ -82,7 +88,7 @@ All `BondInput` fields follow the same rules as `/v1/pricing`.
 }
 ```
 
-All numeric values are serialized as **strings** to preserve precision.
+All numeric values are serialized as **strings** to preserve precision. When demand analytics are requested, the response also contains `demand_elasticity` with reference parameters, current clean price, implied quantity, and revenue. Otherwise this field is `null`.
 
 ### Sensitivity Scenarios
 
@@ -116,6 +122,7 @@ The endpoint delegates to `bondforge.analytics.calculate_analytics()` which comp
 5. **Convexity**: Second-order price sensitivity
 6. **DV01**: `modified_duration * base_price * 0.0001`
 7. **Price sensitivity**: Four scenarios with linear time-weighted shifts
+8. **Optional demand elasticity**: `Q(P) = Q0 * (P / P0)^epsilon`; revenue is `P * Q(P)`. Inputs are request parameters, and no optimal price is inferred.
 
 ### Ex-Coupon Behavior
 
@@ -200,7 +207,7 @@ All error responses follow the standardized envelope with `X-Request-ID` header.
 
 ## 9. Scope Exclusions
 
-- Elasticity
+- Empirical elasticity calibration and optimal-price optimization (the theoretical demand/revenue calculation is implemented)
 - Key rate durations (KRD) beyond the four scenarios
 - Credit risk analytics
 - Option-adjusted analytics
@@ -208,11 +215,11 @@ All error responses follow the standardized envelope with `X-Request-ID` header.
 
 ## 10. Testing
 
-- 12 dedicated analytics integration tests
+- Dedicated analytics integration tests, including out-of-sample bond terms and configurable demand elasticity
 - Core/API parity test for all measures
 - Sensitivity scenario completeness test
 - Decimal-string serialization verification
-- Error-case coverage: invalid yield, domain violation, settlement bounds, missing calendar
+- Error-case coverage: invalid yield, domain violation, settlement bounds, missing calendar, and invalid elasticity inputs
 - Negative yield (continuous compounding) test
 - Fixed-rate and zero-coupon bond tests
 - Ex-coupon override test

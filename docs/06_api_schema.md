@@ -277,25 +277,30 @@ The endpoint is `POST /v1/pricing/batch`. It processes up to 10,000 yield-based 
 
 ### 3.4 Analytics Request
 
-```python
-class AnalyticsRequest(BaseModel):
-    bond: BondInput
-    settlement_date: date
-    yield_rate: str = Field(..., pattern=r'^-?(?:\d+(\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
-    compounding: CompoundingFrequency
-    ex_coupon_days: Optional[int] = Field(None, ge=0, le=30)
-    include_sensitivity: bool = True
-    include_elasticity: bool = False
-    elasticity_params: Optional[ElasticityParams] = None
+The current API request accepts the existing bond, settlement, yield, compounding, and
+optional ex-coupon fields, plus an optional `demand_elasticity` object:
 
-    @model_validator(mode='after')
-    def validate_settlement(self):
-        if self.settlement_date > self.bond.maturity_date:
-            raise ValueError('Settlement date cannot be after maturity')
-        if self.settlement_date < self.bond.issue_date:
-            raise ValueError('Settlement date cannot be before issue date')
-        return self
+```json
+{
+  "bond": {},
+  "settlement_date": "YYYY-MM-DD",
+  "yield_rate": "0.0475",
+  "compounding": "SEMIANNUAL",
+  "ex_coupon_days": null,
+  "demand_elasticity": {
+    "reference_price": "100",
+    "reference_quantity": "1",
+    "elasticity": "-1"
+  }
+}
 ```
+
+`demand_elasticity` is optional. When present, each field may be omitted to use its
+documented default. Reference price and quantity must be finite and strictly positive;
+elasticity must be a finite, strictly negative decimal. The model uses the calculated
+bond clean price as the current price and returns implied quantity and revenue. It does
+not return an optimal price or claim empirical market calibration. If omitted, the
+response field is `demand_elasticity: null`.
 
 ### 3.5 Yield Solver Request
 
