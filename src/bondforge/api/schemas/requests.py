@@ -228,11 +228,11 @@ class PricingRequest(BaseModel):
 
     bond: BondInput = Field(..., description="Bond specification")
     settlement_date: date = Field(..., description="Settlement date for pricing")
-    yield_rate: YieldRateString = Field(
-        ..., description="Yield rate as decimal string (e.g., '0.0475' for 4.75%)"
-    )
     compounding: CompoundingFrequency = Field(
         ..., description="Compounding frequency for the yield"
+    )
+    yield_rate: YieldRateString = Field(
+        ..., description="Yield rate as decimal string (e.g., '0.0475' for 4.75%)"
     )
     ex_coupon_days: int | None = Field(
         default=None,
@@ -276,20 +276,22 @@ class PricingRequest(BaseModel):
                 raise ValueError("Settlement date cannot be after maturity date")
         return v
 
-    @model_validator(mode="after")
-    def _validate_yield_domain(self) -> PricingRequest:
-        """Validate yield against the selected compounding domain."""
-        if self.compounding is CompoundingFrequency.CONTINUOUS:
-            return self
+    @field_validator("yield_rate", mode="after")
+    @classmethod
+    def _validate_yield_domain(cls, value: str, info: ValidationInfo) -> str:
+        """Validate yield against the previously validated compounding field."""
+        compounding = info.data.get("compounding")
+        if compounding is None or compounding is CompoundingFrequency.CONTINUOUS:
+            return value
         periods = {
             CompoundingFrequency.ANNUAL: 1,
             CompoundingFrequency.SEMIANNUAL: 2,
             CompoundingFrequency.QUARTERLY: 4,
             CompoundingFrequency.MONTHLY: 12,
         }
-        frequency = periods[self.compounding]
-        if Decimal(self.yield_rate) <= Decimal(-frequency):
+        frequency = periods[compounding]
+        if Decimal(value) <= Decimal(-frequency):
             raise ValueError(
-                f"Yield must be greater than {-frequency} for {self.compounding.name} compounding"
+                f"Yield must be greater than {-frequency} for {compounding.name} compounding"
             )
-        return self
+        return value
