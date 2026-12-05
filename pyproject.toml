@@ -132,6 +132,7 @@ exclude = [
     "build",
     "dist",
     ".*\\.egg-info",
+    "src/bondforge/api",
 ]
 namespace_packages = true
 explicit_package_bases = true

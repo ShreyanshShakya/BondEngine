@@ -1,0 +1,180 @@
+# BondForge API Foundation
+
+## 1. Scope and architecture
+
+Phase 5A adds a thin FastAPI adapter around the existing synchronous BondForge
+engine. It does not implement pricing, yield-solving, analytics, curve-management,
+batch, authentication, persistence, or market-data endpoints.
+
+FastAPI and Uvicorn are optional dependencies. Importing `bondforge` and using
+the core financial modules does not require either package. Importing
+`bondforge.api` modules requires the API extra.
+
+The API layer owns HTTP concerns only: application construction, dependency
+injection, request correlation, health reporting, and standardized exception
+responses. Financial calculations and domain validation remain in the core
+engine.
+
+## 2. Installation
+
+Core package:
+
+```bash
+pip install -e ".[dev]"
+```
+
+API development:
+
+```bash
+pip install -e ".[api,dev]"
+```
+
+## 3. Application factory
+
+```python
+from bondforge.api.app import create_app
+from bondforge.calendars import standard_calendar
+from bondforge.market_data import CurveRegistry
+
+app = create_app(
+    calendars=[standard_calendar("CUSTOM")],
+    curve_registry=CurveRegistry(),
+)
+```
+
+Both arguments are optional. When omitted, the application receives an empty
+calendar provider and a new in-memory `CurveRegistry`. No implicit weekend-only
+calendar is created.
+
+The module also exposes a default `app` instance for Uvicorn:
+
+```bash
+uvicorn bondforge.api.app:app --host 127.0.0.1 --port 8000
+```
+
+Importing `bondforge.api.app` without the API extra raises the normal
+`ModuleNotFoundError` for the missing optional dependency. This does not affect
+imports of the core `bondforge` package.
+
+## 4. Implemented endpoint
+
+### `GET /health`
+
+Returns HTTP 200 with the package version:
+
+```json
+{
+  "status": "healthy",
+  "version": "0.1.0"
+}
+```
+
+The endpoint is a process-level liveness response. It does not perform financial
+calculations or external dependency checks.
+
+## 5. Dependency injection
+
+### CalendarProvider
+
+`CalendarProvider` accepts an iterable of `HolidayCalendar` objects at
+construction time. It rejects non-calendar objects and duplicate calendar
+codes. Its internal mapping is wrapped in `MappingProxyType`, so registrations
+cannot be mutated after construction.
+
+A lookup for an unregistered code raises `CalendarNotFoundError`, which the
+HTTP layer maps to `404 CALENDAR_NOT_FOUND`.
+
+### CurveRegistry
+
+Each application receives its own in-memory `CurveRegistry` unless one is
+injected. The registry's own synchronization remains the responsibility of the
+core market-data implementation.
+
+## 6. Request correlation
+
+Every request receives an `X-Request-ID`.
+
+- A supplied ID matching `^[a-zA-Z0-9_-]{1,64}$` is preserved.
+- A missing or invalid ID is replaced with a UUID4.
+- Missing IDs are normal and are not warning-logged.
+- Invalid supplied IDs are warning-logged without logging the untrusted value.
+- The selected ID is returned in the response header and included in
+  standardized error bodies.
+
+## 7. Error response contract
+
+Errors use the following envelope:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": {
+      "field_errors": [
+        {
+          "field": "bond.coupon_rate",
+          "message": "Input should be greater than zero"
+        }
+      ]
+    },
+    "request_id": "req_abc123"
+  }
+}
+```
+
+The current foundation maps implemented exceptions as follows:
+
+| Exception | HTTP | Code |
+|---|---:|---|
+| FastAPI request validation | 400 | `VALIDATION_ERROR` |
+| `BondValidationError` | 400 | `VALIDATION_ERROR` |
+| `InvalidCurrencyError` | 400 | `INVALID_CURRENCY` |
+| `UnsupportedCurrencyError` | 400 | `UNSUPPORTED_CURRENCY` |
+| `CalendarNotFoundError` | 404 | `CALENDAR_NOT_FOUND` |
+| `CurveNotFoundError` | 404 | `CURVE_NOT_FOUND` |
+| `CurveValidationError` | 400 | `CURVE_VALIDATION_ERROR` |
+| `ExtrapolationError` | 422 | `EXTRAPOLATION_ERROR` |
+| Other `CurveError` | 400 | `CURVE_ERROR` |
+| `CalculationError` | 500 | `CALCULATION_ERROR` |
+| `ConfigurationError` | 500 | `CONFIGURATION_ERROR` |
+| Other `BondForgeError` or unexpected exception | 500 | `INTERNAL_ERROR` |
+
+Client-facing messages for domain and unexpected failures are stable and do
+not include raw exception text. Unexpected exceptions are logged server-side
+with the request ID; stack traces are not returned to clients. Pydantic field
+validation messages are retained in `details.field_errors`.
+
+The wider error-code catalogue in `docs/06_api_schema.md` also defines codes
+for future pricing, yield, and curve endpoints. Those endpoint-specific codes
+are not claimed as implemented by this foundation.
+
+## 8. Execution model
+
+Core financial functions remain synchronous. Future synchronous FastAPI
+handlers should use normal `def` path operations, which FastAPI runs in its
+worker thread pool. If an `async def` handler must invoke synchronous
+calculation code, it must offload that call with
+`starlette.concurrency.run_in_threadpool`; it must not block the event loop.
+
+## 9. Deferred work
+
+The following are outside Phase 5A:
+
+- Pricing, yield-solving, analytics, curve-management, and batch endpoints
+- Authentication and authorization
+- CORS policy and rate limiting
+- Database persistence
+- External market-data integrations
+- Deployment infrastructure
+
+## 10. Validation
+
+Repository CI validates the core package and API separately:
+
+- Core tests, lint, formatting, strict mypy, distribution build, and wheel
+  contents.
+- API tests with optional API dependencies installed.
+- A dedicated strict API mypy pass.
+- Subprocess import-isolation tests that actively block imports of FastAPI and
+  Starlette while importing the core package.

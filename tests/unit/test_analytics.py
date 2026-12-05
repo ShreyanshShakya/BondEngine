@@ -9,7 +9,6 @@ from bondforge.enums import InstrumentType, SolverStatus
 from bondforge.instruments import Bond
 from bondforge.pricing import price_bond
 
-
 CALENDAR = standard_calendar("CUSTOM")
 
 
@@ -40,9 +39,7 @@ def test_yield_solver_recovers_price_generating_yield(compounding):
     market = price_bond(
         instrument, settlement, "0.0475", compounding, calendar=CALENDAR
     ).unrounded_dirty_price
-    result = solve_yield(
-        instrument, settlement, market, compounding, calendar=CALENDAR
-    )
+    result = solve_yield(instrument, settlement, market, compounding, calendar=CALENDAR)
     assert result.status is SolverStatus.CONVERGED
     assert result.converged
     assert float(result.yield_rate) == pytest.approx(0.0475, abs=1e-9)
@@ -55,9 +52,7 @@ def test_solver_supports_negative_yields_and_continuous_compounding():
     market = price_bond(
         instrument, settlement, "-0.005", "CONTINUOUS", calendar=CALENDAR
     ).unrounded_dirty_price
-    result = solve_yield(
-        instrument, settlement, market, "CONTINUOUS", calendar=CALENDAR
-    )
+    result = solve_yield(instrument, settlement, market, "CONTINUOUS", calendar=CALENDAR)
     assert result.converged
     assert float(result.yield_rate) == pytest.approx(-0.005, abs=1e-9)
 
@@ -115,17 +110,11 @@ def test_duration_convexity_and_dv01_match_definitions():
         calendar=CALENDAR,
     )
     assert result.macaulay_duration > 0
-    assert result.modified_duration == pytest.approx(
-        result.macaulay_duration / 1.025, rel=1e-13
-    )
+    assert result.modified_duration == pytest.approx(result.macaulay_duration / 1.025, rel=1e-13)
     assert result.convexity > 0
     assert result.dv01 == pytest.approx(
         Decimal(
-            str(
-                -result.modified_duration
-                * float(result.price_sensitivity.base_price)
-                * 0.0001
-            )
+            str(-result.modified_duration * float(result.price_sensitivity.base_price) * 0.0001)
         )
     )
     assert set(result.price_sensitivity.shocked_prices) == {
