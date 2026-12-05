@@ -57,7 +57,7 @@ The returned `PricingResult` records `pricing_method="CURVE_BASED"` and the `dis
 
 The runtime tests cover tenor parsing, input validation and error codes, zero-rate and DF curve construction, origin/short-end behavior, all implemented interpolation methods, negative-rate/increasing-DF support, no-extrapolation, registry CRUD, currency checks, settlement normalization, and flat-curve equivalence.
 
-QuantLib reference tests compare linear-zero, linear-DF, log-linear-DF, and cubic-zero interpolation at representative off-pillar times. The configured day-count convention and curve compounding are passed explicitly to the reference curves.
+QuantLib reference tests compare linear-zero, linear-DF, and log-linear-DF interpolation at representative off-pillar times. Cubic-spline behavior has deterministic unit coverage; QuantLib 1.44's Python binding exposes no constructible CubicInterpolation instance or cubic ZeroCurve constructor for a direct runtime comparison. The configured day-count convention and curve compounding are passed explicitly to the available reference curves.
 
 ## Explicit limitations
 
