@@ -212,10 +212,10 @@ The current foundation maps implemented exceptions as follows:
 | Other `CurveError` | 400 | `CURVE_ERROR` |
 | `CalculationError` | 500 | `CALCULATION_ERROR` |
 | `ConfigurationError` | 500 | `CONFIGURATION_ERROR` |
-| Explicit `APIValidationError` translated from known core input-validation failures in Phase 5D services | 400 | `VALIDATION_ERROR` |
+| Unexpected `ValueError` (not classified as request validation) | 500 | `INTERNAL_ERROR` |
 | Other `BondForgeError` or unexpected exception | 500 | `INTERNAL_ERROR` |
 
-Only explicitly translated core input-validation failures receive a 400 response; arbitrary `ValueError` instances are not treated as client errors and fall through to the sanitized 500 handler. Client-facing messages for unexpected failures do not include raw exception text. Unexpected exceptions are logged server-side with the request ID; stack traces are not returned to clients. Pydantic field validation messages are retained in `details.field_errors`.
+Request-field and domain constraints are validated at the Pydantic boundary. An unexpected `ValueError` from a calculation is not treated as a client error and falls through to the sanitized 500 handler. Client-facing messages for unexpected failures do not include raw exception text. Unexpected exceptions are logged server-side with the request ID; stack traces are not returned to clients. Pydantic field validation messages are retained in `details.field_errors`.
 
 The wider error-code catalogue in `docs/06_api_schema.md` also defines codes
 for future pricing, yield, and curve endpoints. Those endpoint-specific codes
