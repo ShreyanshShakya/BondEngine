@@ -2,18 +2,18 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-5D%20API%20PR%20Open-yellow.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-6%20Batch%20API-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–4 and Phases 5A–5C are implemented and merged. Phase 5D adds `POST /v1/yield/solve` and `POST /v1/analytics` and is under review in [PR #28](https://github.com/ShreyanshShakya/BondEngine/pull/28). The original Phase 5D branch reported 397 local tests passing before review revisions; those results must be rerun after the current changes and are not main-branch CI results. The last documented main CI baseline is 312 passed and 5 skipped; the dedicated day-count workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
-> **Next:** complete Phase 5D review and CI, then Phase 6 batch processing API.  
+> **Status:** Phases 1–4 and 5A–5D are implemented and merged. Phase 6 adds ordered, per-item-isolated yield-based batch pricing through `POST /v1/pricing/batch`. The last documented CI evidence is recorded in [the validation status register](docs/09_validation_status.md); batch-specific CI results will be recorded against the Phase 6 PR head.  
+> **Next:** complete Phase 6 review and CI, then Phase 7 validation and production hardening.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, and yield/curve pricing APIs are implemented and merged. The yield-solving and analytics API endpoints are implemented in open PR #28; batch processing and final production hardening remain. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and now an installable Python package foundation (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, and yield/curve pricing APIs are implemented and merged. The yield-solving, analytics, and batch yield-pricing API endpoints are implemented; broader validation and production hardening remain. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
 **Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix (including 39 QuantLib-mapped numeric comparisons), two independent QuantLib dirty-price references, and three direct QuantLib curve-interpolation comparisons have passed. The last documented main CI baseline validates the core solver and analytics plus the Phase 5A–5B API, strict typing, packaging, and integration tests; Phase 5D PR validation is tracked separately. Broader instrument/convention reference matrices, full property-based suites, and production operational validation remain. See the [validation status register](docs/09_validation_status.md).
 
@@ -219,7 +219,7 @@ mypy --strict src/bondforge
 python -m build
 ```
 
-> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and merged HTTP API (yield-based and curve-based pricing) are implemented. Yield-solver and analytics API endpoints are under review in PR #28. Remaining planned work includes batch processing, broader validation, and production hardening.
+> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and HTTP APIs for single pricing, curve pricing, yield solving, analytics, and batch yield pricing are implemented. Remaining work includes broader validation and production hardening.
 
 ---
 
