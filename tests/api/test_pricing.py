@@ -16,7 +16,7 @@ def _fixed_rate_payload() -> dict[str, object]:
             "coupon_rate": "0.05",
             "issue_date": "2024-01-01",
             "maturity_date": "2026-01-01",
-            "coupon_frequency": "SEMIANNUAL",
+            "coupon_frequency": 2,
             "day_count": "ACT_365_FIXED",
             "business_day_convention": "FOLLOWING",
             "calendar": "CUSTOM",
