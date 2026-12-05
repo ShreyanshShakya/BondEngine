@@ -2,8 +2,8 @@
 
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
-**Status effective:** 2026-12-05  
-**Repository baseline:** Final Phase 8 validation baseline, `main` at `4f7fac943f8d3dde440f49b2ce52b5e355a441d2` (PR #49); Phases 6, 7 and Phase 8 PRs #31–#49 are merged to `main`.
+**Status effective:** 2026-12-06  
+**Repository baseline:** `main` at PR #53 merge commit `b79d20edc290c71866860a074bce1a6d5b2953c8`; the configured Phase 8 validation baseline and subsequent calendar-bootstrap and demand-elasticity extensions are merged.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -24,7 +24,9 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
 | Phase 7 | Ordered curve-based batch pricing API | Implemented and merged (PR #30; both CI workflows passed) |
-| Phase 8 | Final validation and production hardening | Implementation and configured final CI validation complete; production readiness remains deployment-dependent and is not claimed |
+| Phase 8 | Final validation and hardening | Configured final CI validation complete; production readiness remains deployment-dependent and is not claimed |
+| Post-Phase 8 (PRs #51–#52) | Configurable calendar bootstrap | Weekend-only calendar codes US, UK, TARGET and CUSTOM; injected calendars take precedence | Implemented; official market-holiday data is not bundled |
+| Post-Phase 8 (PR #53) | Demand elasticity analytics | Optional constant-elasticity demand/revenue calculation and generalization/anti-hardcoding tests | Implemented; empirical calibration and price optimization are out of scope |
 
 ## 2. Latest verified CI evidence
 
@@ -143,17 +145,46 @@ The performance artifact is `bondforge-performance-4f7fac943f8d3dde440f49b2ce52b
 
 This closes the configured final CI validation pass for the stated commit. It does not establish production readiness, network-level capacity, or production SLOs.
 
+
+
+### Post-validation extensions — calendar bootstrap and demand elasticity (PRs #51–#53)
+
+The final Phase 8 validation baseline above is followed by three merged changes. These are separate feature/maintenance changes and do not retroactively change the commit tested by the Phase 8 baseline workflows.
+
+**Calendar bootstrap (PRs #51 and #52)**
+- PR #51 merge commit: `7cd3302d302a98d15a58a1711098f033488f40d6`.
+- PR #52 merge commit: `c6a86dce986e1b88eeed16bf0c4c77e44a0862f7` (formatting follow-up).
+- Adds configurable weekend-only calendar bootstrap for codes US, UK, TARGET and CUSTOM through `BONDFORGE_WEEKEND_ONLY_CALENDARS`; explicitly injected calendars take precedence.
+- These codes identify configured calendar slots only. The bootstrap does **not** include official US, UK or TARGET public/banking/market holidays and must not be described as an authoritative market calendar.
+
+**Demand elasticity and generalization (PR #53)**
+- Merge commit: `b79d20edc290c71866860a074bce1a6d5b2953c8` (2026-12-05).
+- Adds `DemandElasticityParameters`, `ElasticityResult` and `calculate_demand_elasticity()` using Decimal arithmetic.
+- Implements the caller-parameterized constant-elasticity relation (Q(P)=Q_0(P/P_0)^\epsilon) and revenue (R(P)=P Q(P)). The API exposes this as an opt-in extension of `POST /v1/analytics`; when omitted, the demand-elasticity response remains null.
+- The model requires positive finite reference/current prices and quantities and strictly negative elasticity. It does not estimate elasticity from data, calibrate a demand curve, select a model, or optimize price. Constant elasticity does not imply a finite interior revenue maximum.
+- Adds variable-parameter and out-of-sample bond-term tests, model-identity and monotonicity checks, and API opt-in/default/validation coverage.
+
+All merge-triggered workflows passed on the PR #53 merge commit:
+| Workflow | Run | Result |
+|---|---:|---|
+| Tests (Python 3.12) | [47561392111](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47561392111) | Success; **455 passed, 7 skipped, 3 warnings**; Ruff lint/format, core/API strict Mypy, distribution build, wheel inspection and clean-install import passed |
+| Container build | [47561392099](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47561392099) | Success; API image build and smoke test passed |
+| Day-count validation | [47561392174](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47561392174) | Success |
+| Performance benchmarks | [47561392164](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47561392164) | Success |
+
+The 455-test result is the latest verified package-suite count on the PR #53 merge commit. Seven skipped tests are not counted as passes. The dedicated day-count workflow remains a separate validation scope; it does not establish comprehensive QuantLib validation of pricing, curves, yield solving or analytics.
+
 ## 3. Functional and reference-validation coverage
 
 | Area | Current evidence | Remaining limitation |
 |---|---|---|
 | Currency precision | Registry and Decimal rounding tests passed in merged CI | Broader currency-feed update governance remains operational work |
 | Day-count | Seven conventions; 86-case harness passed; 39 QuantLib-mapped numeric comparisons passed | No known pending day-count harness cases |
-| Calendars and schedules | Runtime tests passed; schedule reference cases were included in the Phase 2C QuantLib-enabled run | Official holiday datasets are not bundled; callers provide authoritative holidays |
+| Calendars and schedules | Runtime tests passed; schedule reference cases were included in the Phase 2C QuantLib-enabled run; configurable weekend-only bootstrap is merged for US, UK, TARGET and CUSTOM codes | Bootstrap contains weekends only; official market-holiday datasets and calendar-specific observance rules are not bundled |
 | Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 8 |
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
-| Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
+| Risk analytics | Duration, convexity, signed DV01, deterministic yield-shock scenarios and optional constant-elasticity demand/revenue analytics are implemented and covered by tests in current main CI | Full analytics reference matrix, empirical demand calibration, price optimization, key-rate analytics and curve-risk measures remain outside current scope |
 | API | Health, single pricing, curve pricing, yield solving, analytics and both batch endpoints are merged; Phase 8.5 E2E integration coverage is merged | Phase 8.7 adds non-gating in-process batch, concurrency, registry, memory and mixed-workload benchmark instrumentation; execution and production-network load validation remain pending |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
 | End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered; API security/container baselines and an operations runbook are merged | Final container runtime verification, full load/performance testing, and environment-specific production controls remain |
@@ -178,7 +209,7 @@ Merged API endpoints on the current main baseline:
 - `POST /v1/pricing` for yield-based pricing.
 - `POST /v1/pricing/curve` for curve-based pricing.
 - `POST /v1/yield/solve` for yield solving (PR #28).
-- `POST /v1/analytics` for bond risk analytics (PR #28).
+- `POST /v1/analytics` for bond risk analytics (PR #28), with optional demand-elasticity inputs and output (PR #53).
 
 Phase 5D delegates financial calculations to the core analytics package. Numeric outputs are serialized as strings. Phase 6 adds `POST /v1/pricing/batch`; Phase 7 adds `POST /v1/pricing/curve/batch`; both are merged. See [the curve batch API contract](18_curve_batch_pricing_api.md). See [API foundation](13_api_foundation.md) and the Phase 5B–5D endpoint contracts.
 
@@ -186,7 +217,7 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 
 The configured final Phase 8 validation pass is complete on the commit recorded above. The following remain planned or explicitly deferred:
 1. Target-environment production readiness: external identity, TLS/ingress, rate limiting, durable curve state, monitoring, backup/recovery, operational ownership and environment-specific security review. The merged container baseline and runbook are not substitutes for these controls.
-2. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
+2. Official holiday datasets and market-specific observance rules for supported markets. The US/UK/TARGET bootstrap currently provides weekends only; the calendar code alone does not make it an official market calendar.
 3. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 4. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
 
