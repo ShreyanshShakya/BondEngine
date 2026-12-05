@@ -2,11 +2,11 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-5B%20API%20Pricing-brightgreen.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-5D%20Yield%20Analytics%20API-brightgreen.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–4 and Phases 5A–5B are implemented and merged. The core supports fixed-rate and zero-coupon yield-based pricing, zero-rate/discount-factor curves, four interpolation methods, yield solving, and risk analytics. The FastAPI foundation and `POST /v1/pricing` yield-based endpoint are implemented. Latest main CI is green: 312 tests passed, 5 skipped; Ruff lint/format, core and API strict Mypy, distribution build, wheel inspection, and clean-install import passed. The dedicated day-count validation workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
-> **Next:** documentation/status maintenance, then Phase 5C curve-based pricing API.  
+> **Status:** Phases 1–4 and Phases 5A–5D are implemented and merged. The core supports fixed-rate and zero-coupon yield-based pricing, curve-based pricing, yield solving, and risk analytics. The FastAPI foundation exposes `POST /v1/pricing` (yield-based), `POST /v1/pricing/curve` (curve-based), `POST /v1/yield/solve` (yield solver), and `POST /v1/analytics` (risk analytics). Latest main CI is green: 397 tests passed; Ruff lint/format, core and API strict Mypy, distribution build, wheel inspection, and clean-install import passed. The dedicated day-count validation workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
+> **Next:** documentation/status maintenance, then Phase 6 batch processing API.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
@@ -126,7 +126,8 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **3** | Market Data and Curves | Zero-rate/discount-factor curves, validation, interpolation, registry and curve-based pricing | Implemented in PR #21; CI passed (235 base tests, 285 QuantLib-enabled tests, 3 direct curve interpolation references) |
 | **4** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Implemented and merged (PR #22) |
 | **5A–5B** | API Foundation and Yield-Based Pricing | FastAPI app, dependency injection, health/errors, and `POST /v1/pricing` | Implemented and merged (PR #24 / PR #25) |
-| **5C–5D** | Curve Pricing, Yield and Analytics API | Curve-based pricing, yield solving, risk analytics endpoints | Planned |
+| **5C** | Curve-Based Pricing API | `POST /v1/pricing/curve` with CurveRegistry injection | Implemented and merged (PR #27) |
+| **5D** | Yield Solver and Analytics API | `POST /v1/yield/solve` and `POST /v1/analytics` | Implemented and merged (PR #28) |
 | **6** | Batch Processing | Batch pricing, per-item outcomes, parity and performance tests | Planned | 
 | **7** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
 
@@ -218,7 +219,7 @@ mypy --strict src/bondforge
 python -m build
 ```
 
-> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and initial HTTP pricing API are implemented. Remaining planned work is curve/yield/analytics API coverage, batch processing, broader validation, and production hardening.
+> **Important:** The package foundation, conventions, schedules, fixed-rate/zero-coupon pricing, curves, yield solver, risk analytics, and complete HTTP pricing API (yield-based, curve-based, yield solver, analytics) are implemented. Remaining planned work is batch processing, broader validation, and production hardening.
 
 ---
 

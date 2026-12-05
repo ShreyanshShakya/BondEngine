@@ -253,6 +253,18 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
+    # ValueError handler for core validation errors (domain, bounds, finite checks)
+    @app.exception_handler(ValueError)
+    async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        # Map core validation ValueErrors to 400 VALIDATION_ERROR
+        return _create_error_response(
+            code="VALIDATION_ERROR",
+            message=str(exc),
+            request_id=request_id,
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
     # Catch-all for base BondForgeError (parent class)
     @app.exception_handler(BondForgeError)
     async def bondforge_error_handler(request: Request, exc: BondForgeError) -> JSONResponse:

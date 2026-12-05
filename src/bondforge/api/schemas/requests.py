@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
@@ -16,6 +17,7 @@ from pydantic import (
 )
 
 from bondforge.enums import (
+    COMPOUNDING_PERIODS,
     BusinessDayConvention,
     CalendarCode,
     CompoundingFrequency,
@@ -344,3 +346,180 @@ class CurvePricingRequest(BaseModel):
         if not normalized:
             raise ValueError("curve_id must contain non-whitespace characters")
         return normalized
+
+
+def _operational_bounds(compounding: CompoundingFrequency) -> tuple[float, float]:
+    """Return the operational search bounds for a given compounding frequency.
+
+    These match the core analytics._operational_bounds() bounds exactly.
+    """
+    periods = COMPOUNDING_PERIODS[compounding]
+    if periods is None:
+        return (-10.0, 10.0)
+    return (-float(periods) + 1e-10, 10.0)
+
+
+class YieldSolverRequest(BaseModel):
+    """Request schema for yield solving from market dirty price."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bond: BondInput = Field(..., description="Bond specification")
+    settlement_date: date = Field(..., description="Settlement date for yield solving")
+    market_dirty_price: PositiveMonetaryString = Field(
+        ..., description="Market dirty price as decimal string (must be finite and positive)"
+    )
+    compounding: CompoundingFrequency = Field(
+        ..., description="Compounding frequency for the yield"
+    )
+    initial_guess: float | None = Field(
+        default=None,
+        strict=True,
+        description=(
+            "Optional initial guess for the solver. Must be finite and within "
+            "operational bounds: [-m+1e-10, 10] for periodic compounding (m=periods), "
+            "[-10, 10] for continuous compounding."
+        ),
+    )
+    abs_tolerance: float = Field(
+        default=1e-10,
+        strict=True,
+        gt=0,
+        le=1e-6,
+        description="Absolute tolerance for solver convergence (0, 1e-6]",
+    )
+    rel_tolerance: float = Field(
+        default=1e-12,
+        strict=True,
+        gt=0,
+        le=1e-8,
+        description="Relative tolerance for solver convergence (0, 1e-8]",
+    )
+    max_iterations: int = Field(
+        default=100,
+        strict=True,
+        ge=10,
+        le=1000,
+        description="Maximum iterations for solver [10, 1000]",
+    )
+    ex_coupon_days: int | None = Field(
+        default=None,
+        strict=True,
+        ge=0,
+        le=30,
+        description="Override bond-level ex-coupon days for this solving (0–30)",
+    )
+
+    @field_validator("compounding", mode="before")
+    @classmethod
+    def _validate_compounding(cls, v: CompoundingFrequency | str) -> CompoundingFrequency:
+        if isinstance(v, str):
+            try:
+                return CompoundingFrequency[v.upper()]
+            except KeyError as e:
+                valid = [c.name for c in CompoundingFrequency]
+                raise ValueError(f"Invalid compounding: {v}. Valid: {valid}") from e
+        return v
+
+    @field_validator("settlement_date")
+    @classmethod
+    def _validate_settlement_date(cls, v: date, info: ValidationInfo) -> date:
+        if "bond" in info.data:
+            bond = info.data["bond"]
+            if isinstance(bond, dict):
+                issue_date = bond.get("issue_date")
+                maturity_date = bond.get("maturity_date")
+            else:
+                issue_date = getattr(bond, "issue_date", None)
+                maturity_date = getattr(bond, "maturity_date", None)
+
+            if issue_date is not None and v < issue_date:
+                raise ValueError("Settlement date cannot be before issue date")
+            if maturity_date is not None and v >= maturity_date:
+                raise ValueError("Settlement date must be before maturity date")
+        return v
+
+    @field_validator("initial_guess")
+    @classmethod
+    def _validate_initial_guess(cls, v: float | None, info: ValidationInfo) -> float | None:
+        if v is not None:
+            compounding = info.data.get("compounding")
+            if compounding is not None:
+                lower, upper = _operational_bounds(compounding)
+                if not math.isfinite(v) or not (lower <= v <= upper):
+                    raise ValueError(
+                        f"initial_guess must be finite and within operational bounds "
+                        f"[{lower}, {upper}] for {compounding.name} compounding"
+                    )
+        return v
+
+
+class AnalyticsRequest(BaseModel):
+    """Request schema for bond analytics calculation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bond: BondInput = Field(..., description="Bond specification")
+    settlement_date: date = Field(..., description="Settlement date for analytics")
+    yield_rate: YieldRateString = Field(
+        ..., description="Yield rate as decimal string (e.g., '0.0475' for 4.75%)"
+    )
+    compounding: CompoundingFrequency = Field(
+        ..., description="Compounding frequency for the yield"
+    )
+    ex_coupon_days: int | None = Field(
+        default=None,
+        strict=True,
+        ge=0,
+        le=30,
+        description="Override bond-level ex-coupon days for this analytics (0–30)",
+    )
+
+    @field_validator("compounding", mode="before")
+    @classmethod
+    def _validate_compounding(cls, v: CompoundingFrequency | str) -> CompoundingFrequency:
+        if isinstance(v, str):
+            try:
+                return CompoundingFrequency[v.upper()]
+            except KeyError as e:
+                valid = [c.name for c in CompoundingFrequency]
+                raise ValueError(f"Invalid compounding: {v}. Valid: {valid}") from e
+        return v
+
+    @field_validator("settlement_date")
+    @classmethod
+    def _validate_settlement_date(cls, v: date, info: ValidationInfo) -> date:
+        if "bond" in info.data:
+            bond = info.data["bond"]
+            if isinstance(bond, dict):
+                issue_date = bond.get("issue_date")
+                maturity_date = bond.get("maturity_date")
+            else:
+                issue_date = getattr(bond, "issue_date", None)
+                maturity_date = getattr(bond, "maturity_date", None)
+
+            if issue_date is not None and v < issue_date:
+                raise ValueError("Settlement date cannot be before issue date")
+            if maturity_date is not None and v >= maturity_date:
+                raise ValueError("Settlement date must be before maturity date")
+        return v
+
+    @field_validator("yield_rate", mode="before")
+    @classmethod
+    def _validate_yield_rate(cls, v: str) -> str:
+        return _validate_yield_rate(v)
+
+    @field_validator("yield_rate", mode="after")
+    @classmethod
+    def _validate_yield_domain(cls, value: str, info: ValidationInfo) -> str:
+        """Validate yield against the previously validated compounding field."""
+        compounding = info.data.get("compounding")
+        if compounding is None or compounding is CompoundingFrequency.CONTINUOUS:
+            return value
+        periods = COMPOUNDING_PERIODS[compounding]
+        assert periods is not None, "periods should not be None for periodic compounding"
+        if Decimal(value) <= Decimal(-periods):
+            raise ValueError(
+                f"Yield must be greater than {-periods} for {compounding.name} compounding"
+            )
+        return value

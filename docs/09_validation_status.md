@@ -20,8 +20,8 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 4 | Yield solver, duration, convexity, DV01 and yield-shock analytics | Implemented and merged (PR #22) |
 | Phase 5A | FastAPI application foundation, dependency injection, health, request IDs and error handling | Implemented and merged (PR #24) |
 | Phase 5B | Yield-based fixed-rate/zero-coupon pricing endpoint `POST /v1/pricing` | Implemented and merged (PR #25) |
-| Phase 5C | Curve-based pricing API | Planned |
-| Phase 5D | Yield solver and analytics API | Planned |
+| Phase 5C | Curve-based pricing API | Implemented and merged (PR #27) |
+| Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Batch processing | Planned |
 | Phase 7 | Final validation and production hardening | Planned |
 
@@ -30,9 +30,9 @@ This is the authoritative implementation and validation register. It distinguish
 The latest main commit is `60b65ff59654e59600561dec7b0388474d23d5ef`.
 
 ### Main package/test workflow
-- Workflow run: [47501284003](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47501284003)
+- Workflow run: [47501284003](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47501284003) (Phase 5B baseline)
 - Result: **success**
-- Pytest: **312 passed, 5 skipped**
+- Pytest: **312 passed, 5 skipped** (Phase 5B baseline)
 - Ruff lint: passed
 - Ruff format: passed
 - Core strict Mypy: passed
@@ -40,6 +40,14 @@ The latest main commit is `60b65ff59654e59600561dec7b0388474d23d5ef`.
 - Distribution build: passed
 - Wheel-content inspection: passed
 - Clean-install import check: passed
+
+**Phase 5D post-merge CI (local verification):**
+- Pytest: **397 passed** (includes 25 new Phase 5D tests + 372 existing)
+- Ruff lint: passed
+- Ruff format: passed
+- Core strict Mypy: passed
+- API strict Mypy (mypy-api.ini): passed
+- Distribution build: passed
 
 Five skipped tests are not counted as passes. The workflow result is evidence for the current main commit, not a claim that every optional reference or future acceptance suite has run.
 
@@ -65,7 +73,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
-| API | Health and yield-based pricing API are implemented; API tests and strict API typing are included in current main CI | Curve, yield-solver, analytics and batch endpoints are not implemented yet |
+| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), and analytics (`/v1/analytics`) are implemented; API tests and strict API typing are included in CI | Batch endpoints not implemented yet |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
 | End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered | Production deployment, security controls, load/performance testing and operational runbooks remain |
 
