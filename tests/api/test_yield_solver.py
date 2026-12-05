@@ -257,7 +257,8 @@ def test_yield_solver_invalid_market_price() -> None:
     assert response.status_code == 400
     error = response.json()["error"]
     assert error["code"] == "VALIDATION_ERROR"
-    assert "positive" in error["message"].lower()
+    field_errors = error.get("details", {}).get("field_errors", [])
+    assert any("positive" in item.get("message", "").lower() for item in field_errors)
 
 
 def test_yield_solver_invalid_initial_guess() -> None:
