@@ -344,7 +344,6 @@ def price_bond(
     )
 
 
-
 def price_bond_from_curve(
     bond: Bond,
     settlement_date: date,
