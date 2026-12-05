@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from decimal import Decimal
-from typing import TypeVar
 
 from pydantic import ValidationError
 
@@ -184,10 +183,7 @@ def calculate_curve_pricing(
     )
 
 
-RequestT = TypeVar("RequestT", PricingRequest, CurvePricingRequest)
-
-
-def _calculate_batch(
+def _calculate_batch[RequestT: (PricingRequest, CurvePricingRequest)](
     request: BatchPricingRequest | CurveBatchPricingRequest,
     request_model: type[RequestT],
     calculate_item: Callable[[RequestT], PricingResponse],
