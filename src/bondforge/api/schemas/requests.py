@@ -85,7 +85,10 @@ class BondInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     bond_id: str = Field(
-        ..., strict=True, min_length=1, max_length=64,
+        ...,
+        strict=True,
+        min_length=1,
+        max_length=64,
         description="Unique identifier for the bond",
     )
     instrument_type: InstrumentType = Field(..., description="Type of bond instrument")
@@ -118,7 +121,11 @@ class BondInput(BaseModel):
         description="Convention for stub period handling",
     )
     ex_coupon_days: int = Field(
-        default=0, strict=True, ge=0, le=30, description="Ex-coupon period in days (0–30)"
+        default=0,
+        strict=True,
+        ge=0,
+        le=30,
+        description="Ex-coupon period in days (0–30)",
     )
     ex_coupon_convention: ExCouponConvention = Field(
         default=ExCouponConvention.CALENDAR_DAYS,
