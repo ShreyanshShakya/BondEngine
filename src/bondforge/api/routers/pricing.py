@@ -10,9 +10,13 @@ from bondforge.api.dependencies import (
     get_calendar_provider,
     get_curve_registry,
 )
-from bondforge.api.schemas.requests import CurvePricingRequest, PricingRequest
-from bondforge.api.schemas.responses import PricingResponse
-from bondforge.api.services.pricing import calculate_curve_pricing, calculate_pricing
+from bondforge.api.schemas.requests import BatchPricingRequest, CurvePricingRequest, PricingRequest
+from bondforge.api.schemas.responses import BatchPricingResponse, PricingResponse
+from bondforge.api.services.pricing import (
+    calculate_batch_pricing,
+    calculate_curve_pricing,
+    calculate_pricing,
+)
 
 router = APIRouter(prefix="/v1/pricing", tags=["Pricing"])
 
@@ -115,3 +119,26 @@ def price_bond_curve(
     # exception handlers.
     result = calculate_curve_pricing(pricing_request, calendar_provider, curve_registry)
     return result
+
+
+
+@router.post(
+    "/batch",
+    response_model=BatchPricingResponse,
+    summary="Calculate multiple yield-based bond prices",
+    description=(
+        "Process up to 10,000 yield-based pricing requests independently. "
+        "Each result retains its zero-based input index; invalid or failed items "
+        "do not prevent other items from being priced."
+    ),
+    responses={
+        200: {"description": "Batch processed; inspect per-item outcomes and summary"},
+        400: {"description": "Invalid top-level batch structure or request count"},
+    },
+)
+def price_bond_batch(
+    batch_request: BatchPricingRequest,
+    calendar_provider: CalendarProvider = Depends(get_calendar_provider),  # noqa: B008
+) -> BatchPricingResponse:
+    """Process an ordered batch of independent yield-based pricing requests."""
+    return calculate_batch_pricing(batch_request, calendar_provider)
