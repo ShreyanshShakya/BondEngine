@@ -8,8 +8,8 @@ from .analytics import (
     solve_yield,
 )
 from .calendars import HolidayCalendar, adjust_business_day, standard_calendar
-from .instruments import Bond
 from .demand import DemandElasticityParameters, ElasticityResult, calculate_demand_elasticity
+from .instruments import Bond
 from .market_data import (
     CurveIdentity,
     CurveNode,
