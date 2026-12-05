@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+STARTED_AT="$(date +%s)"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="bondforge-yubi-assignment:local"
@@ -69,4 +70,9 @@ print(json.dumps({
     "invariant": "dirty_price = clean_price + accrued_interest"
 }, indent=2))
 '
-echo "Sample end-to-end pricing completed successfully."
+ELAPSED_SECONDS="$(( $(date +%s) - STARTED_AT ))"
+if [[ "$ELAPSED_SECONDS" -gt 180 ]]; then
+  echo "Sample execution exceeded the 180-second assignment limit: ${ELAPSED_SECONDS}s" >&2
+  exit 1
+fi
+echo "Sample end-to-end pricing completed successfully in ${ELAPSED_SECONDS}s (limit: 180s)."
