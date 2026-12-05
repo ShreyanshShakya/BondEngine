@@ -285,13 +285,8 @@ class PricingRequest(BaseModel):
         compounding = info.data.get("compounding")
         if compounding is None or compounding is CompoundingFrequency.CONTINUOUS:
             return value
-        periods = {
-            CompoundingFrequency.ANNUAL: 1,
-            CompoundingFrequency.SEMIANNUAL: 2,
-            CompoundingFrequency.QUARTERLY: 4,
-            CompoundingFrequency.MONTHLY: 12,
-        }
-        frequency = periods[compounding]
+        frequency = COMPOUNDING_PERIODS[compounding]
+        assert frequency is not None, "periods should not be None for periodic compounding"
         if Decimal(value) <= Decimal(-frequency):
             raise ValueError(
                 f"Yield must be greater than {-frequency} for {compounding.name} compounding"
