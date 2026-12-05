@@ -72,9 +72,7 @@ def test_zero_rate_curve_builds_discount_factors_and_origin_anchor():
     assert curve.identity.currency == "USD"
     assert curve.discount_factor(0.0) == 1.0
     assert curve.discount_factor(1.0) == pytest.approx(math.exp(-0.03), abs=1e-12)
-    assert curve.discount_factor(1.5) == pytest.approx(
-        math.exp(-0.0325 * 1.5), abs=1e-12
-    )
+    assert curve.discount_factor(1.5) == pytest.approx(math.exp(-0.0325 * 1.5), abs=1e-12)
     assert curve.zero_rate(1.5) == pytest.approx(0.0325, abs=1e-12)
     assert len(curve.forward_rates) == 2
 
@@ -121,9 +119,7 @@ def test_cubic_spline_interpolates_zero_rates():
 
 def test_extrapolation_is_rejected_but_last_pillar_is_inclusive():
     curve = zero_curve()
-    assert curve.discount_factor(curve.max_pillar_time) == pytest.approx(
-        curve.discount_factors[-1]
-    )
+    assert curve.discount_factor(curve.max_pillar_time) == pytest.approx(curve.discount_factors[-1])
     with pytest.raises(ExtrapolationError, match="EXTRAPOLATION_NOT_ALLOWED"):
         curve.discount_factor(curve.max_pillar_time + 0.0001)
     with pytest.raises(ValueError, match="negative time"):
