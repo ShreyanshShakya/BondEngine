@@ -171,7 +171,11 @@ def test_yield_compounding_domain_is_enforced(client, compounding: str, yield_ra
     response = client.post("/v1/pricing", json=payload)
 
     assert response.status_code == 400
-    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert any(
+        item["field"] == "yield_rate" for item in error["details"]["field_errors"]
+    )
 
 
 @pytest.mark.parametrize("field", ["bond", "request"])
