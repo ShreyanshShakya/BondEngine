@@ -177,7 +177,7 @@ The 455-test result is the latest verified package-suite count on the PR #53 mer
 
 ### Official holiday calendar datasets — implementation proposed in this PR
 
-This feature branch adds source-attributed, versioned JSON snapshots and a bounded loader. It is **not yet merged or CI-validated** at the time this document is edited.
+PR #55 adds source-attributed, versioned JSON snapshots and a bounded loader. The implementation is CI-validated on PR head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`; PR #55 remains open and is not yet merged.
 
 | Code | Exact scope | Source | Coverage |
 |---|---|---|---|
@@ -194,7 +194,18 @@ Implementation contract:
 - The SIFMA data represents recommended US-dollar fixed-income market full closes, not NYSE trading days or a statutory federal holiday list. Early closes remain business days for this boolean calendar API, consistent with SIFMA's note that early closes do not change settlement closing times.
 - UK data is England and Wales only. TARGET data includes only ECB entries explicitly marked as TARGET closing days.
 
-Independent source pages consulted: SIFMA holiday schedule, GOV.UK bank holidays, and the ECB public-holiday page. The PR's CI results must be appended here only after they complete, with exact commit, workflow IDs and test counts.
+Independent source pages consulted: SIFMA holiday schedule and archive, GOV.UK bank holidays, and the ECB public-holiday page.
+PR #55 CI evidence on tested head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Tests (Python 3.12) | [47563796244](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796244) | Success; **468 passed, 7 skipped, 4 warnings**; Ruff lint/format, core/API strict Mypy, distribution build, wheel resource inspection and clean-install imports passed |
+| Day-count validation | [47563796111](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796111) | Success; package suite **576 passed, 4 warnings**; dedicated day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed) |
+| Container Build | [47563796080](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796080) | Success; API image build and smoke test passed |
+| Performance benchmarks | [47563796132](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796132) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed |
+
+The Tests workflow's wheel inspection explicitly verifies all three JSON holiday resources are present in the built wheel; the clean-install check loads each calendar from the installed wheel. These results are scoped to the exact PR head above. Any subsequent code changes require fresh CI evidence before merge.
+
 
 ## 3. Functional and reference-validation coverage
 
