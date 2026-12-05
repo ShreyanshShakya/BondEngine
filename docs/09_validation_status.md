@@ -205,7 +205,7 @@ PR #55 CI evidence on tested head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`:
 | Container Build | [47563796080](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796080) | Success; API image build and smoke test passed |
 | Performance benchmarks | [47563796132](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796132) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed |
 
-The Tests workflow's wheel inspection explicitly verifies all three JSON holiday resources are present in the built wheel; the clean-install check loads each calendar from the installed wheel. These results are scoped to the exact PR head above. Post-merge main workflows on `3547192df845c3b757fa486605d415ca52b5f401` all completed successfully: Tests run `47564518321`, day-count validation run `47564518334`, container build run `47564518306`, and performance benchmarks run `47564518513`. Any subsequent code changes require fresh CI evidence before merge.
+The Tests workflow's wheel inspection explicitly verifies all three JSON holiday resources are present in the built wheel; the clean-install check loads each calendar from the installed wheel. These results are scoped to the exact PR head above. Post-merge main workflows on `3547192df845c3b757fa486605d415ca52b5f401` all completed successfully: Tests run `47564518321` (**468 passed, 7 skipped, 4 warnings**), day-count validation run `47564518334`, container build run `47564518306`, and performance benchmarks run `47564518513`. Any subsequent code changes require fresh CI evidence before merge.
 
 
 ## 3. Functional and reference-validation coverage
