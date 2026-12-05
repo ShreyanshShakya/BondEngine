@@ -23,7 +23,6 @@ from .pricing import (
     _validate_date,
     _year_fraction_for_cashflow,
     _zero_coupon_time,
-    price_bond,
 )
 from .schedule import CashFlow
 
@@ -83,7 +82,8 @@ def _cashflows_and_times(
         raise TypeError("calendar must be a HolidayCalendar")
     if calendar.code != bond.calendar:
         raise BondValidationError(
-            f"calendar code {calendar.code.value} does not match bond calendar {bond.calendar.value}"
+            "calendar code "
+            f"{calendar.code.value} does not match bond calendar {bond.calendar.value}"
         )
     effective_ex_days = bond.ex_coupon_days if ex_coupon_days is None else ex_coupon_days
     if type(effective_ex_days) is not int or not 0 <= effective_ex_days <= 30:
@@ -201,7 +201,9 @@ def solve_yield(
     lower, upper = _operational_bounds(selected)
     if initial_guess is not None:
         if not math.isfinite(initial_guess) or not lower <= initial_guess <= upper:
-            raise ValueError("initial_guess must be finite and inside the operational search interval")
+            raise ValueError(
+                "initial_guess must be finite and inside the operational search interval"
+            )
         center = float(initial_guess)
     else:
         years = max((bond.maturity_date - settlement_date).days / 365.0, 1e-12)
@@ -274,7 +276,11 @@ def solve_yield(
             if not math.isfinite(derivative) or abs(derivative) < 1e-14:
                 break
             proposal = candidate - f_candidate / derivative
-            if not math.isfinite(proposal) or not lo < proposal < hi or not lower < proposal < upper:
+            if (
+                not math.isfinite(proposal)
+                or not lo < proposal < hi
+                or not lower < proposal < upper
+            ):
                 break
             f_proposal = objective(proposal)
             if abs(f_proposal) >= abs(f_candidate):
@@ -290,7 +296,12 @@ def solve_yield(
                 break
         if converged:
             return YieldResult(
-                Decimal(str(candidate)), selected, iterations, True, abs(f_candidate), SolverStatus.CONVERGED
+                Decimal(str(candidate)),
+                selected,
+                iterations,
+                True,
+                abs(f_candidate),
+                SolverStatus.CONVERGED,
             )
         remaining = max_iter - iterations
         if remaining > 0:
