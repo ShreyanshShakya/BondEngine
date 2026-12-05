@@ -445,7 +445,9 @@ def price_bond_from_curve(
         valuation_to_payment_df = curve.discount_factor(payment_time)
         settlement_to_payment_df = valuation_to_payment_df / valuation_to_settlement_df
         if not math.isfinite(settlement_to_payment_df) or settlement_to_payment_df <= 0:
-            raise CalculationError("settlement-normalized discount factor must be finite and positive")
+            raise CalculationError(
+                "settlement-normalized discount factor must be finite and positive"
+            )
         pv += float(cash_flow.total_amount) * settlement_to_payment_df
 
     if not math.isfinite(pv):
