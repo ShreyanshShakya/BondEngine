@@ -5,15 +5,13 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import TypeAlias
 
 from dateutil.relativedelta import relativedelta
 from scipy.interpolate import CubicSpline
 
 from ..currencies.registry import CurrencyPrecisionRegistry, DEFAULT_CURRENCY_REGISTRY
-from ..exceptions import InvalidCurrencyError, UnsupportedCurrencyError
 from ..day_count import year_fraction
 from ..enums import (
     CompoundingFrequency,
@@ -21,6 +19,7 @@ from ..enums import (
     DayCountConvention,
     InterpolationMethod,
 )
+from ..exceptions import InvalidCurrencyError, UnsupportedCurrencyError
 from .errors import CurveValidationError, CurveValidationIssue
 from .models import (
     CurveIdentity,
@@ -30,7 +29,7 @@ from .models import (
     DiscountCurve,
 )
 
-CurveNodeLike: TypeAlias = CurveNodeInput | tuple[str, Decimal | str | int]
+type CurveNodeLike = CurveNodeInput | tuple[str, Decimal | str | int]
 _TENOR_PATTERN = re.compile(r"([1-9][0-9]*)([DWMY])", re.ASCII)
 _SUPPORTED_CURVE_TYPES = {CurveType.ZERO_RATES, CurveType.DISCOUNT_FACTORS}
 _SUPPORTED_INTERPOLATIONS = {
@@ -47,7 +46,9 @@ def parse_tenor(valuation_date: date, tenor: str) -> date:
         raise TypeError("tenor must be a string")
     match = _TENOR_PATTERN.fullmatch(tenor)
     if match is None:
-        raise ValueError(f"invalid tenor {tenor!r}; expected a positive integer followed by D/W/M/Y")
+        raise ValueError(
+            f"invalid tenor {tenor!r}; expected a positive integer followed by D/W/M/Y"
+        )
     amount = int(match.group(1))
     unit = match.group(2)
     if unit == "D":
@@ -121,7 +122,9 @@ def _discount_from_zero(rate: float, time: float, compounding: CompoundingFreque
     else:
         base = 1.0 + rate / periods
         if base <= 0:
-            raise ValueError(f"zero rate {rate} is outside the {compounding.value} compounding domain")
+            raise ValueError(
+                f"zero rate {rate} is outside the {compounding.value} compounding domain"
+            )
         value = base ** (-periods * time)
     if not math.isfinite(value) or value <= 0:
         raise ValueError("zero-rate quote produces a non-finite or non-positive discount factor")
@@ -166,9 +169,15 @@ def _build_curve(
     issues: list[CurveValidationIssue] = []
     normalized_id = curve_id.strip() if isinstance(curve_id, str) else ""
     if not normalized_id or len(normalized_id) > 64:
-        issues.append(CurveValidationIssue("INVALID_CURVE_ID", "curve_id must contain 1–64 characters"))
+        issues.append(
+            CurveValidationIssue("INVALID_CURVE_ID", "curve_id must contain 1–64 characters")
+        )
     if not isinstance(valuation_date, date) or isinstance(valuation_date, datetime):
-        issues.append(CurveValidationIssue("INVALID_VALUATION_DATE", "valuation_date must be datetime.date"))
+        issues.append(
+            CurveValidationIssue(
+                "INVALID_VALUATION_DATE", "valuation_date must be datetime.date"
+            )
+        )
     try:
         normalized_currency = registry.normalize_code(currency)
         registry.get(normalized_currency)
@@ -229,7 +238,7 @@ def _build_curve(
     selected_source = source.strip() if isinstance(source, str) else "UNSPECIFIED"
     if not selected_source:
         issues.append(CurveValidationIssue("INVALID_SOURCE", "source must not be empty"))
-    selected_timestamp = timestamp or datetime.now(timezone.utc)
+    selected_timestamp = timestamp or datetime.now(UTC)
     if not isinstance(selected_timestamp, datetime):
         issues.append(CurveValidationIssue("INVALID_TIMESTAMP", "timestamp must be datetime"))
     elif selected_timestamp.tzinfo is None or selected_timestamp.utcoffset() is None:
@@ -239,7 +248,9 @@ def _build_curve(
 
     raw_nodes = list(nodes) if isinstance(nodes, Sequence) else []
     if len(raw_nodes) < 2:
-        issues.append(CurveValidationIssue("INSUFFICIENT_NODES", "at least two market nodes are required"))
+        issues.append(
+            CurveValidationIssue("INSUFFICIENT_NODES", "at least two market nodes are required")
+        )
 
     normalized_nodes: list[tuple[str, Decimal, date, float]] = []
     seen_tenors: set[str] = set()
@@ -315,17 +326,23 @@ def _build_curve(
         zero_rates_list: list[float] = []
         for df, time in zip(discount_factors, times, strict=True):
             if not math.isfinite(df):
-                issues.append(CurveValidationIssue("NON_FINITE_DF", "discount factors must be finite"))
+                issues.append(
+                    CurveValidationIssue("NON_FINITE_DF", "discount factors must be finite")
+                )
                 break
             if df <= 0:
-                issues.append(CurveValidationIssue("NON_POSITIVE_DF", "discount factors must be positive"))
+                issues.append(
+                    CurveValidationIssue("NON_POSITIVE_DF", "discount factors must be positive")
+                )
                 break
             zero_rates_list.append(_implied_zero_rate(df, time, selected_compounding))
         zero_rates = tuple(zero_rates_list)
 
-    if selected_type is CurveType.ZERO_RATES and any(not math.isfinite(rate) for rate in zero_rates):
+    if selected_type is CurveType.ZERO_RATES and any(
+        not math.isfinite(rate) for rate in zero_rates
+    ):
         issues.append(CurveValidationIssue("INVALID_VALUE", "zero rates must be finite"))
-    
+
     if issues:
         result = CurveValidationResult(
             curve_id=normalized_id,
@@ -347,7 +364,9 @@ def _build_curve(
         else:
             forward = periods * (ratio ** (1.0 / (periods * dt)) - 1.0)
         if not math.isfinite(forward):
-            issues.append(CurveValidationIssue("INVALID_VALUE", "derived forward rate is not finite"))
+            issues.append(
+                CurveValidationIssue("INVALID_VALUE", "derived forward rate is not finite")
+            )
             break
         forwards.append(forward)
 
