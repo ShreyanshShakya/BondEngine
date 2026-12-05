@@ -30,17 +30,21 @@ class CashFlowResponse(BaseModel):
 
 
 class PricingResponse(BaseModel):
-    """Response schema for yield-based bond pricing."""
+    """Response schema for bond pricing (yield-based and curve-based)."""
 
     model_config = ConfigDict(extra="forbid")
 
     bond_id: str = Field(..., description="Bond identifier")
     currency: str = Field(..., description="ISO 4217 currency code")
     settlement_date: date = Field(..., description="Settlement date for pricing")
-    pricing_method: str = Field(..., description="Pricing method used")
+    pricing_method: str = Field(..., description="Pricing method used (YIELD_BASED or CURVE_BASED)")
     clean_price: str = Field(..., description="Clean price as decimal string")
     dirty_price: str = Field(..., description="Dirty price as decimal string")
     accrued_interest: str = Field(..., description="Accrued interest as decimal string")
+    discount_curve_id: str | None = Field(
+        default=None,
+        description="Curve identifier used for curve-based pricing; null for yield-based pricing",
+    )
     cash_flows: list[CashFlowResponse] = Field(
         default_factory=list,
         description="Typed cash-flow details with monetary values serialized as strings",

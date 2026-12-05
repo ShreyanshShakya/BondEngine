@@ -13,6 +13,13 @@ from bondforge.calendars import HolidayCalendar
 from bondforge.enums import CalendarCode
 from bondforge.market_data import CurveRegistry
 
+__all__ = [
+    "CalendarProvider",
+    "CurveRegistry",
+    "get_calendar_provider",
+    "get_curve_registry",
+]
+
 
 class CalendarProvider:
     """Immutable calendar provider for API-level calendar lookups.

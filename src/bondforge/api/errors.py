@@ -234,6 +234,18 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(CalculationError)
     async def calculation_error_handler(request: Request, exc: CalculationError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
+        # Map extrapolation errors to 422
+        error_msg = str(exc).lower()
+        if (
+            "extrapolation" in error_msg
+            or "discount factor must be finite and positive" in error_msg
+        ):
+            return _create_error_response(
+                code="EXTRAPOLATION_ERROR",
+                message="Curve extrapolation is not permitted",
+                request_id=request_id,
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
         return _create_error_response(
             code="CALCULATION_ERROR",
             message="A financial calculation failed",
@@ -249,6 +261,26 @@ def register_exception_handlers(app: FastAPI) -> None:
         return _create_error_response(
             code="CONFIGURATION_ERROR",
             message="Internal configuration error",
+            request_id=request_id,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    @app.exception_handler(ValueError)
+    async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", "unknown")
+        # Map settlement before curve valuation date to 400 VALIDATION_ERROR
+        if "settlement date before curve valuation date" in str(exc).lower():
+            return _create_error_response(
+                code="VALIDATION_ERROR",
+                message="Settlement date before curve valuation date not supported",
+                request_id=request_id,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        # Re-raise other ValueErrors as 500
+        logger.exception("Unexpected ValueError", extra={"request_id": request_id})
+        return _create_error_response(
+            code="INTERNAL_ERROR",
+            message="An unexpected error occurred",
             request_id=request_id,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
