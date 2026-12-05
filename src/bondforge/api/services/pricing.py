@@ -197,7 +197,6 @@ def _calculate_batch[RequestT: (PricingRequest, CurvePricingRequest)](
     for index, raw_item in enumerate(request.requests):
         try:
             pricing_request = request_model.model_validate(raw_item)
-            result = calculate_item(pricing_request)
         except ValidationError as exc:
             validation_errors += 1
             field_errors = [
@@ -219,6 +218,12 @@ def _calculate_batch[RequestT: (PricingRequest, CurvePricingRequest)](
                     ),
                 )
             )
+            continue
+
+        # Keep calculation and response construction outside the request-validation
+        # boundary: a ValidationError raised here is an internal calculation failure.
+        try:
+            result = calculate_item(pricing_request)
         except CalendarNotFoundError:
             validation_errors += 1
             items.append(
