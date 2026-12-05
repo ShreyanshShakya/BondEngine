@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "bondforge"
 dynamic = ["version"]
 description = "High-precision fixed-income bond pricing engine"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 license = "MIT"
 authors = [
     {name = "Shreyansh Shakya"}
@@ -22,30 +22,30 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "numpy>=1.26",
-    "scipy>=1.11",
-    "python-dateutil>=2.8",
-    "pydantic>=2,<3",
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "python-dateutil==4.0.0",
+    "pydantic==2.14.4",
 ]
 
 [project.optional-dependencies]
 api = [
-    "fastapi>=0.109",
-    "uvicorn",
+    "fastapi==0.165.2",
+    "uvicorn==0.55.0",
 ]
 validation = [
     "quantlib==1.44",
 ]
 dev = [
-    "pytest>=7.4",
-    "hypothesis>=6.99",
-    "pytest-cov",
-    "pytest-benchmark>=4.0",
-    "ruff",
-    "mypy",
-    "build",
-    "httpx2",  # Required by current Starlette TestClient implementation
-    "scipy-stubs",  # Type stubs required for strict mypy checks
+    "pytest==9.2.0",
+    "hypothesis==6.170.29",
+    "pytest-cov==7.1.0",
+    "pytest-benchmark==5.3.1",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "build==1.6.1",
+    "httpx2==2.18.0",  # Required by current Starlette TestClient implementation
+    "scipy-stubs==1.18.1.1",  # Type stubs required for strict mypy checks
 ]
 
 [project.urls]
