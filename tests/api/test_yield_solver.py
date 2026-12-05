@@ -617,7 +617,6 @@ def test_yield_solver_decimal_string_serialization() -> None:
     assert isinstance(body["converged"], bool)
 
 
-
 def test_unexpected_value_error_is_sanitized_as_internal_error() -> None:
     """An arbitrary ValueError must not be treated as client input validation."""
     app = FastAPI()
