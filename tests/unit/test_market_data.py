@@ -1,3 +1,4 @@
+import math
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -5,6 +6,7 @@ import pytest
 
 from bondforge import Bond, HolidayCalendar, price_bond, price_bond_from_curve
 from bondforge.enums import CurveType, InstrumentType
+from bondforge.exceptions import BondValidationError
 from bondforge.market_data import (
     CurveNotFoundError,
     CurveRegistry,
@@ -69,9 +71,9 @@ def test_zero_rate_curve_builds_discount_factors_and_origin_anchor():
     curve = zero_curve()
     assert curve.identity.currency == "USD"
     assert curve.discount_factor(0.0) == 1.0
-    assert curve.discount_factor(1.0) == pytest.approx(Decimal("0.03").exp().__float__() ** -1)
+    assert curve.discount_factor(1.0) == pytest.approx(math.exp(-0.03), abs=1e-12)
     assert curve.discount_factor(1.5) == pytest.approx(
-        __import__("math").exp(-0.0325 * 1.5), abs=1e-12
+        math.exp(-0.0325 * 1.5), abs=1e-12
     )
     assert curve.zero_rate(1.5) == pytest.approx(0.0325, abs=1e-12)
     assert len(curve.forward_rates) == 2
@@ -133,7 +135,7 @@ def test_extrapolation_is_rejected_but_last_pillar_is_inclusive():
     [
         ({"nodes": [("1Y", "0.03")]}, "INSUFFICIENT_NODES"),
         ({"nodes": [("1Y", "0.03"), ("1Y", "0.04")]}, "DUPLICATE_TENOR"),
-        ({"nodes": [("1M", "0.03"), ("30D", "0.04")]}, "UNORDERED_PILLARS"),
+        ({"nodes": [("1Y", "0.03"), ("12M", "0.04")]}, "UNORDERED_PILLARS"),
         ({"nodes": [("1Y", "-1.0"), ("2Y", "0.04")]}, "INVALID_VALUE"),
         (
             {
@@ -244,8 +246,8 @@ def test_flat_curve_matches_yield_pricing_after_valuation_date():
         "SEMIANNUAL",
         calendar=HolidayCalendar(code="CUSTOM"),
     )
-    assert curve_result.dirty_price == pytest.approx(yield_result.dirty_price, abs=Decimal("0.01"))
-    assert curve_result.clean_price == pytest.approx(yield_result.clean_price, abs=Decimal("0.01"))
+    assert abs(curve_result.dirty_price - yield_result.dirty_price) <= Decimal("0.01")
+    assert abs(curve_result.clean_price - yield_result.clean_price) <= Decimal("0.01")
     assert curve_result.accrued_interest == yield_result.accrued_interest
 
 
@@ -261,7 +263,7 @@ def test_curve_pricing_rejects_pre_valuation_settlement_and_currency_mismatch():
             curve_registry=registry,
             calendar=HolidayCalendar(code="CUSTOM"),
         )
-    with pytest.raises(ValueError, match="currency"):
+    with pytest.raises(BondValidationError, match="currency"):
         price_bond_from_curve(
             zero_bond(currency="EUR"),
             date(2025, 1, 1),
