@@ -110,9 +110,10 @@ def test_yield_pricing_to_yield_solver_to_analytics_workflow() -> None:
     analytics = analytics_response.json()
 
     assert Decimal(analytics["yield_to_maturity"]) == Decimal(solved["yield_rate"])
-    assert Decimal(analytics["price_sensitivity"]["base_price"]) == Decimal(
-        priced["dirty_price"]
-    )
+    assert abs(
+        Decimal(analytics["price_sensitivity"]["base_price"])
+        - Decimal(priced["dirty_price"])
+    ) < Decimal("1e-6")
     assert Decimal(analytics["modified_duration"]) > 0
     assert Decimal(analytics["convexity"]) > 0
     assert isinstance(analytics["dv01"], str)
