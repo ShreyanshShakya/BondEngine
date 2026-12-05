@@ -60,7 +60,7 @@ jobs:
 
           with ZipFile(wheels[0]) as wheel:
               names = set(wheel.namelist())
-              required = {"bondforge/__init__.py", "bondforge/py.typed", "bondforge/resources/currency_precision.json"}
+              required = {"bondforge/__init__.py", "bondforge/py.typed", "bondforge/resources/currency_precision.json", "bondforge/resources/holidays/us.json", "bondforge/resources/holidays/uk.json", "bondforge/resources/holidays/target.json"}
               missing = required - names
               assert not missing, f"Wheel is missing required files: {sorted(missing)}"
 
@@ -72,7 +72,7 @@ jobs:
               assert "Version: 0.1.0" in metadata
 
           print(f"Verified wheel: {wheels[0]}")
-          print("Verified package metadata, bondforge/py.typed, and bundled currency precision data.")
+          print("Verified package metadata, type marker, currency data, and all official holiday datasets.")
           PY
           python -m pip install --no-deps --target /tmp/bondforge-wheel-install dist/bondforge-0.1.0-*.whl
-          PYTHONPATH=/tmp/bondforge-wheel-install python -c "import bondforge; assert bondforge.__version__ == '0.1.0'; print(bondforge.__version__)"
+          PYTHONPATH=/tmp/bondforge-wheel-install python -c "import bondforge; assert bondforge.__version__ == '0.1.0'; assert all(bondforge.official_calendar(code).holidays for code in ('US', 'UK', 'TARGET')); print(bondforge.__version__)"
