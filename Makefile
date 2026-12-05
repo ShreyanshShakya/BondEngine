@@ -2,7 +2,7 @@
 
 # Build the API image, start it, and execute the bundled sample bond-pricing request.
 run:
-	bash scripts/run_sample.sh
+	timeout 180s bash scripts/run_sample.sh
 
 test:
 	pytest -q
