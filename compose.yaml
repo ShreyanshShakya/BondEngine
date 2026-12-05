@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
     image: bondforge-api:local
+    environment:
+      BONDFORGE_WEEKEND_ONLY_CALENDARS: ${BONDFORGE_WEEKEND_ONLY_CALENDARS-CUSTOM}
     init: true
     restart: unless-stopped
     ports:
