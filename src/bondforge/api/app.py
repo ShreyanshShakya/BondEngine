@@ -14,6 +14,7 @@ from .dependencies import CalendarProvider
 from .errors import register_exception_handlers
 from .middleware import RequestIDMiddleware
 from .routers.health import router as health_router
+from .routers.pricing import router as pricing_router
 
 
 def create_app(
@@ -36,14 +37,15 @@ def create_app(
         title="BondForge API",
         description=(
             "HTTP foundation for the BondForge fixed-income engine. "
-            "This phase exposes process health and shared API infrastructure; "
-            "financial endpoints are introduced in later phases."
+            "This phase exposes process health, yield-based pricing, and shared "
+            "API infrastructure; financial endpoints are introduced in later phases."
         ),
         version=__version__,
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_tags=[
             {"name": "Health", "description": "Process liveness endpoint"},
+            {"name": "Pricing", "description": "Yield-based bond pricing endpoints"},
         ],
     )
 
@@ -69,6 +71,7 @@ def create_app(
 
     # Register routers
     app.include_router(health_router)
+    app.include_router(pricing_router)
 
     return app
 

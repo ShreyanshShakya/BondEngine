@@ -129,7 +129,6 @@ def test_max_length_request_id_accepted() -> None:
     assert response.headers.get("X-Request-ID") == max_id
 
 
-
 def test_invalid_request_id_is_logged_without_untrusted_value(caplog: Any) -> None:
     """Invalid request IDs are diagnosed without logging attacker-controlled input."""
     import logging
@@ -143,10 +142,7 @@ def test_invalid_request_id_is_logged_without_untrusted_value(caplog: Any) -> No
 
     assert response.status_code == 200
     assert "Rejected invalid X-Request-ID header" in caplog.text
-    assert any(
-        getattr(record, "reason", None) == "invalid_characters"
-        for record in caplog.records
-    )
+    assert any(getattr(record, "reason", None) == "invalid_characters" for record in caplog.records)
     assert untrusted_id not in caplog.text
 
 

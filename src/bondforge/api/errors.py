@@ -73,7 +73,7 @@ class ErrorEnvelope(BaseModel):
 # --- API-level exceptions ---
 
 
-class CalendarNotFoundError(BondForgeError):
+class CalendarNotFoundError(BondForgeError):  # type: ignore[misc]
     """Raised when a requested calendar is not registered."""
 
     def __init__(self, code: str) -> None:
@@ -160,9 +160,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(InvalidCurrencyError)
-    async def invalid_currency_handler(
-        request: Request, exc: InvalidCurrencyError
-    ) -> JSONResponse:
+    async def invalid_currency_handler(request: Request, exc: InvalidCurrencyError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
         return _create_error_response(
             code="INVALID_CURRENCY",
