@@ -7,6 +7,7 @@ from bondforge.analytics import calculate_analytics, solve_yield
 from bondforge.calendars import standard_calendar
 from bondforge.enums import InstrumentType, SolverStatus
 from bondforge.instruments import Bond
+from bondforge.pricing import price_bond
 
 
 CALENDAR = standard_calendar("CUSTOM")
@@ -34,8 +35,6 @@ def bond(**overrides):
     "compounding", ["ANNUAL", "SEMIANNUAL", "QUARTERLY", "MONTHLY", "CONTINUOUS"]
 )
 def test_yield_solver_recovers_price_generating_yield(compounding):
-    from bondforge.pricing import price_bond
-
     instrument = bond()
     settlement = date(2025, 1, 15)
     market = price_bond(
