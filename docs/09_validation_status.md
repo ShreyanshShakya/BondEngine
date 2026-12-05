@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-06  
-**Repository baseline:** `main` at PR #54 merge commit `d65eba4442d1f947f0c7037d92fcc22e1a095710`; the configured Phase 8 validation baseline and subsequent calendar-bootstrap and demand-elasticity extensions are merged.
+**Repository baseline:** `main` at PR #55 merge commit `3547192df845c3b757fa486605d415ca52b5f401`; the configured Phase 8 validation baseline and subsequent calendar-bootstrap, demand-elasticity, and official-calendar extensions are merged.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -14,7 +14,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 1 | Installable package foundation, shared configuration, exceptions, enums, CI and packaging | Implemented and merged |
 | Phase 2A | ISO currency precision registry and Decimal rounding | Implemented and merged (PR #17) |
 | Phase 2B | Seven day-count conventions | Implemented and merged (PR #18) |
-| Phase 2C | Calendars, business-day adjustment, coupon schedules, stubs, ICMA reference periods and ex-coupon eligibility | Implemented and merged (PR #19); authoritative holiday dates are caller-supplied |
+| Phase 2C | Calendars, business-day adjustment, coupon schedules, stubs, ICMA reference periods and ex-coupon eligibility | Implemented and merged (PR #19); source-attributed bounded official datasets added in PR #55 |
 | Phase 2D | Fixed-rate and zero-coupon cash-flow generation, accrued interest and yield-based pricing | Implemented and merged (PR #20) |
 | Phase 3 | Zero-rate/discount-factor curves, four interpolation methods, registry and curve-based pricing | Implemented and merged (PR #21) |
 | Phase 4 | Yield solver, duration, convexity, DV01 and yield-shock analytics | Implemented and merged (PR #22) |
@@ -27,6 +27,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 8 | Final validation and hardening | Configured final CI validation complete; production readiness remains deployment-dependent and is not claimed |
 | Post-Phase 8 (PRs #51–#52) | Configurable calendar bootstrap | Weekend-only calendar codes US, UK, TARGET and CUSTOM; injected calendars take precedence | Implemented; official market-holiday data is not bundled |
 | Post-Phase 8 (PR #53) | Demand elasticity analytics | Optional constant-elasticity demand/revenue calculation and generalization/anti-hardcoding tests | Implemented; empirical calibration and price optimization are out of scope |
+| Post-Phase 8 (PR #55) | Official holiday datasets | Versioned US SIFMA, UK England and Wales, and TARGET closure dates with strict coverage bounds | Implemented and merged; out-of-range dates fail closed |
 
 ## 2. Latest verified CI evidence
 
@@ -147,7 +148,7 @@ This closes the configured final CI validation pass for the stated commit. It do
 
 
 
-### Post-validation extensions — calendar bootstrap and demand elasticity (PRs #51–#53)
+### Post-validation extensions — calendar bootstrap, demand elasticity and official calendars (PRs #51–#55)
 
 The final Phase 8 validation baseline above is followed by three merged changes. These are separate feature/maintenance changes and do not retroactively change the commit tested by the Phase 8 baseline workflows.
 
@@ -172,12 +173,12 @@ All merge-triggered workflows passed on the PR #53 merge commit:
 | Day-count validation | [47561392174](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47561392174) | Success |
 | Performance benchmarks | [47561392164](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47561392164) | Success |
 
-The 455-test result is the latest verified package-suite count on the PR #53 merge commit. Seven skipped tests are not counted as passes. The dedicated day-count workflow remains a separate validation scope; it does not establish comprehensive QuantLib validation of pricing, curves, yield solving or analytics.
+The 455-test result is the verified package-suite count on the PR #53 merge commit; PR #55 adds a subsequent test expansion. Seven skipped tests are not counted as passes. The dedicated day-count workflow remains a separate validation scope; it does not establish comprehensive QuantLib validation of pricing, curves, yield solving or analytics.
 
 
-### Official holiday calendar datasets — implementation proposed in this PR
+### Official holiday calendar datasets — PR #55 (merged)
 
-PR #55 adds source-attributed, versioned JSON snapshots and a bounded loader. The implementation is CI-validated on PR head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`; PR #55 remains open and is not yet merged.
+PR #55 added source-attributed, versioned JSON snapshots and a bounded loader. It was merged to main in commit `3547192df845c3b757fa486605d415ca52b5f401`. The PR-head validation evidence below is scoped to the exact tested SHA and the post-merge workflows are recorded separately.
 
 | Code | Exact scope | Source | Coverage |
 |---|---|---|---|
@@ -204,7 +205,7 @@ PR #55 CI evidence on tested head `bce1725d18d82d1ad42109027ebef651f1ec3d5e`:
 | Container Build | [47563796080](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796080) | Success; API image build and smoke test passed |
 | Performance benchmarks | [47563796132](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47563796132) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed |
 
-The Tests workflow's wheel inspection explicitly verifies all three JSON holiday resources are present in the built wheel; the clean-install check loads each calendar from the installed wheel. These results are scoped to the exact PR head above. Any subsequent code changes require fresh CI evidence before merge.
+The Tests workflow's wheel inspection explicitly verifies all three JSON holiday resources are present in the built wheel; the clean-install check loads each calendar from the installed wheel. These results are scoped to the exact PR head above. Post-merge main workflows on `3547192df845c3b757fa486605d415ca52b5f401` all completed successfully: Tests run `47564518321` (**468 passed, 7 skipped, 4 warnings**), day-count validation run `47564518334`, container build run `47564518306`, and performance benchmarks run `47564518513`. Any subsequent code changes require fresh CI evidence before merge.
 
 
 ## 3. Functional and reference-validation coverage
@@ -213,7 +214,7 @@ The Tests workflow's wheel inspection explicitly verifies all three JSON holiday
 |---|---|---|
 | Currency precision | Registry and Decimal rounding tests passed in merged CI | Broader currency-feed update governance remains operational work |
 | Day-count | Seven conventions; 86-case harness passed; 39 QuantLib-mapped numeric comparisons passed | No known pending day-count harness cases |
-| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; this PR adds source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2024–2027, UK 2024–2028, TARGET 2024–2028; ongoing annual source review and dataset extension remain required |
+| Calendars and schedules | Runtime tests and configurable weekend-only bootstrap are merged; PR #55 added source-attributed bounded official datasets and fail-closed range behavior | Current official data coverage is US 2024–2027, UK 2024–2028, TARGET 2024–2028; ongoing annual source review and dataset extension remain required |
 | Yield-based pricing | Fixed-rate and zero-coupon pricing tests passed; two independent QuantLib dirty-price references passed in Phase 2D validation | Broader convention/instrument reference matrix remains part of Phase 8 |
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |

@@ -1,0 +1,18 @@
+{
+  "bond": {
+    "bond_id": "YUBI-SAMPLE-2030",
+    "instrument_type": "FIXED_RATE",
+    "face_value": "1000.00",
+    "coupon_rate": "0.05",
+    "issue_date": "2020-01-01",
+    "maturity_date": "2030-01-01",
+    "coupon_frequency": 2,
+    "day_count": "ACT_ACT_ISDA",
+    "business_day_convention": "FOLLOWING",
+    "calendar": "CUSTOM",
+    "currency": "USD"
+  },
+  "settlement_date": "2025-01-02",
+  "compounding": "ANNUAL",
+  "yield_rate": "0.0475"
+}
