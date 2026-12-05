@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-05  
-**Repository baseline:** Phase 8.3 merge `ddf64664712dc4e10f579984e405c9276c163e5e`; Phases 6, 7 and 8.3 are merged to `main`.
+**Repository baseline:** Phase 8.7 mixed-workload benchmark merge (PR #43); Phases 6, 7 and Phase 8 implementation PRs #31–#43 are merged to `main`.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -24,7 +24,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
 | Phase 7 | Ordered curve-based batch pricing API | Implemented and merged (PR #30; both CI workflows passed) |
-| Phase 8 | Final validation and production hardening | In progress; Phases 8.1–8.3 merged, Phase 8.4 numerical stability in progress |
+| Phase 8 | Final validation and production hardening | In progress; Phases 8.1–8.7 implementation work merged; final execution, evidence refresh, security and deployment hardening remain |
 
 ## 2. Latest verified CI evidence
 
@@ -112,6 +112,22 @@ This is a dedicated day-count validation result. It must not be represented as c
 - Adds finite-result guards to duration/convexity analytics.
 - These results are scoped to the exact tested PR head. The documentation-only follow-up must also pass CI before PR #34 is considered fully validated.
 
+
+### Phase 8.5–8.6 — End-to-end and independent yield-solver references
+
+- Phase 8.5 E2E integration coverage and Phase 8.6 independent yield-solver reference cases were merged in PR #36, with Ruff follow-ups in PRs #37 and #38.
+- These implementation milestones are merged. Their historical CI evidence must be interpreted against the exact tested heads; the final full validation pass remains required before this register is treated as current end-to-end evidence.
+
+### Phase 8.7 — Performance and load-test instrumentation (PRs #39–#43)
+
+- PR #39 adds yield and curve batch-size scaling benchmarks for sizes 1, 25, 100, 500 and 1,000.
+- PR #40 adds concurrent yield/curve API request benchmarks at concurrency levels 1, 2, 4 and 8.
+- PR #41 adds CurveRegistry `get()` and `list_curves()` benchmarks at registry sizes 10, 100, 1,000 and 5,000.
+- PR #42 adds Python `tracemalloc` memory-growth measurements for populated CurveRegistry instances.
+- PR #43 adds mixed pricing, analytics and yield-solver workload benchmarks at concurrency levels 1, 2, 4 and 8.
+- All five implementation PRs are merged. Per the agreed workflow, execution of the new benchmark suite and final code-quality cleanup are deferred to the final validation pass. **No new Phase 8.7 benchmark measurements or performance SLO claims are established yet.**
+- Benchmark methodology, commands, measurement limitations and pending evidence are documented in [Phase 8.7 Performance Benchmark Register](10_phase_8_7_performance_benchmarks.md).
+
 ## 3. Functional and reference-validation coverage
 
 | Area | Current evidence | Remaining limitation |
@@ -123,7 +139,7 @@ This is a dedicated day-count validation result. It must not be represented as c
 | Curves | Zero-rate and direct discount-factor curves; linear-zero, linear-DF, log-linear-DF and cubic-spline interpolation; three direct QuantLib interpolation comparisons passed | Direct QuantLib cubic-spline comparison is not available through the pinned binding; broader curve reference matrix remains |
 | Yield solver | Runtime and unit tests are merged and included in current main CI | Comprehensive independent QuantLib solver/reference matrix remains |
 | Risk analytics | Duration, convexity, signed DV01 and deterministic yield-shock scenarios are implemented and covered by unit tests in current main CI | Full analytics reference matrix, key-rate analytics and curve-risk measures remain outside current scope |
-| API | Health, yield-based pricing (`/v1/pricing`), curve-based pricing (`/v1/pricing/curve`), yield solver (`/v1/yield/solve`), analytics (`/v1/analytics`), and both batch pricing endpoints (`/v1/pricing/batch`, `/v1/pricing/curve/batch`) are merged; Phase 7 CI passed | Full-scale load testing and broader independent pricing/curve reference validation remain |
+| API | Health, single pricing, curve pricing, yield solving, analytics and both batch endpoints are merged; Phase 8.5 E2E integration coverage is merged | Phase 8.7 adds non-gating in-process batch, concurrency, registry, memory and mixed-workload benchmark instrumentation; execution and production-network load validation remain pending |
 | Property-based validation | Hypothesis coverage exists for selected day-count algorithms | Full ALG-01–ALG-08 property suite and broad generated pricing/curve/analytics invariants remain |
 | End-to-end / operations | Main CI, API/core parity, packaging and import isolation are covered | Production deployment, security controls, load/performance testing and operational runbooks remain |
 
@@ -154,7 +170,7 @@ Phase 5D delegates financial calculations to the core analytics package. Numeric
 ## 6. Deferred work and production-readiness boundary
 
 The following remain planned or explicitly deferred:
-1. Phase 8 broader property-based suites, QuantLib reference matrices, numerical-stability tests, end-to-end tests, performance/load testing, security review and deployment hardening.
+1. Final Phase 8 validation pass: execute the full test suite and all new performance benchmarks; complete Ruff lint/format, strict Mypy, packaging/build and QuantLib reference workflows; fix and rerun all failures on the final candidate commit. Then complete the remaining API security review and deployment/operations hardening.
 2. Official holiday datasets for supported markets; current calendar primitives rely on caller-supplied holiday dates.
 3. Forward/par curve construction, FLAT_FORWARD interpolation, curve persistence and vendor ingestion.
 4. Advanced instruments such as floating-rate, inflation-linked, callable and puttable bonds; key-rate duration and curve-based DV01.
