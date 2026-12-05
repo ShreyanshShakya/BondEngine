@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-3%20Market%20Data%20Curves-brightgreen.svg)]()
+[![Phase](https://img.shields.io/badge/Phase-5B%20API%20Pricing-brightgreen.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
 > **Status:** Phases 1–4 and Phases 5A–5B are implemented and merged. The core supports fixed-rate and zero-coupon yield-based pricing, zero-rate/discount-factor curves, four interpolation methods, yield solving, and risk analytics. The FastAPI foundation and `POST /v1/pricing` yield-based endpoint are implemented. Latest main CI is green: 312 tests passed, 5 skipped; Ruff lint/format, core and API strict Mypy, distribution build, wheel inspection, and clean-install import passed. The dedicated day-count validation workflow reports 86/86 cases passed (72 numeric cases; 39 QuantLib-mapped comparisons).  
@@ -127,7 +127,8 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **4** | Yield Solver and Analytics | Contract-compliant yield solver, duration, convexity, DV01 and sensitivities | Implemented and merged (PR #22) |
 | **5A–5B** | API Foundation and Yield-Based Pricing | FastAPI app, dependency injection, health/errors, and `POST /v1/pricing` | Implemented and merged (PR #24 / PR #25) |
 | **5C–5D** | Curve Pricing, Yield and Analytics API | Curve-based pricing, yield solving, risk analytics endpoints | Planned |
-| **6** | Batch Processing | Batch pricing, per-item outcomes, parity and performance tests | Planned |\n| **7** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
+| **6** | Batch Processing | Batch pricing, per-item outcomes, parity and performance tests | Planned | 
+| **7** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
 
 ---
 
