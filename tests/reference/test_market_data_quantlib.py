@@ -85,13 +85,16 @@ def test_cubic_zero_interpolation_matches_quantlib():
         interpolation="CUBIC_SPLINE",
         compounding="CONTINUOUS",
     )
-    reference = ql.ZeroCurve(
-        PILLAR_DATES,
+    times = [DAY_COUNTER.yearFraction(PILLAR_DATES[0], pillar) for pillar in PILLAR_DATES]
+    reference = ql.CubicInterpolation(
+        times,
         rates,
-        DAY_COUNTER,
-        CALENDAR,
-        ql.Cubic(),
-        ql.Continuous,
-        ql.Annual,
+        ql.CubicInterpolation.Spline,
+        False,
+        ql.CubicInterpolation.SecondDerivative,
+        0.0,
+        ql.CubicInterpolation.SecondDerivative,
+        0.0,
     )
-    assert curve.discount_factor(1.5) == pytest.approx(reference.discount(1.5), abs=1e-10)
+    reference_df = __import__("math").exp(-reference(1.5) * 1.5)
+    assert curve.discount_factor(1.5) == pytest.approx(reference_df, abs=1e-10)
