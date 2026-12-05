@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 
 from pydantic import ValidationError
@@ -32,6 +33,8 @@ from bondforge.exceptions import (
 from bondforge.instruments import Bond
 from bondforge.market_data import CurveRegistry
 from bondforge.pricing import price_bond, price_bond_from_curve
+
+logger = logging.getLogger(__name__)
 
 
 def _convert_bond_input(bond_input: BondInput) -> Bond:
@@ -172,7 +175,6 @@ def calculate_curve_pricing(
     )
 
 
-
 def calculate_batch_pricing(
     request: BatchPricingRequest,
     calendar_provider: CalendarProvider,
@@ -254,6 +256,7 @@ def calculate_batch_pricing(
             )
         except Exception:
             # A single unexpected item failure must not abort the rest of the batch.
+            logger.exception("Unexpected batch pricing failure", extra={"item_index": index})
             calculation_errors += 1
             items.append(
                 BatchPricingItemResponse(
