@@ -24,7 +24,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Ordered yield-based batch pricing API | Implemented and merged (PR #29; both CI workflows passed) |
 | Phase 7 | Ordered curve-based batch pricing API | Implemented and merged (PR #30; both CI workflows passed) |
-| Phase 8 | Final validation and production hardening | Planned |
+| Phase 8 | Final validation and production hardening | In progress; Phase 8.1 merged, Phase 8.2 property suite in review |
 
 ## 2. Latest verified CI evidence
 
@@ -74,6 +74,20 @@ Five skipped tests are not counted as passes. Run 47501284003 is evidence for th
 - QuantLib-mapped numeric comparisons: 39/39
 
 This is a dedicated day-count validation result. It must not be represented as comprehensive QuantLib validation of the pricing engine, yield solver, or analytics.
+
+### Phase 8.1 — Batch API error-boundary hardening (PR #31)
+- Merged commit: `02996a0cbdc68cb7d940ba2609d7585f20dd7b0f`.
+- Tested PR head: `8842d8163cfa906867f9aed6163fb2b81e85f02b`.
+- Tests workflow run: [47526386128](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47526386128) — success.
+- Day-count workflow run: [47526386195](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47526386195) — success.
+- Python 3.12 test suite: **368 passed, 5 skipped** (2 warnings).
+- Ruff lint/format, core strict Mypy, strict API Mypy, dependency consistency, distribution build, wheel inspection, and clean-install import all passed.
+- The shared batch executor now isolates Pydantic request validation from calculation/response construction. A response-construction `ValidationError` is classified as a sanitized `INTERNAL_ERROR`, not a client `VALIDATION_ERROR`.
+
+### Phase 8.2 — Pricing and analytics property validation
+- Initial Hypothesis suite is under review in PR #32.
+- Proposed generated properties cover yield-price monotonicity, dirty/clean/accrued identity, principal conservation and unique maturity repayment, yield-solver round trips, and signs of duration/convexity/DV01.
+- These properties are not yet merged or counted as validated evidence.
 
 ## 3. Functional and reference-validation coverage
 
