@@ -2,7 +2,6 @@
 
 from .calendars import HolidayCalendar, adjust_business_day, standard_calendar
 from .instruments import Bond
-from .pricing import PricingResult, price_bond, price_bond_from_curve
 from .market_data import (
     CurveIdentity,
     CurveNode,
@@ -13,6 +12,7 @@ from .market_data import (
     build_curve,
     validate_curve,
 )
+from .pricing import PricingResult, price_bond, price_bond_from_curve
 from .schedule import (
     AdjustedPaymentPeriod,
     CashFlow,
