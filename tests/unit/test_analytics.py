@@ -50,8 +50,6 @@ def test_yield_solver_recovers_price_generating_yield(compounding):
 
 
 def test_solver_supports_negative_yields_and_continuous_compounding():
-    from bondforge.pricing import price_bond
-
     instrument = bond()
     settlement = date(2025, 1, 15)
     market = price_bond(
