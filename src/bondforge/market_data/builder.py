@@ -355,7 +355,12 @@ def _build_curve(
     spline = None
     if selected_interpolation is InterpolationMethod.CUBIC_SPLINE:
         try:
-            spline = CubicSpline(times, zero_rates, bc_type="natural", extrapolate=False)
+            spline = CubicSpline(
+                (0.0, *times),
+                (zero_rates[0], *zero_rates),
+                bc_type="natural",
+                extrapolate=False,
+            )
         except (ValueError, FloatingPointError) as exc:
             issues.append(CurveValidationIssue("INTERPOLATION_FAILURE", str(exc)))
 
