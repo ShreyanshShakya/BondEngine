@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class HealthResponse(BaseModel):
@@ -94,3 +95,73 @@ class AnalyticsResponse(BaseModel):
     convexity: str = Field(..., description="Convexity as decimal string")
     dv01: str = Field(..., description="DV01 as decimal string")
     price_sensitivity: SensitivityResponse = Field(..., description="Price sensitivity analysis")
+
+
+class BatchFieldError(BaseModel):
+    """Sanitized field-level error for one batch item."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    field: str
+    message: str
+
+
+class BatchItemError(BaseModel):
+    """Error information for a failed batch item."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: Literal["VALIDATION", "CALCULATION"]
+    code: str = Field(..., description="Machine-readable item error code")
+    message: str = Field(..., description="Sanitized item error message")
+    field_errors: list[BatchFieldError] = Field(default_factory=list)
+
+
+class BatchPricingItemResponse(BaseModel):
+    """Result for one input item; index preserves original request ordering."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    index: int = Field(..., ge=0)
+    status: Literal["SUCCESS", "FAILED"]
+    result: PricingResponse | None = None
+    error: BatchItemError | None = None
+
+    @model_validator(mode="after")
+    def _validate_outcome(self) -> BatchPricingItemResponse:
+        """Require exactly one payload consistent with the item status."""
+        if self.status == "SUCCESS" and (self.result is None or self.error is not None):
+            raise ValueError("Successful batch items require result and must not include error")
+        if self.status == "FAILED" and (self.error is None or self.result is not None):
+            raise ValueError("Failed batch items require error and must not include result")
+        return self
+
+
+class BatchPricingSummary(BaseModel):
+    """Aggregate batch outcome counts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total: int = Field(..., ge=0)
+    succeeded: int = Field(..., ge=0)
+    failed: int = Field(..., ge=0)
+    validation_errors: int = Field(..., ge=0)
+    calculation_errors: int = Field(..., ge=0)
+
+    @model_validator(mode="after")
+    def _validate_counts(self) -> BatchPricingSummary:
+        """Enforce aggregate count invariants."""
+        if self.total != self.succeeded + self.failed:
+            raise ValueError("total must equal succeeded plus failed")
+        if self.failed != self.validation_errors + self.calculation_errors:
+            raise ValueError("failed must equal validation_errors plus calculation_errors")
+        return self
+
+
+class BatchPricingResponse(BaseModel):
+    """Ordered per-item outcomes and aggregate counts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    results: list[BatchPricingItemResponse]
+    summary: BatchPricingSummary

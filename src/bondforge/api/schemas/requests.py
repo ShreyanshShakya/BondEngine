@@ -523,3 +523,19 @@ class AnalyticsRequest(BaseModel):
                 f"Yield must be greater than {-periods} for {compounding.name} compounding"
             )
         return value
+
+
+class BatchPricingRequest(BaseModel):
+    """Top-level batch request; individual items are validated independently."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    requests: list[object] = Field(
+        ...,
+        min_length=1,
+        max_length=10_000,
+        description=(
+            "Ordered yield-based pricing requests. Each item follows PricingRequest; "
+            "item validation failures do not reject other items."
+        ),
+    )

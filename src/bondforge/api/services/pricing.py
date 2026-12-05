@@ -2,14 +2,39 @@
 
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 
+from pydantic import ValidationError
+
 from bondforge.api.dependencies import CalendarProvider
-from bondforge.api.schemas.requests import BondInput, CurvePricingRequest, PricingRequest
-from bondforge.api.schemas.responses import CashFlowResponse, PricingResponse
+from bondforge.api.errors import CalendarNotFoundError
+from bondforge.api.schemas.requests import (
+    BatchPricingRequest,
+    BondInput,
+    CurvePricingRequest,
+    PricingRequest,
+)
+from bondforge.api.schemas.responses import (
+    BatchFieldError,
+    BatchItemError,
+    BatchPricingItemResponse,
+    BatchPricingResponse,
+    BatchPricingSummary,
+    CashFlowResponse,
+    PricingResponse,
+)
+from bondforge.exceptions import (
+    BondValidationError,
+    CalculationError,
+    InvalidCurrencyError,
+    UnsupportedCurrencyError,
+)
 from bondforge.instruments import Bond
 from bondforge.market_data import CurveRegistry
 from bondforge.pricing import price_bond, price_bond_from_curve
+
+logger = logging.getLogger(__name__)
 
 
 def _convert_bond_input(bond_input: BondInput) -> Bond:
@@ -147,4 +172,122 @@ def calculate_curve_pricing(
         accrued_interest=str(result.accrued_interest),
         discount_curve_id=result.discount_curve_id,
         cash_flows=cash_flows,
+    )
+
+
+def calculate_batch_pricing(
+    request: BatchPricingRequest,
+    calendar_provider: CalendarProvider,
+) -> BatchPricingResponse:
+    """Price each item independently while preserving input order.
+
+    Schema failures and known domain validation failures are isolated to their
+    item. Unexpected calculation failures are sanitized and do not abort the
+    remaining items.
+    """
+    items: list[BatchPricingItemResponse] = []
+    succeeded = 0
+    validation_errors = 0
+    calculation_errors = 0
+
+    for index, raw_item in enumerate(request.requests):
+        try:
+            pricing_request = PricingRequest.model_validate(raw_item)
+            result = calculate_pricing(pricing_request, calendar_provider)
+        except ValidationError as exc:
+            validation_errors += 1
+            field_errors = [
+                BatchFieldError(
+                    field=".".join(str(part) for part in error.get("loc", ())),
+                    message=str(error.get("msg", "Invalid request item")),
+                )
+                for error in exc.errors()
+            ]
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="VALIDATION",
+                        code="VALIDATION_ERROR",
+                        message="Batch item validation failed",
+                        field_errors=field_errors,
+                    ),
+                )
+            )
+        except CalendarNotFoundError:
+            validation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="VALIDATION",
+                        code="CALENDAR_NOT_FOUND",
+                        message="Requested calendar was not found",
+                    ),
+                )
+            )
+        except (BondValidationError, InvalidCurrencyError, UnsupportedCurrencyError):
+            validation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="VALIDATION",
+                        code="VALIDATION_ERROR",
+                        message="Bond input validation failed",
+                    ),
+                )
+            )
+        except CalculationError:
+            calculation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="CALCULATION",
+                        code="CALCULATION_ERROR",
+                        message="A financial calculation failed",
+                    ),
+                )
+            )
+        except Exception:
+            # A single unexpected item failure must not abort the rest of the batch.
+            logger.exception("Unexpected batch pricing failure", extra={"item_index": index})
+            calculation_errors += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="FAILED",
+                    error=BatchItemError(
+                        category="CALCULATION",
+                        code="INTERNAL_ERROR",
+                        message="An unexpected error occurred",
+                    ),
+                )
+            )
+        else:
+            succeeded += 1
+            items.append(
+                BatchPricingItemResponse(
+                    index=index,
+                    status="SUCCESS",
+                    result=result,
+                )
+            )
+
+    total = len(request.requests)
+    failed = total - succeeded
+    return BatchPricingResponse(
+        results=items,
+        summary=BatchPricingSummary(
+            total=total,
+            succeeded=succeeded,
+            failed=failed,
+            validation_errors=validation_errors,
+            calculation_errors=calculation_errors,
+        ),
     )

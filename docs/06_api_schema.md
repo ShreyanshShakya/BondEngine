@@ -265,16 +265,15 @@ class PricingRequest(BaseModel):
 
 ### 3.3 Batch Pricing Request
 
+The batch envelope validates the request count and top-level structure. Individual values are retained as raw JSON objects and validated independently against `PricingRequest` by the service. This is intentional: one invalid item must not reject valid items in the same batch.
+
 ```python
 class BatchPricingRequest(BaseModel):
-    requests: List[PricingRequest] = Field(..., min_length=1, max_length=10000)
-    
-    @model_validator(mode='after')
-    def validate_consistency(self):
-        # Optional: ensure all same compounding for vectorization
-        # Optional: ensure all same settlement_date for batch efficiency
-        return self
+    model_config = ConfigDict(extra="forbid")
+    requests: list[object] = Field(..., min_length=1, max_length=10_000)
 ```
+
+The endpoint is `POST /v1/pricing/batch`. It processes up to 10,000 yield-based pricing items sequentially and returns outcomes in original input order. Each item has a zero-based index, a `SUCCESS` or `FAILED` status, and either a normal `PricingResponse` or a sanitized item error. The top-level response is HTTP 200 when the envelope is valid, even if individual items fail. Invalid top-level structure or request count returns HTTP 400.
 
 ### 3.4 Analytics Request
 
@@ -564,16 +563,30 @@ class CurvePricingResponse(BaseModel):
 
 ```python
 class BatchPricingResponse(BaseModel):
-    results: List[PricingResult]
-    summary: BatchSummary
+    results: list[BatchPricingItemResponse]
+    summary: BatchPricingSummary
 
-class BatchSummary(BaseModel):
+class BatchPricingItemResponse(BaseModel):
+    index: int
+    status: str  # SUCCESS or FAILED
+    result: Optional[PricingResponse]
+    error: Optional[BatchItemError]
+
+class BatchItemError(BaseModel):
+    category: str  # VALIDATION or CALCULATION
+    code: str
+    message: str  # Sanitized; never includes internal exception text
+    field_errors: List[FieldError]
+
+class BatchPricingSummary(BaseModel):
     total: int
     succeeded: int
     failed: int
     validation_errors: int
     calculation_errors: int
 ```
+
+Summary invariants: `total = succeeded + failed` and `failed = validation_errors + calculation_errors`. Batch item errors are isolated; processing continues after a failed item. See [Phase 6 batch pricing contract](16_batch_pricing_api.md).
 
 ### 5.10 Error Response
 
