@@ -10,10 +10,16 @@ from bondforge.api.dependencies import (
     get_calendar_provider,
     get_curve_registry,
 )
-from bondforge.api.schemas.requests import BatchPricingRequest, CurvePricingRequest, PricingRequest
+from bondforge.api.schemas.requests import (
+    BatchPricingRequest,
+    CurveBatchPricingRequest,
+    CurvePricingRequest,
+    PricingRequest,
+)
 from bondforge.api.schemas.responses import BatchPricingResponse, PricingResponse
 from bondforge.api.services.pricing import (
     calculate_batch_pricing,
+    calculate_curve_batch_pricing,
     calculate_curve_pricing,
     calculate_pricing,
 )
@@ -141,3 +147,27 @@ def price_bond_batch(
 ) -> BatchPricingResponse:
     """Process an ordered batch of independent yield-based pricing requests."""
     return calculate_batch_pricing(batch_request, calendar_provider)
+
+
+
+@router.post(
+    "/curve/batch",
+    response_model=BatchPricingResponse,
+    summary="Calculate multiple curve-based bond prices",
+    description=(
+        "Process up to 10,000 curve-based pricing requests independently. "
+        "Each result retains its zero-based input index; invalid or failed items "
+        "do not prevent other items from being priced."
+    ),
+    responses={
+        200: {"description": "Batch processed; inspect per-item outcomes and summary"},
+        400: {"description": "Invalid top-level batch structure or request count"},
+    },
+)
+def price_bond_curve_batch(
+    batch_request: CurveBatchPricingRequest,
+    calendar_provider: CalendarProvider = Depends(get_calendar_provider),  # noqa: B008
+    curve_registry: CurveRegistry = Depends(get_curve_registry),  # noqa: B008
+) -> BatchPricingResponse:
+    """Process an ordered batch of independent curve-based pricing requests."""
+    return calculate_curve_batch_pricing(batch_request, calendar_provider, curve_registry)
