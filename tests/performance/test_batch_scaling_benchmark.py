@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
 
 from bondforge.api.app import create_app
