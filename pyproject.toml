@@ -114,7 +114,6 @@ docstring-code-format = true
 
 [tool.ruff.lint.isort]
 known-first-party = ["bondforge"]
-known-third-party = ["fastapi", "pytest", "pytest_benchmark"]
 
 [tool.mypy]
 python_version = "3.12"
