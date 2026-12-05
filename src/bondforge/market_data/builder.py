@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import math
+import math  # noqa: I001
 import re
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
