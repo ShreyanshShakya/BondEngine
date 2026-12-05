@@ -1,0 +1,43 @@
+name: Container Build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "compose.yaml"
+      - "pyproject.toml"
+      - "README.md"
+      - "src/**"
+      - ".github/workflows/container-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "compose.yaml"
+      - "pyproject.toml"
+      - "README.md"
+      - "src/**"
+      - ".github/workflows/container-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    name: Build API image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build container image
+        run: docker build --pull --tag bondforge-api:ci .
+
+      - name: Inspect image configuration
+        run: |
+          docker image inspect bondforge-api:ci \
+            --format 'User={{.Config.User}} Entrypoint={{json .Config.Entrypoint}} Cmd={{json .Config.Cmd}}'
+          test "$(docker image inspect bondforge-api:ci --format '{{.Config.User}}')" = "10001:10001"
