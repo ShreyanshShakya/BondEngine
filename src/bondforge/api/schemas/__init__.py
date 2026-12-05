@@ -2,6 +2,7 @@
 
 from bondforge.api.schemas.requests import (
     AnalyticsRequest,
+    DemandElasticityRequest,
     BondInput,
     CurvePricingRequest,
     PricingRequest,
@@ -9,6 +10,7 @@ from bondforge.api.schemas.requests import (
 )
 from bondforge.api.schemas.responses import (
     AnalyticsResponse,
+    ElasticityResponse,
     CashFlowResponse,
     HealthResponse,
     PricingResponse,
@@ -23,9 +25,11 @@ __all__ = [
     "PricingRequest",
     "YieldSolverRequest",
     "AnalyticsRequest",
+    "DemandElasticityRequest",
     "CashFlowResponse",
     "PricingResponse",
     "YieldSolverResponse",
     "SensitivityResponse",
     "AnalyticsResponse",
+    "ElasticityResponse",
 ]
