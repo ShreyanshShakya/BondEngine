@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from bondforge.api.app import create_app
@@ -164,12 +165,12 @@ def test_domain_exception_mapping_and_message_safety(
     payload = response.json()["error"]
     assert payload["code"] == error_code
     assert payload["message"] == safe_message
-    assert "PRIVATE_" not in payload["message"]
+    assert "PRIVATE_" not in response.text
     assert payload["request_id"] == response.headers["X-Request-ID"]
 
 
 def test_unexpected_error_response_has_request_id_header() -> None:
-    """ServerErrorMiddleware responses retain the correlation ID header."""
+    """Server errors retain the correlation ID and do not expose exception text."""
     app = create_app()
 
     def raise_unexpected_error() -> None:
@@ -186,3 +187,41 @@ def test_unexpected_error_response_has_request_id_header() -> None:
     assert response.headers["X-Request-ID"] == request_id
     assert response.json()["error"]["request_id"] == request_id
     assert "PRIVATE_TRACE_DETAIL" not in response.text
+
+
+def test_unknown_route_uses_standardized_not_found_envelope() -> None:
+    response = TestClient(create_app()).get("/not-a-real-route")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert response.json()["error"]["message"] == "Requested resource was not found"
+    assert response.headers["X-Request-ID"] == response.json()["error"]["request_id"]
+
+
+def test_method_not_allowed_uses_standardized_envelope_and_preserves_allow() -> None:
+    app = create_app()
+
+    @app.get("/test/read-only")
+    def read_only() -> dict[str, bool]:
+        return {"ok": True}
+
+    response = TestClient(app).post("/test/read-only")
+
+    assert response.status_code == 405
+    assert response.json()["error"]["code"] == "METHOD_NOT_ALLOWED"
+    assert response.headers["Allow"] == "GET"
+    assert response.headers["X-Request-ID"] == response.json()["error"]["request_id"]
+
+
+def test_http_exception_detail_is_not_exposed() -> None:
+    app = create_app()
+
+    def raise_http_error() -> None:
+        raise HTTPException(status_code=400, detail="PRIVATE_INTERNAL_DETAIL")
+
+    app.add_api_route("/test/http-error", raise_http_error, methods=["GET"])
+    response = TestClient(app).get("/test/http-error")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "BAD_REQUEST"
+    assert "PRIVATE_INTERNAL_DETAIL" not in response.text
