@@ -70,9 +70,10 @@ def calculate_demand_elasticity(
         raise ValueError("current_price must be finite and strictly positive")
 
     try:
-        quantity = parameters.reference_quantity * (
-            price / parameters.reference_price
-        ) ** parameters.elasticity
+        quantity = (
+            parameters.reference_quantity
+            * (price / parameters.reference_price) ** parameters.elasticity
+        )
         revenue = price * quantity
     except (DecimalException, OverflowError, ZeroDivisionError) as exc:
         raise ValueError("demand calculation is outside the supported Decimal range") from exc
