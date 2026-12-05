@@ -21,7 +21,7 @@ This is the authoritative implementation and validation register. It distinguish
 | Phase 5A | FastAPI application foundation, dependency injection, health, request IDs and error handling | Implemented and merged (PR #24) |
 | Phase 5B | Yield-based fixed-rate/zero-coupon pricing endpoint `POST /v1/pricing` | Implemented and merged (PR #25) |
 | Phase 5C | Curve-based pricing API | Implemented and merged (PR #27) |
-| Phase 5D | Yield solver and analytics API | Implemented in open PR #28; pending merge and PR CI completion |
+| Phase 5D | Yield solver and analytics API | Implemented and merged (PR #28) |
 | Phase 6 | Batch processing | Planned |
 | Phase 7 | Final validation and production hardening | Planned |
 
