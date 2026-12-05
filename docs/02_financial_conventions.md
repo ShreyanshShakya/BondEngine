@@ -340,9 +340,9 @@ All built-in calendars use Saturday (5) and Sunday (6) as weekend days. The bund
 
 | Code | Dataset definition | Source | Bundled coverage |
 |------|--------------------|--------|------------------|
-| `US` | US-dollar fixed-income market full-day close recommendations; early closes are not holidays | SIFMA | 2026–2027 |
-| `UK` | England and Wales bank holidays; excludes Scotland and Northern Ireland | GOV.UK | 2026–2028 |
-| `TARGET` | Only ECB dates explicitly marked as TARGET closing days | ECB | 2026–2028 |
+| `US` | US-dollar fixed-income market full-day close recommendations; early closes are not holidays | SIFMA | 2024–2027 |
+| `UK` | England and Wales bank holidays; excludes Scotland and Northern Ireland | GOV.UK | 2024–2028 |
+| `TARGET` | Only ECB dates explicitly marked as TARGET closing days | ECB | 2024–2028 |
 | `CUSTOM` | Caller-defined holidays and weekend days | Caller | Unbounded unless caller supplies its own policy |
 
 These codes are not generic country calendars. In particular, US is not the NYSE calendar, UK is not a combined calendar for all UK jurisdictions, and TARGET closures are not the same as all ECB public holidays.
@@ -391,9 +391,9 @@ Business-Day Adjustment (apply_convention)
 
 The package includes JSON datasets under `src/bondforge/resources/holidays/`. Each dataset records its schema version, calendar code, dataset version, coverage interval, source name, source URL, retrieval date, scope, and sorted ISO holiday dates.
 
-- **US**: SIFMA-recommended full-day closes for US-dollar fixed-income markets, 2026–2027.
-- **UK**: England and Wales bank holidays, 2026–2028.
-- **TARGET**: ECB calendar entries explicitly marked as TARGET closing days, 2026–2028.
+- **US**: SIFMA-recommended full-day closes for US-dollar fixed-income markets, 2024–2027.
+- **UK**: England and Wales bank holidays, 2024–2028.
+- **TARGET**: ECB calendar entries explicitly marked as TARGET closing days, 2024–2028.
 - **CUSTOM**: No bundled dataset; callers provide holiday dates and weekend rules.
 
 Use `official_calendar(code)` to load a bundled dataset. The returned immutable `HolidayCalendar` exposes `valid_from`, `valid_through`, `data_source`, and `data_version`. A business-day query outside the dataset's coverage raises `CalendarDataRangeError`; it does not silently assume that an unlisted date is a business day. This also means a bond schedule using an official calendar must have all adjusted payment dates within that calendar's coverage. Extend the datasets before pricing schedules that cross the supported boundary.
