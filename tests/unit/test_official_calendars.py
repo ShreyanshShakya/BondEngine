@@ -38,6 +38,8 @@ def test_us_sifma_full_closes_and_early_close_treatment() -> None:
 
     assert not calendar.is_business_day(date(2024, 1, 15))
     assert not calendar.is_business_day(date(2025, 4, 18))
+    # The unscheduled Carter National Day of Mourning was an early close, not a full close.
+    assert calendar.is_business_day(date(2025, 1, 9))
     assert not calendar.is_business_day(date(2026, 1, 19))
     assert not calendar.is_business_day(date(2027, 3, 26))
     # SIFMA's 2026 Good Friday recommendation is an early close, not a full close.
