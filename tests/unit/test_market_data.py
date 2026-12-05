@@ -1,5 +1,5 @@
 import math  # noqa: I001
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -32,7 +32,7 @@ def zero_curve(**overrides):
         "interpolation": "LINEAR_ZERO",
         "compounding": "CONTINUOUS",
         "source": "TEST",
-        "timestamp": datetime(2025, 1, 1, tzinfo=timezone.utc),
+        "timestamp": datetime(2025, 1, 1, tzinfo=UTC),
     }
     values.update(overrides)
     return build_curve(**values)
