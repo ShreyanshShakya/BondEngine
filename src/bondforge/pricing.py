@@ -377,7 +377,9 @@ def price_bond_from_curve(
 
     curve = curve_registry.get(discount_curve_id)
     if settlement_date < curve.identity.valuation_date:
-        raise ValueError("Settlement date before curve valuation date not supported")
+        raise BondValidationError(
+            "Settlement date before curve valuation date not supported"
+        )
 
     active_registry = registry
     normalized_bond_currency = (
