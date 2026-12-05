@@ -102,11 +102,15 @@ This is a dedicated day-count validation result. It must not be represented as c
 - Merge-triggered day-count workflow run: [47528700575](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47528700575) — success.
 - The expanded matrix's 12 fixed-rate price combinations, 3 duration/convexity yield scenarios and 1 curve-based zero-coupon comparison all passed. The QuantLib day-count harness remains a separate 86-case validation set.
 
-### Phase 8.4 — Numerical stability (in progress)
-- Adds explicit numerical-boundary tests for periodic compounding domain limits, near-boundary negative yields, 100-year discount-factor overflow/underflow, long-dated analytics, yield-solver recovery near a compounding boundary, face-value scale invariance and extreme zero-rate curve quotes.
+### Phase 8.4 — Numerical stability (PR #34, validation passed)
+- PR #34 head tested: `d2804a1c2d78b14034219f7c17f4a764b4b67254`.
+- Tests workflow run: [47529534691](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47529534691) — success; **384 passed, 6 skipped, 2 warnings** on Python 3.12.
+- Ruff lint/format, core strict Mypy, strict API Mypy, dependency consistency, distribution build, wheel inspection and clean-install import all passed.
+- Day-count/reference workflow run: [47529534560](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47529534560) — success; package tests passed; QuantLib day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed).
+- Added explicit numerical-boundary tests for periodic compounding domain limits, near-boundary negative yields, 100-year discount-factor overflow/underflow, long-dated analytics, yield-solver recovery near a compounding boundary, face-value scale invariance and extreme zero-rate curve quotes.
 - Normalizes periodic discount-factor exponent overflow to the core `CalculationError` contract instead of leaking Python `OverflowError`.
 - Adds finite-result guards to duration/convexity analytics.
-- Validation is pending CI on the Phase 8.4 branch; no test counts or passing status are claimed until those runs complete.
+- These results are scoped to the exact tested PR head. The documentation-only follow-up must also pass CI before PR #34 is considered fully validated.
 
 ## 3. Functional and reference-validation coverage
 
