@@ -121,7 +121,6 @@ def price_bond_curve(
     return result
 
 
-
 @router.post(
     "/batch",
     response_model=BatchPricingResponse,
