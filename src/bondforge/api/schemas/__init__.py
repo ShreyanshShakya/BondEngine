@@ -2,16 +2,16 @@
 
 from bondforge.api.schemas.requests import (
     AnalyticsRequest,
-    DemandElasticityRequest,
     BondInput,
     CurvePricingRequest,
+    DemandElasticityRequest,
     PricingRequest,
     YieldSolverRequest,
 )
 from bondforge.api.schemas.responses import (
     AnalyticsResponse,
-    ElasticityResponse,
     CashFlowResponse,
+    ElasticityResponse,
     HealthResponse,
     PricingResponse,
     SensitivityResponse,
