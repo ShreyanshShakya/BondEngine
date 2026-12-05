@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class HealthResponse(BaseModel):
@@ -110,7 +111,7 @@ class BatchItemError(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    category: str = Field(..., description="VALIDATION or CALCULATION")
+    category: Literal["VALIDATION", "CALCULATION"]
     code: str = Field(..., description="Machine-readable item error code")
     message: str = Field(..., description="Sanitized item error message")
     field_errors: list[BatchFieldError] = Field(default_factory=list)
@@ -122,9 +123,18 @@ class BatchPricingItemResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     index: int = Field(..., ge=0)
-    status: str = Field(..., description="SUCCESS or FAILED")
+    status: Literal["SUCCESS", "FAILED"]
     result: PricingResponse | None = None
     error: BatchItemError | None = None
+
+    @model_validator(mode="after")
+    def _validate_outcome(self) -> BatchPricingItemResponse:
+        """Require exactly one payload consistent with the item status."""
+        if self.status == "SUCCESS" and (self.result is None or self.error is not None):
+            raise ValueError("Successful batch items require result and must not include error")
+        if self.status == "FAILED" and (self.error is None or self.result is not None):
+            raise ValueError("Failed batch items require error and must not include result")
+        return self
 
 
 class BatchPricingSummary(BaseModel):
@@ -137,6 +147,15 @@ class BatchPricingSummary(BaseModel):
     failed: int = Field(..., ge=0)
     validation_errors: int = Field(..., ge=0)
     calculation_errors: int = Field(..., ge=0)
+
+    @model_validator(mode="after")
+    def _validate_counts(self) -> BatchPricingSummary:
+        """Enforce aggregate count invariants."""
+        if self.total != self.succeeded + self.failed:
+            raise ValueError("total must equal succeeded plus failed")
+        if self.failed != self.validation_errors + self.calculation_errors:
+            raise ValueError("failed must equal validation_errors plus calculation_errors")
+        return self
 
 
 class BatchPricingResponse(BaseModel):
