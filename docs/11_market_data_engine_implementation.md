@@ -57,7 +57,12 @@ The returned `PricingResult` records `pricing_method="CURVE_BASED"` and the `dis
 
 The runtime tests cover tenor parsing, input validation and error codes, zero-rate and DF curve construction, origin/short-end behavior, all implemented interpolation methods, negative-rate/increasing-DF support, no-extrapolation, registry CRUD, currency checks, settlement normalization, and flat-curve equivalence.
 
-QuantLib reference tests compare linear-zero, linear-DF, and log-linear-DF interpolation at representative off-pillar times. Cubic-spline behavior has deterministic unit coverage; QuantLib 1.44's Python binding exposes no constructible CubicInterpolation instance or cubic ZeroCurve constructor for a direct runtime comparison. The configured day-count convention and curve compounding are passed explicitly to the available reference curves.
+Validation completed in PR #21 CI: 235 base tests passed (4 optional QuantLib reference modules skipped); 285 tests passed with QuantLib 1.44. The day-count harness passed 86/86 cases (72/72 numeric cases executed). Ruff lint and formatting passed (32 files formatted), Mypy strict passed (16 source files), dependency consistency passed, and the sdist/wheel build, wheel-content verification, and clean-install import passed.
+
+Three direct QuantLib 1.44 interpolation comparisons passed for linear-zero, linear-DF, and log-linear-DF at representative off-pillar times. Cubic-spline behavior has deterministic unit coverage; QuantLib 1.44's Python binding exposes no constructible CubicInterpolation instance or cubic ZeroCurve constructor for a direct runtime comparison. The configured day-count convention and curve compounding are passed explicitly to the available reference curves.
+
+- Package CI: https://github.com/ShreyanshShakya/BondEngine/actions/runs/47477059108
+- QuantLib/day-count validation: https://github.com/ShreyanshShakya/BondEngine/actions/runs/47477059064
 
 ## Explicit limitations
 
