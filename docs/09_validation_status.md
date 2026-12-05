@@ -96,7 +96,7 @@ Merged API endpoints on the current main baseline:
 - `POST /v1/pricing` for yield-based pricing.
 - `POST /v1/pricing/curve` for curve-based pricing.
 
-Implemented in open PR #28, pending merge and successful PR CI:
+Merged in PR #28:
 - `POST /v1/yield/solve` for yield solving.
 - `POST /v1/analytics` for bond risk analytics.
 
