@@ -98,14 +98,18 @@ class DiscountCurve:
             if exponent > 709 or exponent < -745:
                 from .errors import InterpolationError
 
-                raise InterpolationError("INTERPOLATION_FAILURE: discount factor overflow/underflow")
+                raise InterpolationError(
+                    "INTERPOLATION_FAILURE: discount factor overflow/underflow"
+                )
             result = math.exp(exponent)
         else:
             base = 1.0 + rate / periods
             if base <= 0:
                 from .errors import InterpolationError
 
-                raise InterpolationError("INTERPOLATION_FAILURE: zero rate outside compounding domain")
+                raise InterpolationError(
+                    "INTERPOLATION_FAILURE: zero rate outside compounding domain"
+                )
             result = base ** (-periods * time)
         self._require_valid_df(result)
         return result
