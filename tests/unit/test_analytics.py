@@ -30,7 +30,9 @@ def bond(**overrides):
     return Bond(**values)
 
 
-@pytest.mark.parametrize("compounding", ["ANNUAL", "SEMIANNUAL", "QUARTERLY", "MONTHLY", "CONTINUOUS"])
+@pytest.mark.parametrize(
+    "compounding", ["ANNUAL", "SEMIANNUAL", "QUARTERLY", "MONTHLY", "CONTINUOUS"]
+)
 def test_yield_solver_recovers_price_generating_yield(compounding):
     from bondforge.pricing import price_bond
 
@@ -121,7 +123,13 @@ def test_duration_convexity_and_dv01_match_definitions():
     )
     assert result.convexity > 0
     assert result.dv01 == pytest.approx(
-        Decimal(str(-result.modified_duration * float(result.price_sensitivity.base_price) * 0.0001))
+        Decimal(
+            str(
+                -result.modified_duration
+                * float(result.price_sensitivity.base_price)
+                * 0.0001
+            )
+        )
     )
     assert set(result.price_sensitivity.shocked_prices) == {
         "PARALLEL_UP_100BP",
