@@ -1,19 +1,19 @@
-﻿# BondForge – High-Precision Bond Pricing Engine
+# BondForge – High-Precision Bond Pricing Engine
 
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Phase](https://img.shields.io/badge/Phase-7%20Curve%20Batch%20API-blue.svg)]()
+[![Phase](https://img.shields.io/badge/Status-Post--Phase%208%20Validation-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–7 are implemented and merged. Phase 6 provides ordered yield-based batch pricing through `POST /v1/pricing/batch`; Phase 7 provides ordered curve-based batch pricing through `POST /v1/pricing/curve/batch`. Both phases passed their PR CI checks, including tests, lint/format, strict typing, packaging, and QuantLib day-count validation.  
-> **Next:** Phase 8 validation and production hardening.  
+> **Status:** Phases 1–8 are implemented and merged, and the configured Phase 8 validation pass is complete. Subsequent merged extensions add configurable weekend-only calendar bootstrap and optional constant-elasticity demand/revenue analytics. The latest main-branch CI after PR #53 passed: 455 tests passed, 7 skipped; container build, day-count validation, and performance benchmarks also passed.  
+> **Important:** This does not establish production readiness. Calendar bootstrap is weekend-only; official market-holiday datasets are not bundled.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
 
 ---
 
 ## Project Overview
 
-BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and an installable Python package (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, single yield/curve pricing APIs, yield-solving and analytics APIs, and ordered yield-based and curve-based batch pricing APIs are implemented. Phase 8 broader validation and production hardening remain. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
+BondForge is a specification-first fixed-income project defining a high-precision bond pricing engine. The repository contains eight normative specification documents (v1.2.1), a day-count validation harness, and an installable Python package (`bondforge` v0.1.0) with shared infrastructure, CI, and test scaffolding. The production day-count calculation layer, currency precision registry, coupon schedule generation, configurable business-day calendar primitives, yield-based pricing, zero-rate/discount-factor curves, yield solver, risk analytics, FastAPI foundation, single yield/curve pricing APIs, yield-solving and analytics APIs, ordered yield-based and curve-based batch pricing APIs, and optional caller-parameterized constant-elasticity demand/revenue analytics are implemented. The configured Phase 8 validation pass is complete; production readiness and authoritative holiday datasets remain outstanding. The specifications define support for multiple day-count conventions, business-day calendars, stub periods, ex-coupon handling, analytics, and yield-curve-based pricing.
 
 **Core Philosophy:** *Precision through specification.* Financial conventions and acceptance requirements are specified before implementation. The 86-case day-count regression matrix (including 39 QuantLib-mapped numeric comparisons), two independent QuantLib dirty-price references, and three direct QuantLib curve-interpolation comparisons have passed. Phases 6 and 7 also passed their PR CI checks for tests, lint/format, strict typing, packaging, and day-count validation. Broader instrument/convention reference matrices, full property-based suites, and production operational validation remain. See the [validation status register](docs/09_validation_status.md).
 
@@ -52,7 +52,7 @@ BondForge is designed to address these through:
 | **Day-Count (7)** | ACT/ACT ISDA, ACT/ACT ICMA, ACT/360, ACT/365 Fixed, 30/360 US, 30E/360, 30E/360 ISDA |
 | **Coupon Frequency (4)** | Annual, Semi-annual, Quarterly, Monthly |
 | **Business-Day (3)** | Following, Modified Following, Preceding |
-| **Calendars (4)** | US, UK, TARGET, CUSTOM (JSON) |
+| **Calendar codes (4)** | US, UK, TARGET, CUSTOM; current built-in bootstrap is weekend-only, not an official holiday calendar |
 | **Compounding (5)** | Annual, Semi-annual, Quarterly, Monthly, Continuous |
 | **Ex-Coupon (3)** | Calendar Days, Business Days, Market-Specific |
 
@@ -130,7 +130,9 @@ The implementation sequence is split into focused milestones. Each milestone sho
 | **5D** | Yield Solver and Analytics API | `POST /v1/yield/solve` and `POST /v1/analytics` | Implemented and merged (PR #28) |
 | **6** | Batch Processing | Ordered yield-based batch pricing, per-item outcomes, parity and performance tests | Implemented and merged (PR #29; CI passed) |
 | **7** | Curve-Based Batch Pricing | Ordered curve-based batch pricing, per-item isolation, curve error classification, parity and regression tests | Implemented and merged (PR #30; CI passed) |
-| **8** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Planned |
+| **8** | Final Validation and Hardening | Property/reference matrices, end-to-end, numerical stability, security and deployment checks | Configured validation pass complete; production readiness remains deployment-dependent |
+| **Post-Phase 8** | Calendar bootstrap | Configurable weekend-only calendar codes US, UK, TARGET and CUSTOM; explicit injected calendars take precedence | Implemented (PRs #51–#52); official holiday datasets deferred |
+| **Post-Phase 8** | Demand elasticity analytics | Optional constant-elasticity demand and revenue calculation with caller-supplied parameters and generalization tests | Implemented (PR #53); empirical calibration and optimization deferred |
 
 ---
 
@@ -226,7 +228,7 @@ python -m build
 
 ## Planned Implementation Workflow (Phase 2+)
 
-> The commands below describe development and validation workflows. The core pricing, schedules, market data, analytics, and current API endpoints are implemented; broader validation and production hardening remain.
+> The commands below describe development and validation workflows. Core pricing, schedules, market data, analytics, and current API endpoints are implemented. The configured Phase 8 validation pass is complete; production deployment controls and authoritative holiday datasets remain outstanding.
 
 ```bash
 # Run property tests (when implemented)
@@ -336,4 +338,4 @@ MIT License – see [LICENSE](LICENSE) for details.
 
 ---
 
-*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, single-pricing APIs, yield-based batch pricing, and curve-based batch pricing are merged. Final validation and production hardening remain.*
+*BondForge – Built on specification. Core pricing, curves, yield solving, risk analytics, batch APIs, weekend-only calendar bootstrap, and optional demand-elasticity analytics are merged. Configured validation is complete; production readiness and authoritative market-holiday data are not claimed.*
