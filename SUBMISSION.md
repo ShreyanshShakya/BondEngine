@@ -3,7 +3,7 @@
 **Candidate Name:** Shreyansh Shakya  
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCE11630 
 **GitHub Repository Link:** https://github.com/ShreyanshShakya/BondEngine  
-**Target Commit Hash:** [INSERT FINAL FROZEN COMMIT SHA]
+**Target Commit Hash:** `85c20d8643748b094cc77df480249f40ca098443`
 
 ## 1. Problem Definition
 Build a deterministic fixed-income engine that prices bonds while respecting market inputs, instrument terms, day-count conventions, cash-flow schedules and price elasticity of demand. Financial results must be reproducible, explainable and robust to invalid or boundary inputs.
