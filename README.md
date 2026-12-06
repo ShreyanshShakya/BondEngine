@@ -5,7 +5,7 @@
 [![Phase](https://img.shields.io/badge/Status-Post--Phase%208%20Validation-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–8 and post-Phase 8 extensions are merged, including configurable calendar bootstrap, optional constant-elasticity demand/revenue analytics, and source-attributed official holiday datasets (PR #55). The Yubi submission-compliance baseline is PR #56 merge commit `92244777152a2ae35ce21fd46a2a14108f98730c`; its Tests, Day-count validation, Container Build, and Performance benchmark workflows all completed successfully. Exact run evidence and limitations are recorded in the validation register.  
+> **Status:** Phases 1–8 and post-Phase 8 extensions are merged, including configurable calendar bootstrap, optional constant-elasticity demand/revenue analytics, and source-attributed official holiday datasets (PR #55). The latest submission-audit baseline is PR #57 merge commit `b56b9f745735f6f7622940b314e7faed37e78f19`; its Tests, Day-count validation, Container Build, and Performance benchmark workflows all completed successfully. The current CI uses non-mutating Ruff lint checks. Exact run evidence and limitations are recorded in the validation register.  
 > **Official calendar scope:** Official datasets are date-bounded (US 2024–2027; UK and TARGET 2024–2028). Out-of-range dates fail closed. US means SIFMA-recommended US-dollar fixed-income full closes; UK means England and Wales bank holidays; TARGET includes only ECB dates marked as TARGET closing days. These are not interchangeable with NYSE, Scotland/Northern Ireland, or all ECB public holidays.
 > **Important:** This does not establish production readiness; market calendars require ongoing source review and annual updates.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
@@ -179,7 +179,7 @@ Build the Docker image, start the API with the hardened container settings, subm
 make run
 ```
 
-The script builds the image, waits for the health endpoint, calls POST /v1/pricing using examples/sample_pricing_request.json, checks the response and verifies dirty price = clean price + accrued interest. Docker and Make are required. The CI container workflow runs this same command.
+The script builds the image, waits for the health endpoint, calls POST /v1/pricing using examples/sample_pricing_request.json, checks the response and verifies dirty price = clean price + accrued interest. Docker, Make, Bash, curl and host Python 3 are required. The CI container workflow runs this same command.
 
 The script removes its demo container on exit. The exact runtime and development dependency versions are recorded in requirements-runtime.lock and requirements-dev.lock; the Docker base image is pinned by digest. To inspect the API interactively, run the image separately and open its /docs endpoint.
 
