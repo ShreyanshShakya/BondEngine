@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 import os
+from collections.abc import Iterable
 
 from fastapi import FastAPI
 
@@ -18,7 +18,6 @@ from .middleware import RequestIDMiddleware
 from .routers.analytics import router as analytics_router
 from .routers.health import router as health_router
 from .routers.pricing import router as pricing_router
-
 
 _WEEKEND_ONLY_CALENDARS_ENV = "BONDFORGE_WEEKEND_ONLY_CALENDARS"
 _OFFICIAL_CALENDARS_ENV = "BONDFORGE_OFFICIAL_CALENDARS"
