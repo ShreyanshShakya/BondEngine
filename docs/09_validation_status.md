@@ -269,19 +269,19 @@ The configured final Phase 8 validation pass is complete on the commit recorded 
 
 
 
-## 8. Latest main-branch verification — PR #56 submission baseline
+## 8. Latest main-branch verification — PR #57 submission-audit baseline
 
-The latest verified submission baseline is main commit `92244777152a2ae35ce21fd46a2a14108f98730c`, merged through PR #56 on 2026-12-05. All four merge-triggered workflows completed successfully on this exact commit:
+The latest verified submission baseline is main commit `b56b9f745735f6f7622940b314e7faed37e78f19`, the PR #57 merge commit. All four merge-triggered workflows completed successfully on this exact commit (2026-12-06):
 
 | Workflow | Run | Result |
 |---|---:|---|
-| Tests (Python 3.12) | [47566606624](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606624) | Success; **468 passed, 7 skipped, 4 warnings**; dependency consistency, Ruff format, core/API strict Mypy, distribution build, wheel resource inspection and clean-install imports passed |
-| Day-count validation | [47566606577](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606577) | Success; package suite **576 passed, 4 warnings**; dedicated day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed) |
-| Container Build | [47566606652](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606652) | Success; image build, `make run`, hardened-container smoke test and HTTP security-header checks passed. The sample pricing flow completed in **3 seconds** against the 180-second limit; clean price 1013.43 and dirty price 1013.57 were returned, and the dirty-price identity was verified |
-| Performance benchmarks | [47566606584](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606584) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed; evidence artifact uploaded |
+| Tests (Python 3.12) | [47607765390](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47607765390) | Success; **468 passed, 7 skipped, 4 warnings**. Dependency consistency, non-mutating Ruff lint, Ruff format check (83 files), core/API strict Mypy, distribution build, wheel inspection and clean-install imports passed |
+| Day-count validation | [47607765343](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47607765343) | Success; package suite **576 passed, 4 warnings**; dedicated day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed; 39 QuantLib-mapped numeric comparisons) |
+| Container Build | [47607765394](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47607765394) | Success; image build, `make run`, hardened-container smoke test and HTTP security-header checks passed. The sample pricing flow completed in **3 seconds** against the 180-second limit; clean price 1013.43 and dirty price 1013.57 were returned, and the dirty-price identity was verified |
+| Performance benchmarks | [47607765355](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47607765355) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed; evidence artifact uploaded |
 
-The Tests workflow on this baseline invoked `ruff check --fix` and reported one automatically fixed lint finding. Therefore, that run is not evidence of a non-mutating lint check against the committed tree. The submission-audit follow-up changes the workflow to `ruff check` without `--fix`; its own pull-request CI must pass before that stricter check is considered verified.
+The Tests workflow on this baseline runs `ruff check` without `--fix`, so lint verification is non-mutating. Ruff formatting also passed with 83 files already formatted. The four pytest warnings are deprecation warnings; they did not fail the workflows.
 
-The benchmark run above is the latest suite execution on the submission baseline. The numerical latency figures in `SUBMISSION.md` remain explicitly attributed to their original measurement run and environment; the newer run is recorded here as fresh suite-execution evidence, not as a replacement measurement table.
+The performance workflow confirms execution of the benchmark suite and registry memory measurements. The numerical latency figures in `SUBMISSION.md` remain explicitly attributed to their original measurement run and environment; the latest run is fresh suite-execution evidence, not a replacement measurement table.
 
 These results are scoped to the exact commit and checks listed. Seven skipped tests are not counted as passes. The day-count harness validates day-count conventions only; it does not imply full QuantLib validation of pricing, curves, yield solving or analytics. Production readiness and network-level capacity are not established.
