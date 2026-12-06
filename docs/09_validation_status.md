@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-06  
-**Repository baseline:** `main` at PR #56 submission-compliance merge commit `92244777152a2ae35ce21fd46a2a14108f98730c`; this includes the configured Phase 8 validation baseline and subsequent calendar-bootstrap, demand-elasticity, official-calendar, and Yubi submission-compliance changes.
+**Validation evidence baseline:** PR #57 merge commit `b56b9f745735f6f7622940b314e7faed37e78f19`; this is the exact main-branch commit associated with the four successful submission-audit workflows recorded in Section 8. Subsequent documentation-only PRs #58 and #59 updated submission evidence and README diagrams without changing runtime implementation.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
