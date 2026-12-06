@@ -5,7 +5,7 @@
 [![Phase](https://img.shields.io/badge/Status-Post--Phase%208%20Validation-blue.svg)]()
 [![QuantLib](https://img.shields.io/badge/QuantLib-86%2F86%20Passed-brightgreen.svg)]()
 
-> **Status:** Phases 1–8 and post-Phase 8 extensions are merged, including configurable calendar bootstrap, optional constant-elasticity demand/revenue analytics, and source-attributed official holiday datasets (PR #55). Main commit 3547192 has successful Tests, Day-count validation, Container Build, and Performance benchmark workflows. The latest Tests result is recorded in the validation register.  
+> **Status:** Phases 1–8 and post-Phase 8 extensions are merged, including configurable calendar bootstrap, optional constant-elasticity demand/revenue analytics, and source-attributed official holiday datasets (PR #55). The Yubi submission-compliance baseline is PR #56 merge commit `92244777152a2ae35ce21fd46a2a14108f98730c`; its Tests, Day-count validation, Container Build, and Performance benchmark workflows all completed successfully. Exact run evidence and limitations are recorded in the validation register.  
 > **Official calendar scope:** Official datasets are date-bounded (US 2024–2027; UK and TARGET 2024–2028). Out-of-range dates fail closed. US means SIFMA-recommended US-dollar fixed-income full closes; UK means England and Wales bank holidays; TARGET includes only ECB dates marked as TARGET closing days. These are not interchangeable with NYSE, Scotland/Northern Ireland, or all ECB public holidays.
 > **Important:** This does not establish production readiness; market calendars require ongoing source review and annual updates.  
 > **Evidence register:** [Validation status and evidence](docs/09_validation_status.md)
