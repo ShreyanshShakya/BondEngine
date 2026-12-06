@@ -3,7 +3,7 @@
 **Specification version:** 1.2.1  
 **Package version:** 0.1.0  
 **Status effective:** 2026-12-06  
-**Repository baseline:** `main` at PR #55 merge commit `3547192df845c3b757fa486605d415ca52b5f401`; the configured Phase 8 validation baseline and subsequent calendar-bootstrap, demand-elasticity, and official-calendar extensions are merged.
+**Repository baseline:** `main` at PR #56 submission-compliance merge commit `92244777152a2ae35ce21fd46a2a14108f98730c`; this includes the configured Phase 8 validation baseline and subsequent calendar-bootstrap, demand-elasticity, official-calendar, and Yubi submission-compliance changes.
 
 This is the authoritative implementation and validation register. It distinguishes merged runtime functionality from tests actually executed, and separates day-count reference evidence from broader pricing/analytics validation.
 
@@ -267,3 +267,21 @@ The configured final Phase 8 validation pass is complete on the commit recorded 
 - New validation claims must include the exact commit, workflow/run, environment, command, and executed/passed/failed/skipped counts.
 - Failures and incomplete states must remain visible; do not relabel them as pending or passed.
 
+
+
+## 8. Latest main-branch verification — PR #56 submission baseline
+
+The latest verified submission baseline is main commit `92244777152a2ae35ce21fd46a2a14108f98730c`, merged through PR #56 on 2026-12-05. All four merge-triggered workflows completed successfully on this exact commit:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Tests (Python 3.12) | [47566606624](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606624) | Success; **468 passed, 7 skipped, 4 warnings**; dependency consistency, Ruff format, core/API strict Mypy, distribution build, wheel resource inspection and clean-install imports passed |
+| Day-count validation | [47566606577](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606577) | Success; package suite **576 passed, 4 warnings**; dedicated day-count harness **86 passed, 0 failed, 0 reference-only, 0 pending, 0 unsupported** (72/72 numeric cases executed) |
+| Container Build | [47566606652](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606652) | Success; image build, `make run`, hardened-container smoke test and HTTP security-header checks passed. The sample pricing flow completed in **3 seconds** against the 180-second limit; clean price 1013.43 and dirty price 1013.57 were returned, and the dirty-price identity was verified |
+| Performance benchmarks | [47566606584](https://github.com/ShreyanshShakya/BondEngine/actions/runs/47566606584) | Success; **32 benchmark tests passed, 4 skipped**; 4/4 CurveRegistry memory measurements passed; evidence artifact uploaded |
+
+The Tests workflow on this baseline invoked `ruff check --fix` and reported one automatically fixed lint finding. Therefore, that run is not evidence of a non-mutating lint check against the committed tree. The submission-audit follow-up changes the workflow to `ruff check` without `--fix`; its own pull-request CI must pass before that stricter check is considered verified.
+
+The benchmark run above is the latest suite execution on the submission baseline. The numerical latency figures in `SUBMISSION.md` remain explicitly attributed to their original measurement run and environment; the newer run is recorded here as fresh suite-execution evidence, not as a replacement measurement table.
+
+These results are scoped to the exact commit and checks listed. Seven skipped tests are not counted as passes. The day-count harness validates day-count conventions only; it does not imply full QuantLib validation of pricing, curves, yield solving or analytics. Production readiness and network-level capacity are not established.
