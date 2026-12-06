@@ -72,32 +72,112 @@ BondForge is designed to address these through:
 
 ---
 
-## Target Architecture (Partially Implemented)
+## Implemented Runtime Architecture
 
+The diagram below shows the implemented request path and the boundaries between the HTTP API, application services, financial domain engine, and market-data components. QuantLib is used only by the independent validation suite; it is not a runtime pricing dependency.
+
+```mermaid
+flowchart TB
+    Client["API Client"]
+
+    subgraph API["API Layer — FastAPI"]
+        Router["REST Routers"]
+        Middleware["Middleware & Error Handling"]
+        Schema["Pydantic Request / Response Schemas"]
+        DI["Dependency Injection"]
+    end
+
+    subgraph Services["Application Services"]
+        PricingService["Pricing Service"]
+        CurveService["Curve Pricing Service"]
+        YieldService["Yield Solver Service"]
+        AnalyticsService["Analytics Service"]
+        BatchService["Batch Processing"]
+    end
+
+    subgraph Core["BondForge Financial Domain Engine"]
+        Instruments["Instruments<br/>Fixed-rate Bond / Zero-coupon"]
+        Schedule["Schedule Engine<br/>Stubs / EOM / Ex-coupon"]
+        Conventions["Conventions Engine<br/>Day-count / Calendars / Business-day"]
+        Cashflows["Cash-flow Generation"]
+        Pricing["Pricing Engine<br/>PV / Clean Price / Dirty Price / AI"]
+        Risk["Risk Analytics<br/>Duration / Convexity / DV01 / Sensitivities"]
+        Demand["Optional Demand Analytics<br/>Constant Elasticity"]
+    end
+
+    subgraph MarketData["Market Data Layer"]
+        Curves["Zero-rate & Discount-factor Curves"]
+        Interpolation["Interpolation<br/>Linear-zero / Linear-DF / Log-linear-DF / Cubic Spline"]
+        Registry["CurveRegistry<br/>In-memory"]
+    end
+
+    subgraph Validation["Independent Validation — Not Runtime"]
+        Tests["Pytest / Hypothesis"]
+        QuantLib["QuantLib 1.44<br/>Reference Calculations"]
+    end
+
+    Client --> Router
+    Router --> Middleware
+    Middleware --> Schema
+    Schema --> PricingService
+    Schema --> CurveService
+    Schema --> YieldService
+    Schema --> AnalyticsService
+    Schema --> BatchService
+
+    DI --> Registry
+    PricingService --> Instruments
+    PricingService --> Schedule
+    PricingService --> Pricing
+    CurveService --> Registry
+    CurveService --> Pricing
+    YieldService --> Pricing
+    AnalyticsService --> Risk
+    AnalyticsService --> Demand
+    BatchService --> PricingService
+    BatchService --> CurveService
+
+    Instruments --> Cashflows
+    Schedule --> Conventions
+    Schedule --> Cashflows
+    Cashflows --> Pricing
+
+    Registry --> Curves
+    Curves --> Interpolation
+    Interpolation --> Pricing
+
+    Tests -.-> Core
+    Tests -.-> Services
+    QuantLib -.-> Tests
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      BondForge Core                          │
-├─────────────────────────────────────────────────────────────┤
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────┐   │
-│  │  Instruments │  │  Schedules   │  │   Pricing Math   │   │
-│  │  (Bond, ZCB) │──▶│  (Contract/  │──▶│  (PV, AI, YTM,   │   │
-│  │  Validation) │   │   Adjusted)  │   │   Duration, Conv)│   │
-│  └──────────────┘  └──────────────┘  └──────────────────┘   │
-│         │                │                    │              │
-│         ▼                ▼                    ▼              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │              Conventions Engine                       │   │
-│  │  Day-Count │ Business-Day │ Calendars │ Compounding  │   │
-│  └──────────────────────────────────────────────────────┘   │
-│         │                    │                              │
-│         ▼                    ▼                              │
-│  ┌──────────────────┐ ┌──────────────────┐                 │
-│  │  Market Data     │ │   API Layer      │                 │
-│  │  (Yield Curves,  │ │  (FastAPI)       │                 │
-│  │   Discount Curves)│  Pricing │ Analytics │ Yield Solver │
-│  │   Interpolation) │  │ Batch │ Health   │                 │
-│  └──────────────────┘ └──────────────────┘                 │
-└─────────────────────────────────────────────────────────────┘
+
+### Pricing Request Lifecycle
+
+This sequence illustrates the yield-based `POST /v1/pricing` path. Curve-based pricing uses the registered curve and curve interpolation path instead of a supplied yield.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant API as FastAPI Router
+    participant Schema as Pydantic Schema
+    participant Service as Pricing Service
+    participant Domain as BondForge Core
+    participant Schedule as Schedule & Cash-flow Engine
+    participant Pricing as Pricing Engine
+
+    Client->>API: POST /v1/pricing
+    API->>Schema: Validate request payload
+    Schema-->>API: Validated pricing request
+    API->>Service: Dispatch pricing request
+    Service->>Domain: Construct / validate bond terms
+    Domain->>Schedule: Generate contractual schedule
+    Schedule->>Schedule: Apply conventions and cash-flow eligibility
+    Schedule-->>Domain: Eligible dated cash flows
+    Domain->>Pricing: Price cash flows using yield
+    Pricing-->>Service: Dirty price, accrued interest, clean price
+    Service-->>API: Pricing result
+    API-->>Client: Structured JSON response
 ```
 
 ### Normative Architectural Decisions
